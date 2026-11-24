@@ -28,18 +28,23 @@ backup_databases() {
     done
 }
 
-has_app_secret() {
+# Prints "set" or "missing". Fails when the configuration cannot be read, so
+# that an unreadable file is never taken for a missing secret.
+app_secret_state() {
     as_app_user "$PHP" -r '
         require "vendor/autoload.php";
         (new Symfony\Component\Dotenv\Dotenv())->bootEnv(".env");
-        exit("" === ($_SERVER["APP_SECRET"] ?? "") ? 1 : 0);
+        echo "" === ($_SERVER["APP_SECRET"] ?? "") ? "missing" : "set";
     '
 }
 
 # The login needs a secret and the repository ships none. A machine without
 # one gets its own, once, in .env.local (which git ignores).
 ensure_app_secret() {
-    if has_app_secret; then
+    local state
+    state=$(app_secret_state)
+
+    if [[ $state != missing ]]; then
         return
     fi
 
