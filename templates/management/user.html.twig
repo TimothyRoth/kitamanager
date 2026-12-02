@@ -19,7 +19,7 @@
                 </a>
                 <a href="{{ path('app_management_create_article') }}" class="quick-action">
                     {{ icons.icon('document') }}
-                    <span><strong>Artikel schreiben</strong><small>Text mit Bild</small></span>
+                    <span><strong>Artikel schreiben</strong><small>Text mit Bild oder Farbe</small></span>
                 </a>
                 <a href="{{ path('app_slider') }}" class="quick-action">
                     {{ icons.icon('eye') }}
@@ -56,7 +56,7 @@
                                         title="Ziehen, um die Reihenfolge zu ändern"{{ sliderItems|length < 2 ? ' disabled' }}>
                                     {{ icons.icon('grip') }}
                                 </button>
-                                <div class="slide-thumb">
+                                <div class="slide-thumb"{% if content.backgroundColor %} style="background-color: {{ content.backgroundColor }}"{% endif %}>
                                     {% if content.imageUrl %}
                                         <img src="{{ asset(content.imageUrl) }}" alt="" loading="lazy">
                                     {% endif %}

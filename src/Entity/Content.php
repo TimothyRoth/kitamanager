@@ -13,6 +13,10 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\HasLifecycleCallbacks]
 class Content
 {
+    public const DEFAULT_BACKGROUND_COLOR = '#002d55';
+
+    private const BRIGHTNESS_THAT_NEEDS_DARK_TEXT = 128;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -27,6 +31,12 @@ class Content
 
     #[ORM\Column(name: 'Image_Url', length: 255, nullable: true)]
     private ?string $imageUrl = null;
+
+    /**
+     * "#rrggbb". An article has either an image or a background colour.
+     */
+    #[ORM\Column(name: 'Background_Color', length: 7, nullable: true)]
+    private ?string $backgroundColor = null;
 
     #[ORM\Column(name: 'Title', length: 255, nullable: true)]
     private ?string $title = null;
@@ -105,6 +115,29 @@ class Content
         $this->imageUrl = $imageUrl;
 
         return $this;
+    }
+
+    public function getBackgroundColor(): ?string
+    {
+        return $this->backgroundColor;
+    }
+
+    public function setBackgroundColor(?string $backgroundColor): static
+    {
+        $this->backgroundColor = $backgroundColor;
+
+        return $this;
+    }
+
+    /**
+     * Whether text on the background colour has to be dark to stay readable.
+     */
+    public function hasLightBackground(): bool
+    {
+        [$red, $green, $blue] = sscanf((string) $this->backgroundColor, '#%2x%2x%2x');
+        $perceivedBrightness = ($red * 299 + $green * 587 + $blue * 114) / 1000;
+
+        return $perceivedBrightness >= self::BRIGHTNESS_THAT_NEEDS_DARK_TEXT;
     }
 
     public function getTitle(): ?string

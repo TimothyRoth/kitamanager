@@ -9,10 +9,16 @@ use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\CallbackTransformer;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\ColorType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\All;
@@ -21,6 +27,9 @@ use Symfony\Component\Validator\Constraints\NotBlank;
 
 class ContentType extends AbstractType
 {
+    public const BACKGROUND_IMAGE = 'image';
+    public const BACKGROUND_COLOR = 'color';
+
     public function __construct(
         #[Target('article_body')] private readonly HtmlSanitizerInterface $articleBodySanitizer,
     ) {
@@ -32,6 +41,7 @@ class ContentType extends AbstractType
 
         if ($options['is_article']) {
             $this->addArticleFields($builder);
+            $this->addBackgroundFields($builder);
         }
 
         // Audience selection is only shown when the creator may publish to others.
@@ -48,7 +58,7 @@ class ContentType extends AbstractType
                 : 'Bild auswählen oder aufnehmen',
             'mapped' => false,
             'multiple' => $options['multiple'],
-            'required' => $options['is_new'],
+            'required' => $options['is_new'] && !$options['is_article'],
             'constraints' => $options['multiple']
                 ? [new All(constraints: [$this->imageConstraint()])]
                 : [$this->imageConstraint()],
@@ -108,6 +118,63 @@ class ContentType extends AbstractType
             $this->sanitizeArticleBody(...),
             $this->sanitizeArticleBody(...),
         ));
+    }
+
+    /**
+     * An article has either an image or a background colour. Which one, and
+     * that the chosen one is there, is decided here.
+     */
+    private function addBackgroundFields(FormBuilderInterface $builder): void
+    {
+        /** @var Content $article */
+        $article = $builder->getData();
+
+        $builder->add('background', ChoiceType::class, [
+            'label' => 'Hintergrund',
+            'mapped' => false,
+            'expanded' => true,
+            'choices' => [
+                'Bild' => self::BACKGROUND_IMAGE,
+                'Farbe' => self::BACKGROUND_COLOR,
+            ],
+            'data' => null === $article->getBackgroundColor() ? self::BACKGROUND_IMAGE : self::BACKGROUND_COLOR,
+            'attr' => ['class' => 'choice-list-pair', 'data-background-choice' => ''],
+        ]);
+
+        $builder->add('backgroundColor', ColorType::class, [
+            'label' => 'Hintergrundfarbe',
+            'mapped' => false,
+            'required' => false,
+            'data' => $article->getBackgroundColor() ?? Content::DEFAULT_BACKGROUND_COLOR,
+        ]);
+
+        $builder->addEventListener(FormEvents::POST_SUBMIT, static function (FormEvent $event): void {
+            $form = $event->getForm();
+
+            if (self::BACKGROUND_COLOR === $form->get('background')->getData()) {
+                if (1 !== preg_match('/^#[0-9a-f]{6}$/i', (string) $form->get('backgroundColor')->getData())) {
+                    $form->get('backgroundColor')->addError(new FormError('Bitte wählen Sie eine gültige Farbe aus.'));
+                }
+
+                return;
+            }
+
+            if (null === $form->get('imageFile')->getData() && null === $event->getData()->getImageUrl()) {
+                $form->get('imageFile')->addError(new FormError('Bitte wählen Sie ein Bild aus oder stellen Sie den Hintergrund auf „Farbe“.'));
+            }
+        });
+    }
+
+    /**
+     * The colour chosen as an article's background, or null when it shows an image.
+     */
+    public static function chosenBackgroundColor(FormInterface $form): ?string
+    {
+        if (self::BACKGROUND_COLOR !== $form->get('background')->getData()) {
+            return null;
+        }
+
+        return strtolower((string) $form->get('backgroundColor')->getData());
     }
 
     private function addAudienceFields(FormBuilderInterface $builder, array $options): void

@@ -25,7 +25,7 @@
                     <input type="checkbox" class="bulk-checkbox" name="ids[]" value="{{ content.id }}" form="bulkDeleteForm">
                     <span class="sr-only">{{ isArticle ? content.title : 'Bild' }} auswählen</span>
                 </label>
-                <div class="content-card-thumb">
+                <div class="content-card-thumb"{% if content.backgroundColor %} style="background-color: {{ content.backgroundColor }}"{% endif %}>
                     {% if content.imageUrl %}
                         <img src="{{ asset(content.imageUrl) }}" alt="" loading="lazy">
                     {% endif %}

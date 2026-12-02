@@ -3,13 +3,14 @@ framework:
         sanitizers:
             # Article text written in the management editor and shown on the TV.
             article_body:
-                # What the editor's toolbar produces. No attributes are allowed.
+                # What the editor's toolbar produces. The only attribute is
+                # "align", which centres a block.
                 allow_elements:
-                    p: []
+                    p: [align]
                     br: []
-                    div: []
-                    h2: []
-                    h3: []
+                    div: [align]
+                    h2: [align]
+                    h3: [align]
                     strong: []
                     b: []
                     em: []

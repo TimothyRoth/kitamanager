@@ -369,6 +369,64 @@
 
 /* ---- Edit pages ------------------------------------------------------ */
 
+/* Article form: the fields beside a preview of the slide. */
+.article-editor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+}
+
+.slide-preview > * + * {
+    margin-top: var(--space-2);
+}
+
+.slide-preview h2 {
+    font-size: 1rem;
+}
+
+.slide-preview-screen {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background-color: var(--surface-sunken);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+}
+
+/* The frame has the size of a TV picture and script.js scales it down to
+   the box, so the slide inside is laid out exactly as on the TV. */
+.slide-preview-screen iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1280px;
+    height: 720px;
+    border: 0;
+    transform-origin: 0 0;
+    pointer-events: none;
+}
+
+@media (min-width: 64rem) {
+    .article-editor {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: var(--space-6);
+        align-items: start;
+    }
+
+    .article-editor-text,
+    .article-editor-rest {
+        grid-column: 1;
+    }
+
+    .slide-preview {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        position: sticky;
+        top: calc(var(--app-bar-height) + var(--space-4));
+    }
+}
+
 .current-image {
     margin: 0;
 }

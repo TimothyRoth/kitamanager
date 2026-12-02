@@ -236,13 +236,15 @@ final class ContentController extends ManagementController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            /** @var UploadedFile $imageFile */
-            $imageFile = $form->get('imageFile')->getData();
+            $backgroundColor = ContentFormType::chosenBackgroundColor($form);
+            /** @var UploadedFile|null $imageFile */
+            $imageFile = null === $backgroundColor ? $form->get('imageFile')->getData() : null;
 
-            if ($this->downscaleOrAddError($imageFile, $form)) {
+            if (null === $imageFile || $this->downscaleOrAddError($imageFile, $form)) {
                 try {
                     $content->setType(eContentType::ARTICLE);
                     $content->setCreator($creator);
+                    $content->setBackgroundColor($backgroundColor);
                     ['ids' => $audienceIds, 'all' => $audienceAll] = $this->extractAudience($form);
                     $this->contentPublisher->publish($content, $imageFile, $audienceIds, $audienceAll);
 
@@ -298,16 +300,18 @@ final class ContentController extends ManagementController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $backgroundColor = $isArticle ? ContentFormType::chosenBackgroundColor($form) : null;
             /** @var UploadedFile|null $imageFile */
-            $imageFile = $form->get('imageFile')->getData();
+            $imageFile = null === $backgroundColor ? $form->get('imageFile')->getData() : null;
 
             if (null === $imageFile || $this->downscaleOrAddError($imageFile, $form)) {
                 try {
                     $replacedImageUrl = null;
-                    if ($imageFile) {
+                    if ($imageFile || null !== $backgroundColor) {
                         $replacedImageUrl = $content->getImageUrl();
-                        $content->setImageUrl($imageUploader->upload($imageFile, $creator->getId()));
+                        $content->setImageUrl($imageFile ? $imageUploader->upload($imageFile, $creator->getId()) : null);
                     }
+                    $content->setBackgroundColor($backgroundColor);
 
                     $this->entityManager->flush();
                     $imageUploader->delete($replacedImageUrl);

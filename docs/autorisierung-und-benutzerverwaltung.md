@@ -183,7 +183,9 @@ classDiagram
 - [ ] Entzieht der Admin einer Kita ein Ziel, verschwinden dort die bereits ausgespielten Inhalte dieses Erstellers.
 - [ ] Nur der Ersteller (oder Admin) kann einen Inhalt bearbeiten/löschen.
 - [ ] Eigene Inhalte stehen mit dem neuesten zuerst. Listen mit mehr als zwölf Einträgen werden nicht länger als der Bildschirm und lassen sich in ihrem Feld scrollen.
-- [ ] Artikeltext behält die Formatierung des Editors (Überschriften, fett, kursiv, Listen). Skripte, Bilder, Links und sonstiges eingefügtes HTML werden entfernt; der Text darin bleibt erhalten.
+- [ ] Artikeltext behält die Formatierung des Editors (Überschriften, fett, kursiv, unterstrichen, Listen, zentriert). Skripte, Bilder, Links und sonstiges eingefügtes HTML werden entfernt; der Text darin bleibt erhalten. Das gilt auch für Text, der in den Editor eingefügt wird.
+- [ ] Ein Artikel hat entweder ein Bild oder eine Hintergrundfarbe. Ohne Bild und ohne Farbe wird er nicht gespeichert; beim Wechsel von Bild auf Farbe wird das Bild gelöscht. Auf dem Fernseher steht der Text eines Artikels ohne Bild über die ganze Breite auf der Farbe, mit dunkler Schrift auf hellen und heller Schrift auf dunklen Farben; der Name der Kita unten rechts bleibt auf jeder Farbe lesbar.
+- [ ] Die Vorschau im Artikelformular und das Bereinigen eingefügten Textes sind nur angemeldet erreichbar.
 - [ ] Fotos erscheinen aufrecht, auch wenn die Drehung nur in den Bilddaten (EXIF) vermerkt ist.
 
 ### Slider

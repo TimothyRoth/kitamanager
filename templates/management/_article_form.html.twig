@@ -1,0 +1,52 @@
+{# The fields of an article beside a live preview of its slide.
+   Expects: form, submit_label, current_image (address of the stored image or null) #}
+
+<div class="article-editor">
+    <div class="article-editor-text">
+        {{ form_row(form.title) }}
+
+        <div class="form-row">
+            {{ form_label(form.content) }}
+            {{ form_errors(form.content) }}
+            <div class="wysiwyg-wrapper">
+                {{ include('form/_editor_toolbar.html.twig') }}
+                {{ form_widget(form.content) }}
+            </div>
+        </div>
+
+        {{ form_row(form.background) }}
+        <div data-background-panel="image">
+            {{ form_row(form.imageFile) }}
+        </div>
+        <div class="form-row" data-background-panel="color">
+            {{ form_label(form.backgroundColor) }}
+            {{ form_errors(form.backgroundColor) }}
+            <div class="color-choice">
+                {{ form_widget(form.backgroundColor) }}
+                {% for color in ['#002d55', '#e60005', '#1a1a1a', '#2e7d32', '#2f80ed', '#ffd400', '#fff4d6', '#ffffff'] %}
+                    <button type="button" class="color-suggestion" style="background-color: {{ color }}"
+                            data-color-suggestion="{{ color }}" aria-label="Farbe {{ color }} übernehmen"></button>
+                {% endfor %}
+            </div>
+            <p class="help-text">Die Schrift wird automatisch hell oder dunkel, damit sie lesbar bleibt.</p>
+        </div>
+    </div>
+
+    <aside class="slide-preview" data-slide-preview
+           data-preview-url="{{ path('app_management_article_preview_slide') }}"
+           data-current-image="{{ current_image ? asset(current_image) }}">
+        <h2>Vorschau</h2>
+        <div class="slide-preview-screen">
+            <iframe src="{{ path('app_management_article_preview') }}" title="Vorschau des Artikels auf dem Fernseher" tabindex="-1"></iframe>
+        </div>
+        <p class="help-text">So zeigt der Fernseher den Artikel.</p>
+        <p class="alert alert-warning" data-slide-preview-overflow hidden>
+            Der Text passt nicht vollständig auf den Fernseher. Bitte kürzen Sie ihn.
+        </p>
+    </aside>
+
+    <div class="article-editor-rest">
+        {{ form_rest(form) }}
+        <button type="submit" class="btn btn-primary btn-large">{{ submit_label }}</button>
+    </div>
+</div>
