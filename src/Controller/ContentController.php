@@ -47,7 +47,7 @@ final class ContentController extends ManagementController
     public function createImage(Request $request): Response
     {
         if ($this->isTruncatedUpload($request)) {
-            $this->addFlash('danger', 'Der Upload war zu groß. Erlaubt sind max. 25 MB pro Bild – bitte laden Sie weniger Bilder gleichzeitig hoch.');
+            $this->addFlash('danger', 'Der Upload war zu groß. Erlaubt sind max. 25 MB pro Datei – bitte laden Sie weniger Dateien gleichzeitig hoch.');
 
             return $this->redirectToRoute('app_management_create_image');
         }
@@ -126,7 +126,7 @@ final class ContentController extends ManagementController
     {
         // Body exceeded post_max_size: PHP dropped the whole request payload.
         if ($this->isTruncatedUpload($request)) {
-            return $this->uploadError('Das Bild ist zu groß. Erlaubt sind maximal 25 MB pro Bild.');
+            return $this->uploadError('Die Datei ist zu groß. Erlaubt sind maximal 25 MB pro Datei.');
         }
 
         if (!$this->isCsrfTokenValid('upload-image', $request->request->getString('_token'))) {
@@ -135,21 +135,21 @@ final class ContentController extends ManagementController
 
         $file = $request->files->get('image');
         if (!$file instanceof UploadedFile) {
-            return $this->uploadError('Das Bild konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.');
+            return $this->uploadError('Die Datei konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.');
         }
 
         if (!$file->isValid()) {
             // PHP rejected the file before our app code ran (e.g. upload_max_filesize).
             if (in_array($file->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
-                return $this->uploadError('Das Bild ist zu groß. Erlaubt sind maximal 25 MB pro Bild.');
+                return $this->uploadError('Die Datei ist zu groß. Erlaubt sind maximal 25 MB pro Datei.');
             }
 
-            return $this->uploadError('Das Bild konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.');
+            return $this->uploadError('Die Datei konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.');
         }
 
         if ($file->getSize() > ImageDownscaler::MAX_ORIGINAL_BYTES) {
             return $this->uploadError(sprintf(
-                'Das Bild ist zu groß (%.1f MB). Erlaubt sind maximal 25 MB pro Bild.',
+                'Die Datei ist zu groß (%.1f MB). Erlaubt sind maximal 25 MB pro Datei.',
                 $file->getSize() / 1_000_000
             ));
         }
@@ -220,7 +220,7 @@ final class ContentController extends ManagementController
     public function createArticle(Request $request): Response
     {
         if ($this->isTruncatedUpload($request)) {
-            $this->addFlash('danger', 'Der Upload war zu groß. Erlaubt sind max. 25 MB für das Bild.');
+            $this->addFlash('danger', 'Der Upload war zu groß. Erlaubt sind max. 25 MB für die Datei.');
 
             return $this->redirectToRoute('app_management_create_article');
         }
@@ -273,7 +273,7 @@ final class ContentController extends ManagementController
         $this->denyAccessUnlessGranted('EDIT', $content);
 
         if ($this->isTruncatedUpload($request)) {
-            $this->addFlash('danger', 'Der Upload war zu groß und konnte nicht verarbeitet werden. Bitte laden Sie ein kleineres Bild hoch (max. 25 MB).');
+            $this->addFlash('danger', 'Der Upload war zu groß und konnte nicht verarbeitet werden. Bitte laden Sie eine kleinere Datei hoch (max. 25 MB).');
 
             return $this->redirectToRoute('app_management_edit_content', ['id' => $content->getId()]);
         }
