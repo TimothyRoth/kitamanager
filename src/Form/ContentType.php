@@ -22,6 +22,7 @@ use Symfony\Component\Form\FormEvents;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Validator\Constraints\All;
 use Symfony\Component\Validator\Constraints\File;
 use Symfony\Component\Validator\Constraints\NotBlank;
@@ -34,6 +35,7 @@ class ContentType extends AbstractType
     public function __construct(
         #[Target('article_body')] private readonly HtmlSanitizerInterface $articleBodySanitizer,
         private readonly TvImagePreparer $tvImagePreparer,
+        private readonly UrlGeneratorInterface $urlGenerator,
     ) {
     }
 
@@ -76,7 +78,7 @@ class ContentType extends AbstractType
 
         if ($this->tvImagePreparer->acceptsDocuments()) {
             $imageOptions['attr']['accept'] .= ',.pdf,.doc,.docx,.odt,.rtf';
-            $imageOptions['help'] = trim(($imageOptions['help'] ?? '') . ' Von PDF- und Word-Dateien wird nur die erste Seite gezeigt.');
+            $imageOptions['attr']['data-upload-preview-url'] = $this->urlGenerator->generate('app_management_upload_preview');
         }
 
         $builder->add('imageFile', FileType::class, $imageOptions);
@@ -107,6 +109,15 @@ class ContentType extends AbstractType
             ->add('title', TextType::class, [
                 'label' => 'Titel',
                 'constraints' => [new NotBlank(message: 'Bitte geben Sie einen Titel an.')],
+            ])
+            ->add('titleCentered', ChoiceType::class, [
+                'label' => 'Ausrichtung des Titels',
+                'expanded' => true,
+                'choices' => [
+                    'Linksbündig' => false,
+                    'Zentriert' => true,
+                ],
+                'attr' => ['class' => 'choice-list-pair'],
             ])
             ->add('content', TextareaType::class, [
                 'label' => 'Inhalt',

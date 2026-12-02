@@ -68,6 +68,44 @@ trait ImageFixturesTrait
     }
 
     /**
+     * A one-page PDF filled with a picture of random pixels: its first page
+     * becomes a JPEG far above the size a TV can show.
+     */
+    private function makeNoisyPdf(string $name): string
+    {
+        $width = 800;
+        $height = 565;
+        $objects = [
+            1 => '<< /Type /Catalog /Pages 2 0 R >>',
+            2 => '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+            3 => '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /XObject << /Noise 4 0 R >> >> /Contents 5 0 R >>',
+            4 => $this->pdfStream(
+                sprintf('/Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceRGB /BitsPerComponent 8', $width, $height),
+                random_bytes($width * $height * 3)
+            ),
+            5 => $this->pdfStream('', 'q 842 0 0 595 0 0 cm /Noise Do Q'),
+        ];
+
+        $pdf = "%PDF-1.4\n";
+        $crossReferences = "0000000000 65535 f \n";
+        foreach ($objects as $number => $body) {
+            $crossReferences .= sprintf("%010d 00000 n \n", strlen($pdf));
+            $pdf .= sprintf("%d 0 obj\n%s\nendobj\n", $number, $body);
+        }
+        $pdf .= sprintf("xref\n0 6\n%strailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n", $crossReferences, strlen($pdf));
+
+        $path = $this->tmpDir . '/' . $name;
+        file_put_contents($path, $pdf);
+
+        return $path;
+    }
+
+    private function pdfStream(string $dictionary, string $bytes): string
+    {
+        return sprintf("<< %s /Length %d >>\nstream\n%s\nendstream", $dictionary, strlen($bytes), $bytes);
+    }
+
+    /**
      * Runs the action as on a machine that has neither LibreOffice nor poppler.
      */
     private function whileTheDocumentConvertersAreMissing(callable $action): void

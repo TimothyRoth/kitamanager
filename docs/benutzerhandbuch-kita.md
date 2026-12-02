@@ -68,8 +68,8 @@ Gut zu wissen:
   automatisch für den Fernseher verkleinert.
 - Sie können auch PDF- und Word-Dateien hochladen (PDF, DOC, DOCX, ODT, RTF), zum
   Beispiel einen Aushang. Daraus wird ein Bild der **ersten Seite**; weitere Seiten
-  werden nicht gezeigt. Die Kachel eines Dokuments trägt deshalb den Hinweis „nur
-  erste Seite“. Eine Seite im Querformat mit großer Schrift ist auf dem Fernseher am
+  werden nicht gezeigt. Die Kachel eines Dokuments zeigt nach kurzer Zeit genau
+  dieses Bild. Eine Seite im Querformat mit großer Schrift ist auf dem Fernseher am
   besten lesbar; ein gewöhnlicher Brief im Hochformat ist aus einigen Metern kaum zu
   lesen.
 - Ein Dokument wird beim Hochladen zum Bild. Ändern Sie später die Datei auf Ihrem
@@ -84,7 +84,8 @@ Ein Artikel ist eine Textseite, zum Beispiel ein Elternbrief oder ein Termin. Ne
 dem Text steht ein Bild – oder der Text steht ohne Bild auf einer Hintergrundfarbe.
 
 1. Tippen Sie auf **Artikel schreiben**.
-2. Geben Sie einen **Titel** ein.
+2. Geben Sie einen **Titel** ein und wählen Sie darunter, ob er linksbündig oder
+   zentriert steht.
 3. Schreiben Sie den **Inhalt**. Die Leiste über dem Text bietet Überschriften,
    Fettdruck, Kursiv, Unterstreichen, Aufzählungen und zentrierten Text; die Pfeile
    nehmen den letzten Schritt zurück, der Radierer entfernt die Formatierung. Aus
@@ -92,7 +93,7 @@ dem Text steht ein Bild – oder der Text steht ohne Bild auf einer Hintergrundf
    Bilder – der Text selbst bleibt erhalten.
 4. Wählen Sie den **Hintergrund**. Bei **Bild** wählen Sie ein Bild aus oder nehmen
    eines auf; auch hier ist eine PDF- oder Word-Datei möglich, von der die erste Seite
-   als Bild neben dem Text steht. Bei **Farbe** tippen Sie auf eine der vorgeschlagenen
+   als Bild neben dem Text steht; die Vorschau zeigt sie nach kurzer Zeit. Bei **Farbe** tippen Sie auf eine der vorgeschlagenen
    Farben oder wählen im Farbfeld eine eigene; die Schrift wird automatisch hell oder
    dunkel.
 5. Die **Vorschau** zeigt den Artikel so, wie ihn der Fernseher zeigt. Erscheint

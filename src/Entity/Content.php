@@ -41,6 +41,9 @@ class Content
     #[ORM\Column(name: 'Title', length: 255, nullable: true)]
     private ?string $title = null;
 
+    #[ORM\Column(name: 'Title_Centered', type: Types::BOOLEAN, options: ['default' => false])]
+    private bool $titleCentered = false;
+
     #[ORM\Column(name: 'Content', type: Types::TEXT, nullable: true)]
     private ?string $content = null;
 
@@ -148,6 +151,18 @@ class Content
     public function setTitle(?string $title): static
     {
         $this->title = $title;
+
+        return $this;
+    }
+
+    public function isTitleCentered(): bool
+    {
+        return $this->titleCentered;
+    }
+
+    public function setTitleCentered(bool $titleCentered): static
+    {
+        $this->titleCentered = $titleCentered;
 
         return $this;
     }

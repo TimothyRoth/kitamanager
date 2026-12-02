@@ -12,6 +12,29 @@ document.addEventListener('DOMContentLoaded', () => {
     // for a Word file.
     const DOCUMENT_NAME = /\.(pdf|docx?|odt|rtf)$/i;
 
+    // The picture the server makes of a document: its first page. Asked once
+    // per file and one file after the other, because a conversion is heavy
+    // work for the server. Resolves with null when there is no picture; the
+    // upload itself then says why.
+    const documentPictures = new Map();
+    let lastDocumentPicture = Promise.resolve();
+    const pictureOfDocument = (url, file) => {
+        if (file.size > MAX_ORIGINAL_BYTES) return Promise.resolve(null);
+
+        const key = `${file.name}/${file.size}/${file.lastModified}`;
+        if (!documentPictures.has(key)) {
+            const body = new FormData();
+            body.append('file', file);
+            lastDocumentPicture = lastDocumentPicture
+                .then(() => fetch(url, {method: 'POST', body, headers: {'X-Requested-With': 'XMLHttpRequest'}}))
+                .then(response => response.status === 200 ? response.blob() : null)
+                .catch(() => null);
+            documentPictures.set(key, lastDocumentPicture);
+        }
+
+        return documentPictures.get(key);
+    };
+
     const initThemeToggle = () => {
         const toggle = document.querySelector('[data-theme-toggle]');
         if (!toggle) return;
@@ -384,8 +407,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const frame = preview.querySelector('iframe');
         const overflowWarning = preview.querySelector('[data-slide-preview-overflow]');
         const fileInput = form.querySelector('input[type="file"]');
+        const documentNote = preview.querySelector('[data-slide-preview-document]');
         let selectedImage = null;
-        let isDocumentSelected = false;
         let latestRequest = 0;
         let renderTimer = null;
 
@@ -396,8 +419,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const showImage = (viewport) => {
             const media = viewport.querySelector('.tv-article-media');
-            const address = selectedImage || preview.dataset.currentImage;
-            if (!media || !address || isDocumentSelected) return;
+            const address = fileInput.files[0] ? selectedImage : preview.dataset.currentImage;
+            if (!media || !address) return;
 
             const image = document.createElement('img');
             image.src = address;
@@ -429,12 +452,32 @@ document.addEventListener('DOMContentLoaded', () => {
             renderTimer = setTimeout(render, 250);
         };
 
-        fileInput.addEventListener('change', () => {
+        fileInput.addEventListener('change', async () => {
             if (selectedImage) URL.revokeObjectURL(selectedImage);
+            selectedImage = null;
+            documentNote.hidden = true;
+
             const file = fileInput.files[0];
-            // A document only becomes a picture on the server: there is none to show yet.
-            isDocumentSelected = !!file && !file.type.startsWith('image/');
-            selectedImage = file && !isDocumentSelected ? URL.createObjectURL(file) : null;
+            if (!file) return;
+
+            if (file.type.startsWith('image/')) {
+                selectedImage = URL.createObjectURL(file);
+                return;
+            }
+
+            const previewUrl = fileInput.dataset.uploadPreviewUrl;
+            if (!previewUrl || !DOCUMENT_NAME.test(file.name)) return;
+
+            // A document only becomes a picture on the server.
+            documentNote.hidden = false;
+            const picture = await pictureOfDocument(previewUrl, file);
+            if (fileInput.files[0] !== file) return;
+
+            documentNote.hidden = true;
+            if (picture) {
+                selectedImage = URL.createObjectURL(picture);
+                render();
+            }
         });
         form.addEventListener('input', renderSoon);
         form.addEventListener('change', renderSoon);
@@ -651,6 +694,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 badge.className = `image-preview-badge ${extraClass}`.trim();
                 badge.textContent = text;
                 media.appendChild(badge);
+
+                return badge;
+            };
+
+            // A document's tile shows its name until the picture of its first page is there.
+            const showDocumentPicture = async (file, media) => {
+                const badge = addBadge(media, 'Vorschau wird erstellt …');
+                const picture = await pictureOfDocument(input.dataset.uploadPreviewUrl, file);
+                badge.remove();
+                if (!picture || !media.isConnected) return;
+
+                const img = document.createElement('img');
+                img.className = 'thumbnail thumbnail-page';
+                img.src = URL.createObjectURL(picture);
+                media.querySelector('.image-preview-document').replaceWith(img);
             };
 
             const renderPreview = () => {
@@ -705,8 +763,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         tile.title = `${file.name} ist größer als 25 MB und kann nicht hochgeladen werden`;
                         addBadge(media, 'zu groß (max. 25 MB)', 'is-error');
                     } else if (isDocument) {
-                        tile.title = `Von ${file.name} wird nur die erste Seite gezeigt`;
-                        addBadge(media, 'nur erste Seite');
+                        showDocumentPicture(file, media);
                     } else if (file.size > MAX_IMAGE_BYTES) {
                         tile.title = `${file.name} wird beim Hochladen automatisch verkleinert`;
                         addBadge(media, 'wird verkleinert');
