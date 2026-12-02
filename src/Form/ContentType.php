@@ -117,6 +117,8 @@ class ContentType extends AbstractType
                     'Linksbündig' => false,
                     'Zentriert' => true,
                 ],
+                // A form rendered before this field existed is sent without it.
+                'empty_data' => '0',
                 'attr' => ['class' => 'choice-list-pair'],
             ])
             ->add('content', TextareaType::class, [
