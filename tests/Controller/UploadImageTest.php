@@ -163,6 +163,74 @@ final class UploadImageTest extends AppWebTestCase
         self::assertSame('image/jpeg', getimagesize($file)['mime']);
     }
 
+    public function testDocumentWhoseFirstPageIsTooLargeForTheTvIsDownscaled(): void
+    {
+        ini_set('memory_limit', '512M');
+        $this->postImage($this->makeNoisyPdf('poster.pdf'), 'poster.pdf', 'application/pdf');
+
+        $response = $this->client->getResponse();
+        self::assertSame(200, $response->getStatusCode(), $response->getContent());
+        self::assertTrue(json_decode($response->getContent(), true)['downscaled']);
+        $this->em->clear();
+        $stored = $this->em->getRepository(Content::class)->findOneBy([]);
+        $file = static::getContainer()->getParameter('uploads_directory') . str_replace('/uploads', '', $stored->getImageUrl());
+        self::assertLessThanOrEqual(ImageDownscaler::MAX_BYTES, filesize($file));
+    }
+
+    public function testPreviewShowsTheFirstPageOfADocumentAndStoresNothing(): void
+    {
+        $this->postForPreview($this->makeRtf('elternbrief.rtf'), 'elternbrief.rtf', 'text/rtf');
+
+        $response = $this->client->getResponse();
+        self::assertSame(200, $response->getStatusCode(), $response->getContent());
+        self::assertSame('image/jpeg', $response->headers->get('Content-Type'));
+        self::assertSame('image/jpeg', getimagesizefromstring($response->getContent())['mime']);
+        self::assertSame(0, $this->em->getRepository(Content::class)->count([]));
+    }
+
+    public function testPreviewOfADocumentIsNoLargerThanTheTvCanShow(): void
+    {
+        ini_set('memory_limit', '512M');
+        $this->postForPreview($this->makeNoisyPdf('poster.pdf'), 'poster.pdf', 'application/pdf');
+
+        $response = $this->client->getResponse();
+        self::assertSame(200, $response->getStatusCode(), $response->getContent());
+        self::assertLessThanOrEqual(ImageDownscaler::MAX_BYTES, strlen($response->getContent()));
+    }
+
+    public function testPreviewRejectsADocumentThatCannotBeConverted(): void
+    {
+        $this->postForPreview($this->makeDamagedPdf('damaged.pdf'), 'damaged.pdf', 'application/pdf');
+
+        self::assertSame(422, $this->client->getResponse()->getStatusCode());
+        self::assertStringContainsString('konnte nicht in ein Bild umgewandelt werden', $this->client->getResponse()->getContent());
+    }
+
+    public function testPreviewRejectsAFileThatIsNeitherPictureNorDocument(): void
+    {
+        $path = $this->tmpDir . '/fake.txt';
+        file_put_contents($path, 'not-an-image');
+        $this->postForPreview($path, 'fake.txt', 'text/plain');
+
+        self::assertSame(422, $this->client->getResponse()->getStatusCode());
+        self::assertSame('Bitte laden Sie ein Bild (JPEG, PNG, GIF), ein PDF oder ein Word-Dokument hoch.', $this->client->getResponse()->getContent());
+    }
+
+    public function testPreviewNeedsALogin(): void
+    {
+        $this->client->request('GET', '/logout');
+        $this->postForPreview($this->makePdf('flyer.pdf'), 'flyer.pdf', 'application/pdf');
+
+        self::assertResponseRedirects('/admin');
+    }
+
+    private function postForPreview(string $path, string $originalName, string $mime): void
+    {
+        $this->client->request('POST', '/management/user/upload-preview', [], [
+            'file' => new UploadedFile($path, $originalName, $mime, null, true),
+        ]);
+    }
+
     public function testDocumentThatCannotBeConvertedIsRejected(): void
     {
         $this->postImage($this->makeDamagedPdf('damaged.pdf'), 'damaged.pdf', 'application/pdf');

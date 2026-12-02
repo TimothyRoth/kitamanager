@@ -185,9 +185,10 @@ classDiagram
 - [ ] Eigene Inhalte stehen mit dem neuesten zuerst. Listen mit mehr als zwölf Einträgen werden nicht länger als der Bildschirm und lassen sich in ihrem Feld scrollen.
 - [ ] Artikeltext behält die Formatierung des Editors (Überschriften, fett, kursiv, unterstrichen, Listen, zentriert). Skripte, Bilder, Links und sonstiges eingefügtes HTML werden entfernt; der Text darin bleibt erhalten. Das gilt auch für Text, der in den Editor eingefügt wird.
 - [ ] Ein Artikel hat entweder ein Bild oder eine Hintergrundfarbe. Ohne Bild und ohne Farbe wird er nicht gespeichert; beim Wechsel von Bild auf Farbe wird das Bild gelöscht. Auf dem Fernseher steht der Text eines Artikels ohne Bild über die ganze Breite auf der Farbe, mit dunkler Schrift auf hellen und heller Schrift auf dunklen Farben; der Name der Kita unten rechts bleibt auf jeder Farbe lesbar.
-- [ ] Die Vorschau im Artikelformular und das Bereinigen eingefügten Textes sind nur angemeldet erreichbar.
+- [ ] Der Titel eines Artikels steht linksbündig oder, wenn im Formular so gewählt, zentriert.
+- [ ] Die Vorschau im Artikelformular, die Vorschau eines Dokuments und das Bereinigen eingefügten Textes sind nur angemeldet erreichbar.
 - [ ] Fotos erscheinen aufrecht, auch wenn die Drehung nur in den Bilddaten (EXIF) vermerkt ist.
-- [ ] Jedes Bildfeld (Fotos hinzufügen, Bild eines Artikels, Bild ersetzen) nimmt auch PDF- und Word-Dateien (DOC, DOCX, ODT, RTF) bis 25 MB an. Gespeichert und gezeigt wird ein Bild der ersten Seite; das Formular weist darauf hin, in der Foto-Vorschau trägt die Kachel den Hinweis "nur erste Seite".
+- [ ] Jedes Bildfeld (Fotos hinzufügen, Bild eines Artikels, Bild ersetzen) nimmt auch PDF- und Word-Dateien (DOC, DOCX, ODT, RTF) bis 25 MB an. Gespeichert und gezeigt wird ein Bild der ersten Seite, verkleinert wie ein Foto auf höchstens 3 MB. Dieses Bild zeigen schon vor dem Hochladen die Kachel der Foto-Vorschau und die Vorschau im Artikelformular; dabei wird nichts gespeichert.
 - [ ] Ein beschädigtes oder passwortgeschütztes Dokument wird mit einer Meldung abgelehnt; es entsteht kein Inhalt.
 - [ ] Fehlen auf dem Server LibreOffice (`soffice`) oder poppler (`pdftoppm`), bieten die Bildfelder nur Bilder an und lehnen Dokumente wie jede andere Datei ab, die kein Bild ist. `bin/update.sh` installiert beide Programme, wenn eines fehlt, und warnt, wenn das nicht gelingt.
 

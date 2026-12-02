@@ -170,14 +170,14 @@ final class ContentLifecycleTest extends AppWebTestCase
         self::assertStringEndsWith('.jpg', $stored->getImageUrl());
     }
 
-    public function testPictureFieldsSayThatOnlyTheFirstPageOfADocumentIsShown(): void
+    public function testPictureFieldsOfferDocumentsAndAPreviewOfThem(): void
     {
         $this->client->loginUser($this->kitaA);
 
         foreach (['/management/user/create-image', '/management/user/create-article'] as $page) {
             $crawler = $this->client->request('GET', $page);
-            self::assertSelectorTextContains('form', 'Von PDF- und Word-Dateien wird nur die erste Seite gezeigt.');
             self::assertStringContainsString('.pdf', $crawler->filter('input[type=file]')->attr('accept'));
+            self::assertSame('/management/user/upload-preview', $crawler->filter('input[type=file]')->attr('data-upload-preview-url'));
         }
     }
 
@@ -188,7 +188,7 @@ final class ContentLifecycleTest extends AppWebTestCase
         $this->whileTheDocumentConvertersAreMissing(function (): void {
             foreach (['/management/user/create-image', '/management/user/create-article'] as $page) {
                 $crawler = $this->client->request('GET', $page);
-                self::assertSelectorTextNotContains('form', 'erste Seite');
+                self::assertNull($crawler->filter('input[type=file]')->attr('data-upload-preview-url'));
                 self::assertSame('image/*', $crawler->filter('input[type=file]')->attr('accept'));
             }
         });
@@ -598,6 +598,48 @@ final class ContentLifecycleTest extends AppWebTestCase
         $this->em->clear();
         $stored = $this->em->getRepository(Content::class)->findOneBy(['title' => 'Zentriert'])->getContent();
         self::assertSame('<h2 align="center">Fest</h2><p align="center"><u>Freitag</u></p>', $stored);
+    }
+
+    public function testArticleTitleIsCentredOnTheSliderWhenChosen(): void
+    {
+        $this->client->loginUser($this->kitaA);
+        $crawler = $this->client->request('GET', '/management/user/create-article');
+        $form = $crawler->selectButton('Speichern')->form([
+            'content[title]' => 'Sommerfest',
+            'content[titleCentered]' => '1',
+            'content[content]' => 'Am Freitag',
+            'content[background]' => 'color',
+        ]);
+        $this->client->submit($form);
+        self::assertResponseRedirects('/management/user#mein-slider');
+
+        $crawler = $this->client->request('GET', '/slider/kita-a');
+        self::assertSame('center', $crawler->filter('.tv-article-title')->attr('align'));
+    }
+
+    public function testArticleTitleIsLeftAlignedUnlessChosenOtherwise(): void
+    {
+        $this->publishArticle($this->kitaA, 'Elternabend', []);
+        $this->client->loginUser($this->kitaA);
+
+        $crawler = $this->client->request('GET', '/slider/kita-a');
+        self::assertNull($crawler->filter('.tv-article-title')->attr('align'));
+
+        $crawler = $this->client->request('GET', '/management/user/create-article');
+        self::assertSame('0', $crawler->filter('input[name="content[titleCentered]"][checked]')->attr('value'));
+    }
+
+    public function testPreviewShowsTheTitleOfAnUnsavedArticleCentred(): void
+    {
+        $this->client->loginUser($this->kitaA);
+        $crawler = $this->client->request('POST', '/management/user/article/preview', ['content' => [
+            'title' => 'Entwurf',
+            'titleCentered' => '1',
+            'background' => 'color',
+            'backgroundColor' => '#ffffff',
+        ]]);
+
+        self::assertSame('center', $crawler->filter('.tv-article-title')->attr('align'));
     }
 
     public function testPreviewShowsTheSlideOfAnUnsavedArticle(): void

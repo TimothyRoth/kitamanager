@@ -4,6 +4,7 @@
 <div class="article-editor">
     <div class="article-editor-text">
         {{ form_row(form.title) }}
+        {{ form_row(form.titleCentered) }}
 
         <div class="form-row">
             {{ form_label(form.content) }}
@@ -40,6 +41,7 @@
             <iframe src="{{ path('app_management_article_preview') }}" title="Vorschau des Artikels auf dem Fernseher" tabindex="-1"></iframe>
         </div>
         <p class="help-text">So zeigt der Fernseher den Artikel.</p>
+        <p class="help-text" data-slide-preview-document hidden>Die Vorschau des Dokuments wird erstellt …</p>
         <p class="alert alert-warning" data-slide-preview-overflow hidden>
             Der Text passt nicht vollständig auf den Fernseher. Bitte kürzen Sie ihn.
         </p>

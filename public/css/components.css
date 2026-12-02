@@ -631,6 +631,11 @@ input[type="color"] {
     object-fit: cover;
 }
 
+/* The page of a document is shown whole: a cut-off notice tells nothing. */
+.image-preview-media .thumbnail-page {
+    object-fit: contain;
+}
+
 .image-preview-document {
     display: grid;
     place-items: center;
