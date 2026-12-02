@@ -76,6 +76,24 @@
     overflow: hidden; /* Prevent text from overflowing if too long */
 }
 
+/* Article without an image: the text takes the whole slide, on the colour
+   the slide carries in its style attribute. */
+.tv-slide-plain .tv-article-content {
+    padding: 8vh 12vw;
+    background-color: transparent;
+}
+
+.tv-slide-plain .tv-article-body {
+    color: #fff;
+}
+
+.tv-slide-on-light .tv-article-title,
+.tv-slide-on-light .tv-article-body,
+.tv-slide-on-light .tv-article-body h2,
+.tv-slide-on-light .tv-article-body h3 {
+    color: #0f172a;
+}
+
 /*
  * Typography Scaling for 4K displays.
  * Using 'vh' (viewport height) or 'vw' (viewport width) instead of 'rem'
@@ -130,8 +148,9 @@
     color: #64748b;
 }
 
-/* Subtle but readable Kita name – bottom-right, above slide content,
-   outside the refreshed slide markup so auto-refresh never removes it. */
+/* Kita name – bottom-right, above slide content, outside the refreshed slide
+   markup so auto-refresh never removes it. The plate is dark enough to carry
+   the light text on any slide, also on a white or yellow article background. */
 .tv-watermark {
     position: fixed;
     right: 1.5vw;
@@ -142,8 +161,8 @@
     font-size: 2.2vh;
     font-weight: 600;
     letter-spacing: 0.04em;
-    color: rgba(255, 255, 255, 0.72);
-    background: rgba(0, 0, 0, 0.38);
+    color: rgba(255, 255, 255, 0.92);
+    background: rgba(0, 0, 0, 0.6);
     border: 1px solid rgba(255, 255, 255, 0.22);
     border-radius: 0.6vh;
     pointer-events: none;

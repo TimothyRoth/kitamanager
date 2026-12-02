@@ -375,6 +375,236 @@ final class ContentLifecycleTest extends AppWebTestCase
         self::assertFileDoesNotExist($oldImage);
     }
 
+    public function testArticleWithABackgroundColorNeedsNoImage(): void
+    {
+        $this->client->loginUser($this->kitaA);
+        $crawler = $this->client->request('GET', '/management/user/create-article');
+        $form = $crawler->selectButton('Speichern')->form([
+            'content[title]' => 'Ohne Bild',
+            'content[content]' => 'Artikeltext',
+            'content[background]' => 'color',
+            'content[backgroundColor]' => '#FFD400',
+            'content[audienceAll]' => '1',
+        ]);
+        $this->client->submit($form);
+        self::assertResponseRedirects('/management/user#mein-slider');
+
+        $this->em->clear();
+        $created = $this->em->getRepository(Content::class)->findOneBy(['title' => 'Ohne Bild']);
+        self::assertSame('#ffd400', $created->getBackgroundColor());
+        self::assertNull($created->getImageUrl());
+        self::assertCount(2, $this->em->getRepository(SliderItem::class)->findBy(['content' => $created]));
+    }
+
+    public function testArticleWithAnImageAsBackgroundStoresNoColor(): void
+    {
+        $this->client->loginUser($this->kitaA);
+        $crawler = $this->client->request('GET', '/management/user/create-article');
+        $form = $crawler->selectButton('Speichern')->form([
+            'content[title]' => 'Mit Bild',
+            'content[content]' => 'Artikeltext',
+            'content[backgroundColor]' => '#ffd400',
+        ]);
+        $form['content[imageFile]']->upload($this->makeJpeg('article.jpg'));
+        $this->client->submit($form);
+        self::assertResponseRedirects('/management/user#mein-slider');
+
+        $this->em->clear();
+        $created = $this->em->getRepository(Content::class)->findOneBy(['title' => 'Mit Bild']);
+        self::assertNull($created->getBackgroundColor());
+        self::assertNotNull($created->getImageUrl());
+    }
+
+    public function testArticleWithNeitherImageNorColorIsRejected(): void
+    {
+        $this->client->loginUser($this->kitaA);
+        $crawler = $this->client->request('GET', '/management/user/create-article');
+        $form = $crawler->selectButton('Speichern')->form([
+            'content[title]' => 'Ohne alles',
+            'content[content]' => 'Artikeltext',
+        ]);
+        $this->client->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.form-errors', 'Bitte wählen Sie ein Bild aus');
+        self::assertSame(0, $this->em->getRepository(Content::class)->count([]));
+    }
+
+    public function testArticleWithAnInvalidBackgroundColorIsRejected(): void
+    {
+        $this->client->loginUser($this->kitaA);
+        $crawler = $this->client->request('GET', '/management/user/create-article');
+        $form = $crawler->selectButton('Speichern')->form([
+            'content[title]' => 'Falsche Farbe',
+            'content[content]' => 'Artikeltext',
+            'content[background]' => 'color',
+        ]);
+        $values = $form->getPhpValues();
+        $values['content']['backgroundColor'] = 'red; position: fixed';
+        $this->client->request('POST', $form->getUri(), $values);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.form-errors', 'Bitte wählen Sie eine gültige Farbe aus.');
+        self::assertSame(0, $this->em->getRepository(Content::class)->count([]));
+    }
+
+    public function testSwitchingAnArticleToABackgroundColorRemovesItsImage(): void
+    {
+        $article = $this->publishArticle($this->kitaA, 'Erst Bild');
+        $uploads = static::getContainer()->getParameter('uploads_directory');
+        $image = $uploads . '/' . $this->kitaA->getId() . '/bild.jpg';
+        @mkdir(dirname($image), 0777, true);
+        copy($this->makeJpeg('bild.jpg'), $image);
+        $article->setImageUrl('/uploads/' . $this->kitaA->getId() . '/bild.jpg');
+        $this->em->flush();
+
+        $this->client->loginUser($this->kitaA);
+        $crawler = $this->client->request('GET', '/management/user/edit-content/' . $article->getId());
+        $form = $crawler->selectButton('Änderungen speichern')->form([
+            'content[background]' => 'color',
+            'content[backgroundColor]' => '#e60005',
+        ]);
+        $this->client->submit($form);
+        self::assertResponseRedirects('/management/user#mein-slider');
+
+        $this->em->clear();
+        $edited = $this->em->getRepository(Content::class)->find($article->getId());
+        self::assertSame('#e60005', $edited->getBackgroundColor());
+        self::assertNull($edited->getImageUrl());
+        self::assertFileDoesNotExist($image);
+    }
+
+    public function testSwitchingAnArticleToAnImageRemovesItsBackgroundColor(): void
+    {
+        $article = $this->publishArticle($this->kitaA, 'Erst Farbe');
+        $article->setImageUrl(null)->setBackgroundColor('#e60005');
+        $this->em->flush();
+
+        $this->client->loginUser($this->kitaA);
+        $crawler = $this->client->request('GET', '/management/user/edit-content/' . $article->getId());
+        $form = $crawler->selectButton('Änderungen speichern')->form(['content[background]' => 'image']);
+        $form['content[imageFile]']->upload($this->makeJpeg('neu.jpg'));
+        $this->client->submit($form);
+        self::assertResponseRedirects('/management/user#mein-slider');
+
+        $this->em->clear();
+        $edited = $this->em->getRepository(Content::class)->find($article->getId());
+        self::assertNull($edited->getBackgroundColor());
+        self::assertStringContainsString('/neu', $edited->getImageUrl());
+    }
+
+    public function testEditingAnArticleKeepsItsBackgroundColor(): void
+    {
+        $article = $this->publishArticle($this->kitaA, 'Farbe bleibt');
+        $article->setImageUrl(null)->setBackgroundColor('#e60005');
+        $this->em->flush();
+
+        $this->client->loginUser($this->kitaA);
+        $crawler = $this->client->request('GET', '/management/user/edit-content/' . $article->getId());
+        $form = $crawler->selectButton('Änderungen speichern')->form(['content[title]' => 'Neuer Titel']);
+        $this->client->submit($form);
+        self::assertResponseRedirects('/management/user#mein-slider');
+
+        $this->em->clear();
+        $edited = $this->em->getRepository(Content::class)->find($article->getId());
+        self::assertSame('Neuer Titel', $edited->getTitle());
+        self::assertSame('#e60005', $edited->getBackgroundColor());
+    }
+
+    public function testSliderShowsAnArticleWithoutImageOnItsBackgroundColor(): void
+    {
+        $this->publishArticle($this->kitaA, 'Auf Gelb')->setImageUrl(null)->setBackgroundColor('#ffd400');
+        $this->publishArticle($this->kitaA, 'Auf Blau')->setImageUrl(null)->setBackgroundColor('#002d55');
+        $this->publishArticle($this->kitaA, 'Mit Bild');
+        $this->em->flush();
+
+        $crawler = $this->client->request('GET', '/slider/kita-a');
+        $slides = $crawler->filter('.tv-slide');
+
+        self::assertSame('tv-slide tv-slide-article tv-slide-plain tv-slide-on-light is-active', $slides->eq(0)->attr('class'));
+        self::assertSame('background-color: #ffd400', $slides->eq(0)->attr('style'));
+        self::assertCount(0, $slides->eq(0)->filter('.tv-article-media'));
+        self::assertSame('tv-slide tv-slide-article tv-slide-plain', trim($slides->eq(1)->attr('class')));
+        self::assertSame('background-color: #002d55', $slides->eq(1)->attr('style'));
+        self::assertSame('tv-slide tv-slide-article', trim($slides->eq(2)->attr('class')));
+        self::assertNull($slides->eq(2)->attr('style'));
+        self::assertCount(1, $slides->eq(2)->filter('.tv-article-media img'));
+    }
+
+    public function testArticleTextKeepsCentredAndUnderlinedText(): void
+    {
+        $this->client->loginUser($this->kitaA);
+        $crawler = $this->client->request('GET', '/management/user/create-article');
+        $form = $crawler->selectButton('Speichern')->form([
+            'content[title]' => 'Zentriert',
+            'content[content]' => '<h2 align="center" onclick="window.pwned=1">Fest</h2><p align="center" style="color:red"><u>Freitag</u></p>',
+            'content[background]' => 'color',
+        ]);
+        $this->client->submit($form);
+        self::assertResponseRedirects('/management/user#mein-slider');
+
+        $this->em->clear();
+        $stored = $this->em->getRepository(Content::class)->findOneBy(['title' => 'Zentriert'])->getContent();
+        self::assertSame('<h2 align="center">Fest</h2><p align="center"><u>Freitag</u></p>', $stored);
+    }
+
+    public function testPreviewShowsTheSlideOfAnUnsavedArticle(): void
+    {
+        $this->client->loginUser($this->kitaA);
+        $this->client->request('GET', '/management/user/article/preview');
+        self::assertSelectorTextSame('.tv-watermark', 'kita-a');
+
+        $crawler = $this->client->request('POST', '/management/user/article/preview', ['content' => [
+            'title' => 'Entwurf',
+            'content' => self::UNSAFE_ARTICLE_TEXT,
+            'background' => 'color',
+            'backgroundColor' => '#ffffff',
+        ]]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('background-color: #ffffff', $crawler->filter('.tv-slide-plain.tv-slide-on-light.is-active')->attr('style'));
+        self::assertSelectorTextSame('.tv-article-title', 'Entwurf');
+        $text = $crawler->filter('.tv-article-body')->html();
+        self::assertStringContainsString('<strong>Freitag</strong>', $text);
+        $this->assertNoActiveContent($text);
+        self::assertSame(0, $this->em->getRepository(Content::class)->count([]));
+    }
+
+    public function testPreviewOfAnArticleWithAnImageLeavesRoomForIt(): void
+    {
+        $this->client->loginUser($this->kitaA);
+        $crawler = $this->client->request('POST', '/management/user/article/preview', ['content' => [
+            'title' => 'Entwurf',
+            'background' => 'image',
+            'backgroundColor' => '#ffffff',
+        ]]);
+
+        self::assertCount(1, $crawler->filter('.tv-slide-article .tv-article-media'));
+        self::assertCount(0, $crawler->filter('.tv-slide-plain'));
+    }
+
+    public function testPastedTextIsReducedToWhatAnArticleMayContain(): void
+    {
+        $this->client->loginUser($this->kitaA);
+        $this->client->request('POST', '/management/user/article/clean-text', ['html' => self::UNSAFE_ARTICLE_TEXT]);
+
+        self::assertResponseIsSuccessful();
+        $cleaned = $this->client->getResponse()->getContent();
+        self::assertStringContainsString('<ul><li>Kuchen</li></ul>', $cleaned);
+        self::assertStringContainsString('Rot markiert', $cleaned);
+        $this->assertNoActiveContent($cleaned);
+    }
+
+    public function testArticleEditorRequestsNeedALogin(): void
+    {
+        $this->client->request('GET', '/management/user/article/preview');
+        self::assertResponseRedirects('/admin');
+        $this->client->request('POST', '/management/user/article/preview', ['content' => ['title' => 'Entwurf']]);
+        self::assertResponseRedirects('/admin');
+        $this->client->request('POST', '/management/user/article/clean-text', ['html' => '<p>Text</p>']);
+        self::assertResponseRedirects('/admin');
+    }
+
     public function testDeleteContentRemovesRowAndSliderItems(): void
     {
         $content = $this->publishArticle($this->kitaA, 'Zum Löschen', [$this->kitaB->getId()]);

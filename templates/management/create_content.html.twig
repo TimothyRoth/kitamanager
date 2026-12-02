@@ -7,7 +7,8 @@
 {% block body %}
     {{ include('management/_header.html.twig') }}
 
-    <main class="page page-narrow">
+    {% set is_article = form.background is defined %}
+    <main class="page{{ is_article ? '' : ' page-narrow' }}">
         <a href="{{ path('app_management_user') }}" class="back-link">{{ icons.icon('back') }} Zurück zum Dashboard</a>
         {{ include('management/_flashes.html.twig') }}
 
@@ -23,10 +24,14 @@
                 'data-upload-token': csrf_token('upload-image'),
                 'data-upload-success-url': path('app_management_user') ~ '#mein-slider'
             }}) }}
-            {{ form_widget(form) }}
-            <button type="submit" class="btn btn-primary btn-large">
-                {{ submit_label }}
-            </button>
+            {% if is_article %}
+                {{ include('management/_article_form.html.twig', {current_image: null}) }}
+            {% else %}
+                {{ form_widget(form) }}
+                <button type="submit" class="btn btn-primary btn-large">
+                    {{ submit_label }}
+                </button>
+            {% endif %}
             {{ form_end(form) }}
         </section>
     </main>

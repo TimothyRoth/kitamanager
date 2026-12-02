@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Vorschau{% endblock %}
+
+{# The TV page without its script: the article form fills #tv-slider itself. #}
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('css/tv.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/slider.css') }}">
+{% endblock %}
+{% block app_javascripts %}{% endblock %}
+
+{% block body %}
+    <div class="tv-watermark" aria-hidden="true">{{ watermark }}</div>
+    <div class="tv-slider-viewport" id="tv-slider"></div>
+{% endblock %}

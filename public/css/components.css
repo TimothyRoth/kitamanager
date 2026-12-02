@@ -468,6 +468,11 @@ input[type="file"]::file-selector-button {
     padding: 0;
 }
 
+/* Two exclusive options side by side. */
+.choice-list-pair {
+    grid-template-columns: repeat(2, minmax(0, 10rem));
+}
+
 .form-check {
     display: flex;
     align-items: center;
@@ -533,6 +538,21 @@ input[type="file"]::file-selector-button {
     background-color: var(--surface-hover);
 }
 
+.wysiwyg-btn.is-active {
+    color: var(--accent);
+    background-color: var(--accent-soft);
+}
+
+.wysiwyg-group {
+    display: inline-flex;
+    gap: var(--space-1);
+}
+
+.wysiwyg-group + .wysiwyg-group {
+    padding-left: var(--space-1);
+    border-left: 1px solid var(--border);
+}
+
 .wysiwyg-editor {
     min-height: 14rem;
     padding: var(--space-4);
@@ -549,6 +569,34 @@ input[type="file"]::file-selector-button {
 
 .wysiwyg-editor p {
     margin: 0 0 var(--space-3);
+}
+
+/* ---- Colour choice --------------------------------------------------- */
+
+.color-choice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+input[type="color"] {
+    width: 4.5rem;
+    height: var(--control-height);
+    padding: var(--space-1);
+    background-color: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    cursor: pointer;
+}
+
+.color-suggestion {
+    width: var(--control-height);
+    height: var(--control-height);
+    padding: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
 }
 
 /* ---- Upload: previews and progress ----------------------------------- */

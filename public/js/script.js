@@ -198,58 +198,239 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     };
 
-    const initWysiwyg = () => {
-        const formats = [
-            {command: 'formatBlock', value: 'H2', label: 'H2', icon: 'H2'},
-            {command: 'formatBlock', value: 'H3', label: 'H3', icon: 'H3'},
-            {command: 'bold', label: 'Fett', icon: '<strong>B</strong>'},
-            {command: 'italic', label: 'Kursiv', icon: '<em>I</em>'},
-            {command: 'insertUnorderedList', label: 'Liste (Punkte)', icon: '• Liste'},
-            {command: 'insertOrderedList', label: 'Liste (Zahlen)', icon: '1. Liste'}
-        ];
+    const ALIGNABLE_BLOCKS = 'p, div, h2, h3';
 
+    const blocksInSelection = (editor) => {
+        const selection = window.getSelection();
+        if (selection.rangeCount === 0) return [];
+
+        const range = selection.getRangeAt(0);
+        return Array.from(editor.querySelectorAll(ALIGNABLE_BLOCKS)).filter(block => range.intersectsNode(block));
+    };
+
+    // Alignment is kept in the "align" attribute: it is the only attribute
+    // the server leaves on article text, and browsers disagree on what
+    // execCommand('justifyCenter') writes.
+    const alignSelection = (editor, alignment) => {
+        if (blocksInSelection(editor).length === 0) {
+            document.execCommand('formatBlock', false, 'p');
+        }
+
+        blocksInSelection(editor).forEach(block => {
+            if (alignment) {
+                block.setAttribute('align', alignment);
+            } else {
+                block.removeAttribute('align');
+            }
+        });
+    };
+
+    const clearFormatting = (editor) => {
+        document.execCommand('removeFormat');
+        document.execCommand('formatBlock', false, 'p');
+        alignSelection(editor, '');
+    };
+
+    const runEditorButton = (editor, button) => {
+        if ('editorCommand' in button.dataset) {
+            document.execCommand(button.dataset.editorCommand);
+        } else if ('editorBlock' in button.dataset) {
+            document.execCommand('formatBlock', false, button.dataset.editorBlock);
+        } else if ('editorAlign' in button.dataset) {
+            alignSelection(editor, button.dataset.editorAlign);
+        } else {
+            clearFormatting(editor);
+        }
+    };
+
+    const isEditorButtonActive = (editor, button) => {
+        if ('editorCommand' in button.dataset) {
+            return document.queryCommandState(button.dataset.editorCommand);
+        }
+        if ('editorBlock' in button.dataset) {
+            return document.queryCommandValue('formatBlock').toLowerCase() === button.dataset.editorBlock;
+        }
+        if ('editorAlign' in button.dataset) {
+            const blocks = blocksInSelection(editor);
+            return blocks.length > 0
+                && blocks.every(block => (block.getAttribute('align') || '') === button.dataset.editorAlign);
+        }
+
+        return false;
+    };
+
+    // Text copied from Word, a mail or a website brings fonts, colours and
+    // sizes along. The server reduces it to what an article may contain, so
+    // the editor shows what the TV will show. Without an answer the plain
+    // text is inserted.
+    const pasteCleaned = async (cleanUrl, event) => {
+        const html = event.clipboardData.getData('text/html');
+        const text = event.clipboardData.getData('text/plain');
+        event.preventDefault();
+
+        if (!html) {
+            document.execCommand('insertText', false, text);
+            return;
+        }
+
+        const body = new FormData();
+        body.append('html', new DOMParser().parseFromString(html, 'text/html').body.innerHTML);
+
+        try {
+            const response = await fetch(cleanUrl, {method: 'POST', body});
+            if (!response.ok) throw new Error(String(response.status));
+            document.execCommand('insertHTML', false, await response.text());
+        } catch {
+            document.execCommand('insertText', false, text);
+        }
+    };
+
+    // The article editor: an editable copy of the textarea under the toolbar
+    // of form/_editor_toolbar.html.twig.
+    const initWysiwyg = () => {
         document.querySelectorAll('.wysiwyg').forEach(textarea => {
-            const wrapper = document.createElement('div');
-            wrapper.className = 'wysiwyg-wrapper';
-            textarea.parentNode.insertBefore(wrapper, textarea);
+            const toolbar = textarea.parentNode.querySelector('[data-editor-toolbar]');
+            const buttons = Array.from(toolbar.querySelectorAll('button'));
 
             const editor = document.createElement('div');
             editor.className = 'wysiwyg-editor form-control';
             editor.contentEditable = true;
             editor.innerHTML = textarea.value;
+            textarea.parentNode.insertBefore(editor, textarea);
+            textarea.style.display = 'none';
+            toolbar.hidden = false;
+            document.execCommand('defaultParagraphSeparator', false, 'p');
 
             const updateTextarea = () => {
                 textarea.value = editor.innerHTML;
             };
 
-            const toolbar = document.createElement('div');
-            toolbar.className = 'wysiwyg-toolbar';
-
-            formats.forEach(format => {
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.className = 'wysiwyg-btn';
-                button.innerHTML = format.icon;
-                button.title = format.label;
-
-                button.addEventListener('click', () => {
-                    document.execCommand(format.command, false, format.value || null);
-                    editor.focus();
-                    updateTextarea();
+            const refreshToolbar = () => {
+                buttons.forEach(button => {
+                    const active = isEditorButtonActive(editor, button);
+                    button.classList.toggle('is-active', active);
+                    button.setAttribute('aria-pressed', String(active));
                 });
-                toolbar.appendChild(button);
+            };
+
+            // A pressed button must not take the selection out of the editor.
+            toolbar.addEventListener('mousedown', (event) => event.preventDefault());
+            toolbar.addEventListener('click', (event) => {
+                const button = event.target.closest('button');
+                if (!button) return;
+
+                editor.focus();
+                runEditorButton(editor, button);
+                editor.dispatchEvent(new Event('input', {bubbles: true}));
+                refreshToolbar();
             });
 
-            wrapper.appendChild(toolbar);
-            wrapper.appendChild(editor);
-            wrapper.appendChild(textarea);
-
-            textarea.style.display = 'none';
-
+            editor.addEventListener('paste', (event) => pasteCleaned(toolbar.dataset.cleanUrl, event));
             editor.addEventListener('input', updateTextarea);
             editor.addEventListener('blur', updateTextarea);
             editor.addEventListener('keyup', updateTextarea);
+            document.addEventListener('selectionchange', () => {
+                if (editor.contains(window.getSelection().anchorNode)) {
+                    refreshToolbar();
+                }
+            });
         });
+    };
+
+    // Article form: an article has an image or a background colour. Only the
+    // fields of the chosen one are shown.
+    const initBackgroundChoice = () => {
+        const choice = document.querySelector('[data-background-choice]');
+        if (!choice) return;
+
+        const form = choice.closest('form');
+        const fileInput = form.querySelector('input[type="file"]');
+        const colorInput = form.querySelector('input[type="color"]');
+        const hasStoredImage = form.querySelector('[data-slide-preview]').dataset.currentImage !== '';
+
+        const apply = () => {
+            const chosen = choice.querySelector('input:checked').value;
+            form.querySelectorAll('[data-background-panel]').forEach(panel => {
+                panel.hidden = panel.dataset.backgroundPanel !== chosen;
+            });
+            fileInput.disabled = chosen !== 'image';
+            fileInput.required = !hasStoredImage;
+        };
+
+        choice.addEventListener('change', apply);
+        apply();
+
+        form.querySelectorAll('[data-color-suggestion]').forEach(button => {
+            button.addEventListener('click', () => {
+                colorInput.value = button.dataset.colorSuggestion;
+                colorInput.dispatchEvent(new Event('input', {bubbles: true}));
+            });
+        });
+    };
+
+    // Article form: the slide as the TV will show it. The frame holds the TV
+    // page; the server renders the slide from the form as it is filled in
+    // right now, so layout, text colour and cleaning of the text have one home.
+    const initSlidePreview = () => {
+        const preview = document.querySelector('[data-slide-preview]');
+        if (!preview) return;
+
+        const form = preview.closest('form');
+        const frame = preview.querySelector('iframe');
+        const overflowWarning = preview.querySelector('[data-slide-preview-overflow]');
+        const fileInput = form.querySelector('input[type="file"]');
+        let selectedImage = null;
+        let latestRequest = 0;
+        let renderTimer = null;
+
+        // The frame has the size of a TV picture (see .slide-preview-screen).
+        new ResizeObserver(() => {
+            frame.style.transform = `scale(${frame.parentNode.clientWidth / frame.offsetWidth})`;
+        }).observe(frame.parentNode);
+
+        const showImage = (viewport) => {
+            const media = viewport.querySelector('.tv-article-media');
+            const address = selectedImage || preview.dataset.currentImage;
+            if (!media || !address) return;
+
+            const image = document.createElement('img');
+            image.src = address;
+            media.appendChild(image);
+        };
+
+        const render = async () => {
+            const viewport = frame.contentDocument && frame.contentDocument.getElementById('tv-slider');
+            if (!viewport) return;
+
+            syncWysiwygFields(form);
+            const body = new FormData(form);
+            body.delete(fileInput.name);
+
+            const request = ++latestRequest;
+            const response = await fetch(preview.dataset.previewUrl, {method: 'POST', body});
+            const slide = await response.text();
+            if (!response.ok || request !== latestRequest) return;
+
+            viewport.innerHTML = slide;
+            showImage(viewport);
+
+            const text = viewport.querySelector('.tv-article-content');
+            overflowWarning.hidden = text.scrollHeight <= text.clientHeight;
+        };
+
+        const renderSoon = () => {
+            clearTimeout(renderTimer);
+            renderTimer = setTimeout(render, 250);
+        };
+
+        fileInput.addEventListener('change', () => {
+            if (selectedImage) URL.revokeObjectURL(selectedImage);
+            selectedImage = fileInput.files.length > 0 ? URL.createObjectURL(fileInput.files[0]) : null;
+        });
+        form.addEventListener('input', renderSoon);
+        form.addEventListener('change', renderSoon);
+        frame.addEventListener('load', render);
+        render();
     };
 
     // NOTE: The TV slider and PIN entry logic lives in tv.js (strictly ES5 for
@@ -896,6 +1077,8 @@ document.addEventListener('DOMContentLoaded', () => {
     initScrollCues();
     initConfirmForms();
     initWysiwyg();
+    initBackgroundChoice();
+    initSlidePreview();
     initBulkActions();
     initImagePreview();
     initUploadProgress();

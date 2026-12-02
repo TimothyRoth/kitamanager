@@ -71,17 +71,27 @@ Gut zu wissen:
 
 ## 5. Artikel schreiben
 
-Ein Artikel ist eine Textseite mit einem Bild, zum Beispiel ein Elternbrief oder ein
-Termin.
+Ein Artikel ist eine Textseite, zum Beispiel ein Elternbrief oder ein Termin. Neben
+dem Text steht ein Bild – oder der Text steht ohne Bild auf einer Hintergrundfarbe.
 
 1. Tippen Sie auf **Artikel schreiben**.
 2. Geben Sie einen **Titel** ein.
-3. Wählen Sie ein **Bild** aus oder nehmen Sie eines auf.
-4. Schreiben Sie den **Inhalt**. Der Editor bietet Überschriften, Fettdruck, Kursiv
-   und Aufzählungen. Aus anderen Programmen eingefügter Text verliert Farben, Links
-   und Bilder – der Text selbst bleibt erhalten.
-5. Legen Sie bei Bedarf fest, welche Kitas den Artikel sehen sollen, und tippen Sie
+3. Schreiben Sie den **Inhalt**. Die Leiste über dem Text bietet Überschriften,
+   Fettdruck, Kursiv, Unterstreichen, Aufzählungen und zentrierten Text; die Pfeile
+   nehmen den letzten Schritt zurück, der Radierer entfernt die Formatierung. Aus
+   anderen Programmen eingefügter Text verliert Schriftarten, Farben, Links und
+   Bilder – der Text selbst bleibt erhalten.
+4. Wählen Sie den **Hintergrund**. Bei **Bild** wählen Sie ein Bild aus oder nehmen
+   eines auf. Bei **Farbe** tippen Sie auf eine der vorgeschlagenen Farben oder wählen
+   im Farbfeld eine eigene; die Schrift wird automatisch hell oder dunkel.
+5. Die **Vorschau** zeigt den Artikel so, wie ihn der Fernseher zeigt. Erscheint
+   dort der Hinweis, dass der Text nicht vollständig auf den Fernseher passt, kürzen
+   Sie ihn.
+6. Legen Sie bei Bedarf fest, welche Kitas den Artikel sehen sollen, und tippen Sie
    auf **Speichern**.
+
+Beim Bearbeiten können Sie den Hintergrund wechseln. Stellen Sie von **Bild** auf
+**Farbe** um, wird das bisherige Bild gelöscht.
 
 Halten Sie Artikel kurz: Der Fernseher zeigt jede Seite nur einige Sekunden und wird
 aus einigen Metern Entfernung gelesen.

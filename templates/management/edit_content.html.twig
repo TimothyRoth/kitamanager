@@ -7,14 +7,15 @@
 {% block body %}
     {{ include('management/_header.html.twig') }}
 
-    <main class="page page-narrow">
+    {% set is_article = form.background is defined %}
+    <main class="page{{ is_article ? '' : ' page-narrow' }}">
         <a href="{{ path('app_management_user') }}" class="back-link">{{ icons.icon('back') }} Zurück zum Dashboard</a>
         {{ include('management/_flashes.html.twig') }}
 
         <section class="panel">
             <h1>{{ page_title }}</h1>
 
-            {% if content.imageUrl %}
+            {% if content.imageUrl and not is_article %}
                 <figure class="current-image">
                     <img src="{{ asset(content.imageUrl) }}" alt="{{ content.title }}">
                     <figcaption>Aktuelles Bild</figcaption>
@@ -22,8 +23,12 @@
             {% endif %}
 
             {{ form_start(form, {'attr': {'data-upload-with-progress': ''}}) }}
-            {{ form_widget(form) }}
-            <button type="submit" class="btn btn-primary btn-large">Änderungen speichern</button>
+            {% if is_article %}
+                {{ include('management/_article_form.html.twig', {current_image: content.imageUrl, submit_label: 'Änderungen speichern'}) }}
+            {% else %}
+                {{ form_widget(form) }}
+                <button type="submit" class="btn btn-primary btn-large">Änderungen speichern</button>
+            {% endif %}
             {{ form_end(form) }}
         </section>
     </main>

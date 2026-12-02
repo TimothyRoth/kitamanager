@@ -1,0 +1,31 @@
+{# Toolbar of the article editor. script.js (initWysiwyg) shows it and binds the buttons:
+   data-editor-command is a document.execCommand name, data-editor-block a block tag,
+   data-editor-align an "align" value (empty: left). #}
+{% import '_icons.html.twig' as icons %}
+
+<div class="wysiwyg-toolbar" role="toolbar" aria-label="Text formatieren" data-editor-toolbar
+     data-clean-url="{{ path('app_management_article_clean_text') }}" hidden>
+    <span class="wysiwyg-group">
+        <button type="button" class="wysiwyg-btn" data-editor-block="p" title="Normaler Text">Text</button>
+        <button type="button" class="wysiwyg-btn" data-editor-block="h2" title="Große Überschrift">Überschrift</button>
+        <button type="button" class="wysiwyg-btn" data-editor-block="h3" title="Kleine Überschrift">Zwischentitel</button>
+    </span>
+    <span class="wysiwyg-group">
+        <button type="button" class="wysiwyg-btn" data-editor-command="bold" title="Fett" aria-label="Fett"><strong>F</strong></button>
+        <button type="button" class="wysiwyg-btn" data-editor-command="italic" title="Kursiv" aria-label="Kursiv"><em>K</em></button>
+        <button type="button" class="wysiwyg-btn" data-editor-command="underline" title="Unterstrichen" aria-label="Unterstrichen"><u>U</u></button>
+    </span>
+    <span class="wysiwyg-group">
+        <button type="button" class="wysiwyg-btn" data-editor-command="insertUnorderedList" title="Liste mit Punkten" aria-label="Liste mit Punkten">{{ icons.icon('list-bullets') }}</button>
+        <button type="button" class="wysiwyg-btn" data-editor-command="insertOrderedList" title="Liste mit Zahlen" aria-label="Liste mit Zahlen">{{ icons.icon('list-numbers') }}</button>
+    </span>
+    <span class="wysiwyg-group">
+        <button type="button" class="wysiwyg-btn" data-editor-align="" title="Linksbündig" aria-label="Linksbündig">{{ icons.icon('align-left') }}</button>
+        <button type="button" class="wysiwyg-btn" data-editor-align="center" title="Zentriert" aria-label="Zentriert">{{ icons.icon('align-center') }}</button>
+    </span>
+    <span class="wysiwyg-group">
+        <button type="button" class="wysiwyg-btn" data-editor-command="undo" title="Rückgängig" aria-label="Rückgängig">{{ icons.icon('undo') }}</button>
+        <button type="button" class="wysiwyg-btn" data-editor-command="redo" title="Wiederholen" aria-label="Wiederholen">{{ icons.icon('redo') }}</button>
+        <button type="button" class="wysiwyg-btn" data-editor-clear title="Formatierung entfernen" aria-label="Formatierung entfernen">{{ icons.icon('eraser') }}</button>
+    </span>
+</div>

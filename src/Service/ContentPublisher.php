@@ -7,7 +7,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
- * Stores a new content with its image and delivers it to its audience.
+ * Stores a new content, with its image if it has one, and delivers it to its audience.
  */
 final readonly class ContentPublisher
 {
@@ -21,9 +21,12 @@ final readonly class ContentPublisher
     /**
      * @param int[] $audienceIds ids the creator may not publish to are ignored
      */
-    public function publish(Content $content, UploadedFile $imageFile, array $audienceIds, bool $audienceAll): void
+    public function publish(Content $content, ?UploadedFile $imageFile, array $audienceIds, bool $audienceAll): void
     {
-        $content->setImageUrl($this->imageUploader->upload($imageFile, $content->getCreator()->getId()));
+        if (null !== $imageFile) {
+            $content->setImageUrl($this->imageUploader->upload($imageFile, $content->getCreator()->getId()));
+        }
+
         $this->entityManager->persist($content);
         $this->entityManager->flush();
 
