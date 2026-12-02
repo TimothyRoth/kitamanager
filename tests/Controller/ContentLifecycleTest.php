@@ -629,6 +629,25 @@ final class ContentLifecycleTest extends AppWebTestCase
         self::assertSame('0', $crawler->filter('input[name="content[titleCentered]"][checked]')->attr('value'));
     }
 
+    public function testArticleFormSentWithoutATitleAlignmentIsSavedLeftAligned(): void
+    {
+        $article = $this->publishArticle($this->kitaA, 'Alter Titel');
+        $this->client->loginUser($this->kitaA);
+        $crawler = $this->client->request('GET', '/management/user/edit-content/' . $article->getId());
+        $form = $crawler->selectButton('Änderungen speichern')->form([
+            'content[title]' => 'Neuer Titel',
+            'content[background]' => 'color',
+        ]);
+        $form->remove('content[titleCentered]');
+        $this->client->submit($form);
+        self::assertResponseRedirects('/management/user#mein-slider');
+
+        $this->em->clear();
+        $edited = $this->em->getRepository(Content::class)->find($article->getId());
+        self::assertSame('Neuer Titel', $edited->getTitle());
+        self::assertFalse($edited->isTitleCentered());
+    }
+
     public function testPreviewShowsTheTitleOfAnUnsavedArticleCentred(): void
     {
         $this->client->loginUser($this->kitaA);
