@@ -54,8 +54,9 @@ nur unter „Mein Slider“.
 
 1. Tippen Sie auf **Fotos hinzufügen**.
 2. Tippen Sie auf **Fotos auswählen oder aufnehmen**. Auf dem iPad können Sie die
-   Kamera öffnen oder Fotos aus der Mediathek wählen; mehrere Fotos auf einmal sind
-   möglich.
+   Kamera öffnen, Fotos aus der Mediathek oder Dateien wählen; mehrere auf einmal sind
+   möglich. Jede gewählte Datei erscheint als Kachel; mit dem Kreuz nehmen Sie eine
+   wieder heraus.
 3. Haben Sie weitere Kitas zugewiesen bekommen, legen Sie fest, wer die Fotos sehen
    soll. Ohne Zuweisungen entfällt dieser Schritt.
 4. Tippen Sie auf **Fotos hochladen**. Ein Fortschrittsbalken zeigt den Stand; danach
@@ -65,6 +66,14 @@ Gut zu wissen:
 
 - Erlaubt sind JPEG-, PNG- und GIF-Dateien bis 25 MB je Foto. Große Fotos werden
   automatisch für den Fernseher verkleinert.
+- Sie können auch PDF- und Word-Dateien hochladen (PDF, DOC, DOCX, ODT, RTF), zum
+  Beispiel einen Aushang. Daraus wird ein Bild der **ersten Seite**; weitere Seiten
+  werden nicht gezeigt. Die Kachel eines Dokuments trägt deshalb den Hinweis „nur
+  erste Seite“. Eine Seite im Querformat mit großer Schrift ist auf dem Fernseher am
+  besten lesbar; ein gewöhnlicher Brief im Hochformat ist aus einigen Metern kaum zu
+  lesen.
+- Ein Dokument wird beim Hochladen zum Bild. Ändern Sie später die Datei auf Ihrem
+  Gerät, laden Sie sie erneut hoch.
 - Fotos werden aufrecht gezeigt, auch wenn das Gerät sie nur „gedreht gespeichert“ hat.
 - Neue Fotos werden hinten an den Slider angehängt. Die Reihenfolge ändern Sie unter
   **Mein Slider** (Abschnitt 6).
@@ -82,11 +91,14 @@ dem Text steht ein Bild – oder der Text steht ohne Bild auf einer Hintergrundf
    anderen Programmen eingefügter Text verliert Schriftarten, Farben, Links und
    Bilder – der Text selbst bleibt erhalten.
 4. Wählen Sie den **Hintergrund**. Bei **Bild** wählen Sie ein Bild aus oder nehmen
-   eines auf. Bei **Farbe** tippen Sie auf eine der vorgeschlagenen Farben oder wählen
-   im Farbfeld eine eigene; die Schrift wird automatisch hell oder dunkel.
+   eines auf; auch hier ist eine PDF- oder Word-Datei möglich, von der die erste Seite
+   als Bild neben dem Text steht. Bei **Farbe** tippen Sie auf eine der vorgeschlagenen
+   Farben oder wählen im Farbfeld eine eigene; die Schrift wird automatisch hell oder
+   dunkel.
 5. Die **Vorschau** zeigt den Artikel so, wie ihn der Fernseher zeigt. Erscheint
    dort der Hinweis, dass der Text nicht vollständig auf den Fernseher passt, kürzen
-   Sie ihn.
+   Sie ihn. Haben Sie ein Dokument gewählt, zeigt die Vorschau dessen Seite noch
+   nicht: Das Bild entsteht erst beim Speichern.
 6. Legen Sie bei Bedarf fest, welche Kitas den Artikel sehen sollen, und tippen Sie
    auf **Speichern**.
 
@@ -118,7 +130,8 @@ für alle Slides Ihres Sliders.
 Beides geschieht unter **Meine Inhalte**.
 
 - **Bearbeiten** öffnet den Beitrag. Sie können Titel, Text, Bild und Zielgruppe
-  ändern. Die Änderung erscheint bei allen Empfängern.
+  ändern. Als neues Bild können Sie auch eine PDF- oder Word-Datei wählen. Die
+  Änderung erscheint bei allen Empfängern.
 - Der **Papierkorb** löscht einen Beitrag nach einer Rückfrage – bei Ihnen und bei
   allen Empfängern. Das lässt sich nicht rückgängig machen.
 - Um mehrere Beiträge auf einmal zu löschen, setzen Sie die Haken an den Karten (oder
@@ -153,6 +166,8 @@ auf denen „Angemeldet bleiben“ aktiv war, müssen sich danach neu anmelden.
 |---|---|
 | Ein neues Foto erscheint nicht auf dem Fernseher | Eine halbe Minute warten. Unter **Mein Slider** prüfen, ob der Schalter des Beitrags an ist. |
 | Ein Foto liegt quer | Das Foto auf dem Gerät drehen und erneut hochladen. |
+| „Das Dokument konnte nicht in ein Bild umgewandelt werden“ | Die Datei ist beschädigt oder mit einem Passwort geschützt. Das Dokument ohne Passwort speichern oder die Seite als Bild exportieren und erneut hochladen. |
+| PDF- und Word-Dateien werden nicht angeboten oder als „kein Bild“ abgelehnt | Die Umwandlung von Dokumenten ist auf dem Server nicht eingerichtet. Die Administration verständigen; bis dahin die Seite als Bild exportieren und hochladen. |
 | „Die Datei ist zu groß“ | Die Datei ist größer als 25 MB. Das Foto in geringerer Auflösung erneut aufnehmen oder exportieren. |
 | Ich kann einen Beitrag nicht ausblenden oder löschen | Der Beitrag wurde Ihnen zugewiesen. Nur die erstellende Kita oder die Administration kann ihn ändern. |
 | Der Fernseher zeigt die PIN-Eingabe | PIN bei der Administration erfragen und am Fernseher eingeben. |

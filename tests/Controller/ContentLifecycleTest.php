@@ -139,7 +139,7 @@ final class ContentLifecycleTest extends AppWebTestCase
         $this->client->submit($form);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.form-errors', 'Bitte laden Sie ein gültiges Bild hoch');
+        self::assertSelectorTextContains('.form-errors', 'Bitte laden Sie ein Bild (JPEG, PNG, GIF), ein PDF oder ein Word-Dokument hoch.');
         self::assertSame(0, $this->em->getRepository(Content::class)->count([]));
     }
 
@@ -156,6 +156,58 @@ final class ContentLifecycleTest extends AppWebTestCase
             self::assertSame(ContentType::IMAGE, $photo->getType());
             self::assertCount(2, $this->em->getRepository(SliderItem::class)->findBy(['content' => $photo]));
         }
+    }
+
+    public function testPhotoFormStoresAWordDocumentAsAPicture(): void
+    {
+        $this->client->loginUser($this->kitaA);
+        $this->submitPhotoForm([$this->makeRtf('elternbrief.rtf')]);
+
+        self::assertResponseRedirects('/management/user#mein-slider');
+        $this->em->clear();
+        $stored = $this->em->getRepository(Content::class)->findOneBy([]);
+        self::assertSame(ContentType::IMAGE, $stored->getType());
+        self::assertStringEndsWith('.jpg', $stored->getImageUrl());
+    }
+
+    public function testPictureFieldsSayThatOnlyTheFirstPageOfADocumentIsShown(): void
+    {
+        $this->client->loginUser($this->kitaA);
+
+        foreach (['/management/user/create-image', '/management/user/create-article'] as $page) {
+            $crawler = $this->client->request('GET', $page);
+            self::assertSelectorTextContains('form', 'Von PDF- und Word-Dateien wird nur die erste Seite gezeigt.');
+            self::assertStringContainsString('.pdf', $crawler->filter('input[type=file]')->attr('accept'));
+        }
+    }
+
+    public function testPictureFieldsOfferNoDocumentsWhereTheConvertersAreMissing(): void
+    {
+        $this->client->loginUser($this->kitaA);
+
+        $this->whileTheDocumentConvertersAreMissing(function (): void {
+            foreach (['/management/user/create-image', '/management/user/create-article'] as $page) {
+                $crawler = $this->client->request('GET', $page);
+                self::assertSelectorTextNotContains('form', 'erste Seite');
+                self::assertSame('image/*', $crawler->filter('input[type=file]')->attr('accept'));
+            }
+        });
+    }
+
+    public function testArticleFormReportsADocumentThatCannotBeConverted(): void
+    {
+        $this->client->loginUser($this->kitaA);
+        $crawler = $this->client->request('GET', '/management/user/create-article');
+        $form = $crawler->selectButton('Speichern')->form([
+            'content[title]' => 'Elternbrief',
+            'content[content]' => 'Text',
+        ]);
+        $form['content[imageFile]']->upload($this->makeDamagedPdf('damaged.pdf'));
+        $this->client->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.form-errors', 'konnte nicht in ein Bild umgewandelt werden');
+        self::assertSame(0, $this->em->getRepository(Content::class)->count([]));
     }
 
     public function testPhotoFormConfirmsHowManyPhotosWereStored(): void

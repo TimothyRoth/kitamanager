@@ -11,9 +11,11 @@ use App\Repository\SliderItemRepository;
 use App\Security\Dashboard;
 use App\Service\AudienceSynchronizer;
 use App\Service\ContentPublisher;
+use App\Service\DocumentConversionException;
 use App\Service\ImageDownscaleException;
 use App\Service\ImageDownscaler;
 use App\Service\ImageUploader;
+use App\Service\TvImagePreparer;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Form\FormError;
@@ -33,7 +35,7 @@ final class ContentController extends ManagementController
     public function __construct(
         Dashboard $dashboard,
         EntityManagerInterface $entityManager,
-        private readonly ImageDownscaler $imageDownscaler,
+        private readonly TvImagePreparer $tvImagePreparer,
         private readonly ContentPublisher $contentPublisher,
         private readonly AudienceSynchronizer $audienceSynchronizer,
         private readonly LoggerInterface $logger,
@@ -73,8 +75,8 @@ final class ContentController extends ManagementController
             foreach ($imageFiles as $imageFile) {
                 // No-JS fallback path: downscale oversized images here as well.
                 try {
-                    $this->imageDownscaler->prepareForTvIfNeeded($imageFile->getPathname());
-                } catch (ImageDownscaleException $e) {
+                    $this->tvImagePreparer->prepareForTv($imageFile->getPathname());
+                } catch (DocumentConversionException | ImageDownscaleException $e) {
                     $failed[] = $imageFile->getClientOriginalName() . ': ' . $e->getMessage();
                     continue;
                 }
@@ -152,13 +154,13 @@ final class ContentController extends ManagementController
             ));
         }
 
-        if (!in_array($file->getMimeType(), ['image/jpeg', 'image/png', 'image/gif'], true)) {
-            return $this->uploadError('Bitte laden Sie ein gültiges Bild hoch (JPEG, PNG, GIF).');
+        if (!in_array($file->getMimeType(), $this->tvImagePreparer->acceptedMimeTypes(), true)) {
+            return $this->uploadError($this->tvImagePreparer->unacceptedTypeMessage());
         }
 
         try {
-            $downscaled = $this->imageDownscaler->prepareForTvIfNeeded($file->getPathname());
-        } catch (ImageDownscaleException $e) {
+            $downscaled = $this->tvImagePreparer->prepareForTv($file->getPathname());
+        } catch (DocumentConversionException | ImageDownscaleException $e) {
             return $this->uploadError($e->getMessage());
         }
 
@@ -204,10 +206,10 @@ final class ContentController extends ManagementController
     private function downscaleOrAddError(UploadedFile $imageFile, FormInterface $form): bool
     {
         try {
-            $this->imageDownscaler->prepareForTvIfNeeded($imageFile->getPathname());
+            $this->tvImagePreparer->prepareForTv($imageFile->getPathname());
 
             return true;
-        } catch (ImageDownscaleException $e) {
+        } catch (DocumentConversionException | ImageDownscaleException $e) {
             $form->get('imageFile')->addError(new FormError($e->getMessage()));
 
             return false;

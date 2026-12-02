@@ -54,8 +54,33 @@ ensure_app_secret() {
     echo "Created an APP_SECRET in .env.local."
 }
 
+# Uploaded PDF and Word files are turned into pictures by LibreOffice and
+# poppler. A machine without them gets the packages, with the fonts that
+# stand in for the Word standard fonts, once. The app works without them
+# (it then accepts pictures only), so a failed installation does not stop
+# the update.
+install_document_converters() {
+    DEBIAN_FRONTEND=noninteractive apt-get update \
+        && DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
+            libreoffice-writer-nogui poppler-utils \
+            fonts-crosextra-carlito fonts-crosextra-caladea
+}
+
+ensure_document_converters() {
+    if command -v soffice >/dev/null && command -v pdftoppm >/dev/null; then
+        return
+    fi
+
+    if install_document_converters; then
+        echo "Installed the document converters."
+    else
+        echo "WARNING: The document converters could not be installed. PDF and Word uploads stay switched off." >&2
+    fi
+}
+
 backup_databases
 chown -R "$APP_USER:$APP_USER" .
+ensure_document_converters
 
 as_app_user "$PHP" "$(command -v composer)" install --no-interaction
 ensure_app_secret

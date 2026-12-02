@@ -631,6 +631,17 @@ input[type="color"] {
     object-fit: cover;
 }
 
+.image-preview-document {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    padding: var(--space-2) var(--space-2) var(--space-5);
+    font-size: 0.75rem;
+    text-align: center;
+    overflow-wrap: anywhere;
+    color: var(--text-muted);
+}
+
 .image-preview-remove {
     position: absolute;
     top: var(--space-1);
