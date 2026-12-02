@@ -12,6 +12,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // for a Word file.
     const DOCUMENT_NAME = /\.(pdf|docx?|odt|rtf)$/i;
 
+    const tooLargeMessage = (file) => DOCUMENT_NAME.test(file.name)
+        ? 'Die Datei ist zu groß (max. 25 MB).'
+        : 'Das Bild ist zu groß (max. 25 MB).';
+
     // The picture the server makes of a document: its first page. Asked once
     // per file and one file after the other, because a conversion is heavy
     // work for the server. Resolves with null when there is no picture; the
@@ -895,7 +899,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (xhr.status === 200 && data.ok) {
                 resolve({ok: true, downscaled: !!data.downscaled});
             } else if (xhr.status === 413) {
-                resolve({ok: false, error: 'Das Bild ist zu groß (max. 25 MB).'});
+                resolve({ok: false, error: tooLargeMessage(file)});
             } else {
                 resolve({ok: false, error: data.error || 'Unerwarteter Fehler beim Hochladen.'});
             }
@@ -913,7 +917,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const uploadWithTileStatus = async (send, file, tile, onProgress) => {
         if (file.size > MAX_ORIGINAL_BYTES) {
             setTileStatus(tile, 'Zu groß (max. 25 MB)', 'is-failed');
-            return 'Das Bild ist zu groß (max. 25 MB).';
+            return tooLargeMessage(file);
         }
 
         const willDownscale = file.size > MAX_IMAGE_BYTES;
@@ -1019,6 +1023,11 @@ document.addEventListener('DOMContentLoaded', () => {
             .some(input => Array.from(input.files || []).some(file => file.size > bytes));
     };
 
+    const anySelectedFileIsDocument = (form) => {
+        return Array.from(form.querySelectorAll('input[type="file"]'))
+            .some(input => Array.from(input.files || []).some(file => DOCUMENT_NAME.test(file.name)));
+    };
+
     // Single-image forms: send the whole form in one request and show its progress.
     const submitFormWithProgress = (form, ui) => {
         // Originals above the hard cap cannot be stored at all; the
@@ -1026,7 +1035,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (anySelectedFileLargerThan(form, MAX_ORIGINAL_BYTES)) {
             showUploadProgressError(
                 form,
-                'Das ausgewählte Bild ist größer als 25 MB und kann nicht hochgeladen werden. Bitte verkleinern Sie es.'
+                anySelectedFileIsDocument(form)
+                    ? 'Die ausgewählte Datei ist größer als 25 MB und kann nicht hochgeladen werden. Bitte verkleinern Sie sie.'
+                    : 'Das ausgewählte Bild ist größer als 25 MB und kann nicht hochgeladen werden. Bitte verkleinern Sie es.'
             );
             return;
         }
@@ -1079,7 +1090,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (xhr.status === 413) {
                 showUploadProgressError(
                     form,
-                    'Der Upload war zu groß. Bitte ein kleineres Bild wählen (max. 25 MB).'
+                    anySelectedFileIsDocument(form)
+                        ? 'Der Upload war zu groß. Bitte eine kleinere Datei wählen (max. 25 MB).'
+                        : 'Der Upload war zu groß. Bitte ein kleineres Bild wählen (max. 25 MB).'
                 );
                 return;
             }

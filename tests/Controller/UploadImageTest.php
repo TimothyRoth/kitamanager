@@ -309,6 +309,7 @@ final class UploadImageTest extends AppWebTestCase
 
         self::assertSame(422, $response->getStatusCode());
         self::assertFalse($body['ok']);
+        self::assertStringStartsWith('Die Datei ist zu groß', $body['error']);
         self::assertStringContainsString('25', $body['error']);
     }
 }
