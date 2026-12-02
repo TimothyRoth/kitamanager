@@ -4,6 +4,7 @@ namespace App\Form;
 
 use App\Entity\Content;
 use App\Entity\User;
+use App\Service\TvImagePreparer;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Form\AbstractType;
@@ -22,7 +23,7 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\All;
-use Symfony\Component\Validator\Constraints\Image;
+use Symfony\Component\Validator\Constraints\File;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
 class ContentType extends AbstractType
@@ -32,6 +33,7 @@ class ContentType extends AbstractType
 
     public function __construct(
         #[Target('article_body')] private readonly HtmlSanitizerInterface $articleBodySanitizer,
+        private readonly TvImagePreparer $tvImagePreparer,
     ) {
     }
 
@@ -70,35 +72,33 @@ class ContentType extends AbstractType
         if ($options['multiple']) {
             $imageOptions['attr']['class'] = 'image-multi-upload';
             $imageOptions['help'] = 'Tippen Sie hier, um die Kamera zu öffnen oder Fotos aus der Mediathek zu wählen.';
-        } else {
-            // Single-image flows: hint the rear camera when the OS supports it.
-            $imageOptions['attr']['capture'] = 'environment';
+        }
+
+        if ($this->tvImagePreparer->acceptsDocuments()) {
+            $imageOptions['attr']['accept'] .= ',.pdf,.doc,.docx,.odt,.rtf';
+            $imageOptions['help'] = trim(($imageOptions['help'] ?? '') . ' Von PDF- und Word-Dateien wird nur die erste Seite gezeigt.');
         }
 
         $builder->add('imageFile', FileType::class, $imageOptions);
     }
 
-    private function imageConstraint(): Image
+    private function imageConstraint(): File
     {
         // Images larger than 3MB are downscaled server-side to the TV limit;
         // only originals above the 25MB hard cap are rejected outright.
-        return new Image([
-            'maxSize' => '25M',
-            'maxSizeMessage' => 'Die Datei ist zu groß ({{ size }} {{ suffix }}). Erlaubt sind maximal {{ limit }} {{ suffix }}.',
-            'mimeTypes' => [
-                'image/jpeg',
-                'image/png',
-                'image/gif',
-            ],
-            'mimeTypesMessage' => 'Bitte laden Sie ein gültiges Bild hoch (JPEG, PNG, GIF).',
+        return new File(
+            maxSize: '25M',
+            maxSizeMessage: 'Die Datei ist zu groß ({{ size }} {{ suffix }}). Erlaubt sind maximal {{ limit }} {{ suffix }}.',
+            mimeTypes: $this->tvImagePreparer->acceptedMimeTypes(),
+            mimeTypesMessage: $this->tvImagePreparer->unacceptedTypeMessage(),
             // Messages for PHP-level upload errors (e.g. a single file exceeding upload_max_filesize).
-            'uploadIniSizeErrorMessage' => 'Die Datei ist zu groß. Erlaubt sind maximal {{ limit }} {{ suffix }}.',
-            'uploadFormSizeErrorMessage' => 'Die Datei ist zu groß und konnte nicht hochgeladen werden.',
-            'uploadPartialErrorMessage' => 'Die Datei wurde nur teilweise hochgeladen. Bitte versuchen Sie es erneut.',
-            'uploadNoTmpDirErrorMessage' => 'Hochladen nicht möglich: Auf dem Server fehlt ein temporäres Verzeichnis.',
-            'uploadCantWriteErrorMessage' => 'Die Datei konnte auf dem Server nicht gespeichert werden.',
-            'uploadErrorMessage' => 'Beim Hochladen ist ein unerwarteter Fehler aufgetreten. Bitte versuchen Sie es erneut.',
-        ]);
+            uploadIniSizeErrorMessage: 'Die Datei ist zu groß. Erlaubt sind maximal {{ limit }} {{ suffix }}.',
+            uploadFormSizeErrorMessage: 'Die Datei ist zu groß und konnte nicht hochgeladen werden.',
+            uploadPartialErrorMessage: 'Die Datei wurde nur teilweise hochgeladen. Bitte versuchen Sie es erneut.',
+            uploadNoTmpDirErrorMessage: 'Hochladen nicht möglich: Auf dem Server fehlt ein temporäres Verzeichnis.',
+            uploadCantWriteErrorMessage: 'Die Datei konnte auf dem Server nicht gespeichert werden.',
+            uploadErrorMessage: 'Beim Hochladen ist ein unerwarteter Fehler aufgetreten. Bitte versuchen Sie es erneut.',
+        );
     }
 
     private function addArticleFields(FormBuilderInterface $builder): void

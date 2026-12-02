@@ -34,7 +34,7 @@ class ImageDownscaler
     private const EXIF_UPRIGHT = 1;
 
     /** Longest edge of the first downscale attempt (4K displays). */
-    private const START_EDGE = 3840;
+    public const START_EDGE = 3840;
 
     /** Give up shrinking below this longest edge. */
     private const MIN_EDGE = 1280;

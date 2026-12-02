@@ -7,6 +7,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // (matches the server-side "25M" constraint, 10^6 bytes per "M").
     const MAX_ORIGINAL_BYTES = 25 * 1000 * 1000;
 
+    // The server turns the first page of these into a picture, if the file
+    // field offers them. Told by the name: not every device reports a type
+    // for a Word file.
+    const DOCUMENT_NAME = /\.(pdf|docx?|odt|rtf)$/i;
+
     const initThemeToggle = () => {
         const toggle = document.querySelector('[data-theme-toggle]');
         if (!toggle) return;
@@ -380,6 +385,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const overflowWarning = preview.querySelector('[data-slide-preview-overflow]');
         const fileInput = form.querySelector('input[type="file"]');
         let selectedImage = null;
+        let isDocumentSelected = false;
         let latestRequest = 0;
         let renderTimer = null;
 
@@ -391,7 +397,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const showImage = (viewport) => {
             const media = viewport.querySelector('.tv-article-media');
             const address = selectedImage || preview.dataset.currentImage;
-            if (!media || !address) return;
+            if (!media || !address || isDocumentSelected) return;
 
             const image = document.createElement('img');
             image.src = address;
@@ -425,7 +431,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         fileInput.addEventListener('change', () => {
             if (selectedImage) URL.revokeObjectURL(selectedImage);
-            selectedImage = fileInput.files.length > 0 ? URL.createObjectURL(fileInput.files[0]) : null;
+            const file = fileInput.files[0];
+            // A document only becomes a picture on the server: there is none to show yet.
+            isDocumentSelected = !!file && !file.type.startsWith('image/');
+            selectedImage = file && !isDocumentSelected ? URL.createObjectURL(file) : null;
         });
         form.addEventListener('input', renderSoon);
         form.addEventListener('change', renderSoon);
@@ -621,6 +630,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const inputs = document.querySelectorAll('.image-multi-upload');
 
         inputs.forEach(input => {
+            const acceptsDocuments = input.accept.includes('.pdf');
             const preview = document.createElement('div');
             preview.className = 'image-preview-grid';
             input.parentNode.insertBefore(preview, input.nextSibling);
@@ -652,6 +662,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 // loop reports its result on the tile with the same index.
                 Array.from(input.files).forEach((file, index) => {
                     const isImage = file.type.startsWith('image/');
+                    const isDocument = acceptsDocuments && DOCUMENT_NAME.test(file.name);
                     const tile = document.createElement('div');
                     tile.className = 'image-preview-tile';
 
@@ -667,6 +678,11 @@ document.addEventListener('DOMContentLoaded', () => {
                         img.decoding = 'async';
                         img.src = URL.createObjectURL(file);
                         media.appendChild(img);
+                    } else if (isDocument) {
+                        const name = document.createElement('span');
+                        name.className = 'image-preview-document';
+                        name.textContent = file.name;
+                        media.appendChild(name);
                     }
 
                     const removeButton = document.createElement('button');
@@ -678,14 +694,19 @@ document.addEventListener('DOMContentLoaded', () => {
                     removeButton.addEventListener('click', () => removeFileAt(index));
                     media.appendChild(removeButton);
 
-                    if (!isImage) {
+                    if (!isImage && !isDocument) {
                         tile.classList.add('is-rejected');
-                        tile.title = `${file.name} ist kein Bild`;
-                        addBadge(media, 'kein Bild', 'is-error');
+                        tile.title = acceptsDocuments
+                            ? `${file.name} ist weder ein Bild noch ein PDF- oder Word-Dokument`
+                            : `${file.name} ist kein Bild`;
+                        addBadge(media, acceptsDocuments ? 'kein Bild oder Dokument' : 'kein Bild', 'is-error');
                     } else if (file.size > MAX_ORIGINAL_BYTES) {
                         tile.classList.add('is-rejected');
                         tile.title = `${file.name} ist größer als 25 MB und kann nicht hochgeladen werden`;
                         addBadge(media, 'zu groß (max. 25 MB)', 'is-error');
+                    } else if (isDocument) {
+                        tile.title = `Von ${file.name} wird nur die erste Seite gezeigt`;
+                        addBadge(media, 'nur erste Seite');
                     } else if (file.size > MAX_IMAGE_BYTES) {
                         tile.title = `${file.name} wird beim Hochladen automatisch verkleinert`;
                         addBadge(media, 'wird verkleinert');

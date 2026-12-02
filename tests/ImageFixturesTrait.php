@@ -5,7 +5,7 @@ namespace App\Tests;
 use Symfony\Component\Filesystem\Filesystem;
 
 /**
- * Generated pictures in a temporary folder of their own.
+ * Generated pictures and documents in a temporary folder of their own.
  */
 trait ImageFixturesTrait
 {
@@ -34,6 +34,69 @@ trait ImageFixturesTrait
             imagesetpixel($image, random_int(0, $width - 1), random_int(0, $height - 1), $colour);
         }
         imagejpeg($image, $path, $quality);
+
+        return $path;
+    }
+
+    /**
+     * @param array<array{int, int}> $pageSizes width and height in points, one entry per empty page
+     */
+    private function makePdf(string $name, array $pageSizes = [[842, 595]]): string
+    {
+        $pageNumbers = range(3, count($pageSizes) + 2);
+        $objects = [
+            1 => '<< /Type /Catalog /Pages 2 0 R >>',
+            2 => sprintf('<< /Type /Pages /Kids [%s 0 R] /Count %d >>', implode(' 0 R ', $pageNumbers), count($pageSizes)),
+        ];
+        foreach (array_values($pageSizes) as $index => [$width, $height]) {
+            $objects[$pageNumbers[$index]] = sprintf('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %d %d] >>', $width, $height);
+        }
+
+        $pdf = "%PDF-1.4\n";
+        $crossReferences = "0000000000 65535 f \n";
+        foreach ($objects as $number => $body) {
+            $crossReferences .= sprintf("%010d 00000 n \n", strlen($pdf));
+            $pdf .= sprintf("%d 0 obj\n%s\nendobj\n", $number, $body);
+        }
+        $size = count($objects) + 1;
+        $pdf .= sprintf("xref\n0 %d\n%strailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n", $size, $crossReferences, $size, strlen($pdf));
+
+        $path = $this->tmpDir . '/' . $name;
+        file_put_contents($path, $pdf);
+
+        return $path;
+    }
+
+    /**
+     * Runs the action as on a machine that has neither LibreOffice nor poppler.
+     */
+    private function whileTheDocumentConvertersAreMissing(callable $action): void
+    {
+        $path = getenv('PATH');
+        putenv('PATH=/nowhere');
+
+        try {
+            $action();
+        } finally {
+            putenv('PATH=' . $path);
+        }
+    }
+
+    private function makeDamagedPdf(string $name): string
+    {
+        $path = $this->tmpDir . '/' . $name;
+        file_put_contents($path, "%PDF-1.4\nnothing a PDF reader could use");
+
+        return $path;
+    }
+
+    /**
+     * A two-page text document in a format Word reads and writes.
+     */
+    private function makeRtf(string $name): string
+    {
+        $path = $this->tmpDir . '/' . $name;
+        file_put_contents($path, '{\\rtf1\\ansi Elternbrief\\page Zweite Seite}');
 
         return $path;
     }

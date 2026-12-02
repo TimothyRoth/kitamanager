@@ -2,6 +2,7 @@
 
 namespace App\Tests\Controller;
 
+use App\Entity\Content;
 use App\Entity\User;
 use App\Service\ImageDownscaler;
 use App\Tests\AppWebTestCase;
@@ -148,6 +149,40 @@ final class UploadImageTest extends AppWebTestCase
         self::assertSame(422, $response->getStatusCode());
         self::assertFalse($body['ok']);
         self::assertNotEmpty($body['error']);
+    }
+
+    public function testPdfIsStoredAsAPictureOfItsFirstPage(): void
+    {
+        $this->postImage($this->makePdf('flyer.pdf'), 'flyer.pdf', 'application/pdf');
+
+        self::assertSame(200, $this->client->getResponse()->getStatusCode(), $this->client->getResponse()->getContent());
+        $this->em->clear();
+        $stored = $this->em->getRepository(Content::class)->findOneBy([]);
+        self::assertStringEndsWith('.jpg', $stored->getImageUrl());
+        $file = static::getContainer()->getParameter('uploads_directory') . str_replace('/uploads', '', $stored->getImageUrl());
+        self::assertSame('image/jpeg', getimagesize($file)['mime']);
+    }
+
+    public function testDocumentThatCannotBeConvertedIsRejected(): void
+    {
+        $this->postImage($this->makeDamagedPdf('damaged.pdf'), 'damaged.pdf', 'application/pdf');
+
+        $response = $this->client->getResponse();
+        self::assertSame(422, $response->getStatusCode());
+        self::assertStringContainsString('konnte nicht in ein Bild umgewandelt werden', json_decode($response->getContent(), true)['error']);
+        self::assertSame(0, $this->em->getRepository(Content::class)->count([]));
+    }
+
+    public function testPdfIsRejectedAsNoImageWhereTheConvertersAreMissing(): void
+    {
+        $this->whileTheDocumentConvertersAreMissing(
+            fn () => $this->postImage($this->makePdf('flyer.pdf'), 'flyer.pdf', 'application/pdf')
+        );
+
+        $response = $this->client->getResponse();
+        self::assertSame(422, $response->getStatusCode());
+        self::assertSame('Bitte laden Sie ein gültiges Bild hoch (JPEG, PNG, GIF).', json_decode($response->getContent(), true)['error']);
+        self::assertSame(0, $this->em->getRepository(Content::class)->count([]));
     }
 
     public function testInvalidCsrfIsRejected(): void
