@@ -37,6 +37,10 @@ final class UploadPreviewController extends AbstractController
             return $this->rejected($tvImagePreparer->unacceptedTypeMessage());
         }
 
+        // A conversion can take long. The session stays locked while it is
+        // open, and every other request of this login would wait for it.
+        $request->getSession()->save();
+
         try {
             $tvImagePreparer->prepareForTv($file->getPathname());
         } catch (DocumentConversionException | ImageDownscaleException $e) {
