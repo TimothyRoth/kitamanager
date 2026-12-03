@@ -51,8 +51,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const previewShownFor = async (file) => await documentPreviews.get(documentKey(file)) || NO_PREVIEW;
 
     // Why the server makes no picture of a selected document. Told once: the
-    // file is not uploaded only to hear the same again. Who tries again after
-    // that sends it, because a conversion can also fail for a passing reason.
+    // file is not uploaded only to hear the same again. Who tries again with
+    // the file still selected sends it, because a conversion can also fail
+    // for a passing reason.
     const takeRejectionOf = async (file) => {
         const {rejection} = await previewShownFor(file);
         if (rejection) {
@@ -72,13 +73,16 @@ document.addEventListener('DOMContentLoaded', () => {
         return picture ? new File([picture], file.name, {type: picture.type}) : file;
     };
 
-    // The first file field of the form that holds a document the server
-    // makes no picture of, with the reason; null when there is none.
-    const takeRejectedFileField = async (form) => {
+    // A file that is chosen again after this is asked about anew.
+    const forgetPreviewOf = (file) => documentPreviews.delete(documentKey(file));
+
+    // The first selected document of the form that the server makes no
+    // picture of, with its field and the reason; null when there is none.
+    const takeRejectedFile = async (form) => {
         for (const input of form.querySelectorAll('input[type="file"]:enabled')) {
             for (const file of input.files) {
                 const rejection = await takeRejectionOf(file);
-                if (rejection) return {input, rejection};
+                if (rejection) return {input, file, rejection};
             }
         }
 
@@ -1250,11 +1254,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         xhr.addEventListener('abort', stop);
 
-        const rejected = await takeRejectedFileField(form);
+        const rejected = await takeRejectedFile(form);
         if (rejected) {
             stop();
             showUploadProgressError(form, rejected.rejection);
             // As in the form the server sends back after such an upload: the field is empty.
+            forgetPreviewOf(rejected.file);
             rejected.input.value = '';
             rejected.input.dispatchEvent(new Event('change', {bubbles: true}));
             return;
