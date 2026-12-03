@@ -60,4 +60,14 @@ final class ArticleEditorController extends AbstractController
     {
         return new Response($articleBodySanitizer->sanitize($request->request->getString('html')));
     }
+
+    /**
+     * Answered only while the user is logged in. The article form asks before
+     * it is sent: sent after the session has ended, the article would be lost.
+     */
+    #[Route('/session', name: 'app_management_article_session', methods: ['GET'])]
+    public function session(): Response
+    {
+        return new Response();
+    }
 }

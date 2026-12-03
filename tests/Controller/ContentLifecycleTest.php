@@ -742,6 +742,20 @@ final class ContentLifecycleTest extends AppWebTestCase
         self::assertResponseRedirects('/admin');
         $this->client->request('POST', '/management/user/article/clean-text', ['html' => '<p>Text</p>']);
         self::assertResponseRedirects('/admin');
+        $this->client->request('GET', '/management/user/article/session');
+        self::assertResponseRedirects('/admin');
+    }
+
+    public function testArticleFormIsToldBeforeItIsSentThatTheUserIsStillLoggedIn(): void
+    {
+        $this->client->loginUser($this->kitaA);
+        $crawler = $this->client->request('GET', '/management/user/create-article');
+        $this->client->request('GET', $crawler->filter('[data-session-url]')->attr('data-session-url'), [], [], [
+            'HTTP_X-Requested-With' => 'XMLHttpRequest',
+        ]);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertResponseNotHasHeader('X-Redirect-To');
     }
 
     public function testArticleEditorRequestsOfTheScriptAreNotLedToTheLoginPageWithoutALogin(): void
@@ -753,6 +767,10 @@ final class ContentLifecycleTest extends AppWebTestCase
 
         $this->client->request('POST', '/management/user/article/clean-text', ['html' => '<p>Text</p>'], [], $asScript);
         self::assertResponseStatusCodeSame(204);
+
+        $this->client->request('GET', '/management/user/article/session', [], [], $asScript);
+        self::assertResponseStatusCodeSame(204);
+        self::assertResponseHasHeader('X-Redirect-To');
     }
 
     public function testDeleteContentRemovesRowAndSliderItems(): void
