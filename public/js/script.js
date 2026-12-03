@@ -493,6 +493,43 @@ document.addEventListener('DOMContentLoaded', () => {
     // NOTE: The TV slider and PIN entry logic lives in tv.js (strictly ES5 for
     // embedded TV browsers); the /slider/... pages load tv.js instead of this file.
 
+    // Article form: sent after the session has ended, it would arrive at the
+    // login page and the article would be lost. The form asks first and
+    // stays open with a note until the user has logged in again. Bound before
+    // initUploadProgress, whose upload must not start before the answer.
+    const initSessionCheck = () => {
+        const articleFields = document.querySelector('[data-session-url]');
+        // Safari before 16 cannot send a form again from a script; there the form is sent unasked.
+        if (!articleFields || !HTMLFormElement.prototype.requestSubmit) return;
+
+        const form = articleFields.closest('form');
+        const sessionEndedNote = articleFields.querySelector('[data-session-ended]');
+        let isAsking = false;
+        let isSessionConfirmed = false;
+
+        // Only the redirect to the login page counts. With any other answer,
+        // or none, the form is sent and fails or succeeds as it did unasked.
+        const hasSessionEnded = () => fetch(articleFields.dataset.sessionUrl, {headers: {'X-Requested-With': 'XMLHttpRequest'}})
+            .then(response => response.headers.has('X-Redirect-To'), () => false);
+
+        form.addEventListener('submit', async (event) => {
+            if (isSessionConfirmed) return;
+
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            if (isAsking) return;
+
+            isAsking = true;
+            sessionEndedNote.hidden = !await hasSessionEnded();
+            isAsking = false;
+            if (!sessionEndedNote.hidden) return;
+
+            isSessionConfirmed = true;
+            form.requestSubmit(event.submitter || undefined);
+            isSessionConfirmed = false;
+        });
+    };
+
     // Bulk actions (delete contents, reset PINs, delete Kitas): the entries'
     // checkboxes belong to the bulk form through their "form" attribute; the
     // form's buttons wake up once something is ticked. Entries hidden by a
@@ -1171,6 +1208,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initWysiwyg();
     initBackgroundChoice();
     initSlidePreview();
+    initSessionCheck();
     initBulkActions();
     initImagePreview();
     initUploadProgress();

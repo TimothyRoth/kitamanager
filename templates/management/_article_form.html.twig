@@ -1,7 +1,7 @@
 {# The fields of an article beside a live preview of its slide.
    Expects: form, submit_label, current_image (address of the stored image or null) #}
 
-<div class="article-editor">
+<div class="article-editor" data-session-url="{{ path('app_management_article_session') }}">
     <div class="article-editor-text">
         {{ form_row(form.title) }}
         {{ form_row(form.titleCentered) }}
@@ -49,6 +49,13 @@
 
     <div class="article-editor-rest">
         {{ form_rest(form) }}
+        <div class="form-row" data-session-ended hidden>
+            <p class="alert alert-danger" role="alert">
+                Sie sind nicht mehr angemeldet. Ihre Eingaben sind noch nicht gespeichert.
+                Bitte <a href="{{ path('app_login') }}" target="_blank" rel="noopener">melden Sie sich in einem neuen Tab an</a>,
+                kehren Sie dann zu diesem Tab zurück und klicken Sie erneut auf „{{ submit_label }}“.
+            </p>
+        </div>
         <button type="submit" class="btn btn-primary btn-large">{{ submit_label }}</button>
     </div>
 </div>
