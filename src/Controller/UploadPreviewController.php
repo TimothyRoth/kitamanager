@@ -25,8 +25,10 @@ final class UploadPreviewController extends AbstractController
     public function tvPicture(Request $request, TvImagePreparer $tvImagePreparer): Response
     {
         $file = $request->files->get('file');
+        // 422 says that no picture could be made of this file; the script then
+        // shows the reason instead of uploading it. A failed transfer is no such answer.
         if (!$file instanceof UploadedFile || !$file->isValid()) {
-            return $this->rejected('Die Datei konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.');
+            return new Response('', Response::HTTP_BAD_REQUEST);
         }
 
         if ($file->getSize() > ImageDownscaler::MAX_ORIGINAL_BYTES) {
