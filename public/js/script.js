@@ -82,8 +82,9 @@ document.addEventListener('DOMContentLoaded', () => {
             currentOrder().forEach(id => body.append('ids[]', id));
 
             try {
-                const response = await fetch(list.dataset.reorderUrl, {method: 'POST', body});
-                if (!response.ok) throw new Error(String(response.status));
+                const response = await fetch(list.dataset.reorderUrl, {method: 'POST', body, headers: {'X-Requested-With': 'XMLHttpRequest'}});
+                // Saved is answered with 204, and so is a redirect (to the login page, once the session has ended).
+                if (!response.ok || response.headers.has('X-Redirect-To')) throw new Error(String(response.status));
             } catch {
                 alert('Die Reihenfolge konnte nicht gespeichert werden. Die Seite wird neu geladen.');
                 window.location.reload();
