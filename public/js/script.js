@@ -21,11 +21,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // work for the server. Resolves with null when there is no picture; the
     // upload itself then says why.
     const documentPictures = new Map();
+    const documentKey = (file) => `${file.name}/${file.size}/${file.lastModified}`;
     let lastDocumentPicture = Promise.resolve();
     const pictureOfDocument = (url, file) => {
         if (file.size > MAX_ORIGINAL_BYTES) return Promise.resolve(null);
 
-        const key = `${file.name}/${file.size}/${file.lastModified}`;
+        const key = documentKey(file);
         if (!documentPictures.has(key)) {
             const body = new FormData();
             body.append('file', file);
@@ -37,6 +38,32 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         return documentPictures.get(key);
+    };
+
+    // What is uploaded for a selected file. Of a document that was shown as
+    // a picture it is that picture, so that the server does not convert the
+    // document a second time; it keeps the document's name, which names the
+    // stored picture. Without that picture the file itself is sent.
+    const uploadOf = async (file) => {
+        const picture = await documentPictures.get(documentKey(file));
+
+        return picture ? new File([picture], file.name, {type: picture.type}) : file;
+    };
+
+    // The form as it is sent, with uploadOf() for every selected file.
+    const uploadBodyOf = async (form) => {
+        const body = new FormData(form);
+
+        for (const input of form.querySelectorAll('input[type="file"]:enabled')) {
+            if (0 === input.files.length) continue;
+
+            body.delete(input.name);
+            for (const file of input.files) {
+                body.append(input.name, await uploadOf(file));
+            }
+        }
+
+        return body;
     };
 
     const initThemeToggle = () => {
@@ -1008,7 +1035,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const runSequentialUpload = async (form, input, ui) => {
         const files = Array.from(input.files);
         const audience = collectAudience(form);
-        const send = (file, onProgress) => uploadSingleImage(form, file, audience, onProgress);
+        const send = async (file, onProgress) => uploadSingleImage(form, await uploadOf(file), audience, onProgress);
         const grid = form.querySelector('.image-preview-grid');
         const tiles = Array.from(grid.querySelectorAll('.image-preview-tile'));
         const submitButton = form.querySelector('[type="submit"]');
@@ -1173,7 +1200,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         xhr.addEventListener('abort', stop);
 
-        xhr.send(new FormData(form));
+        uploadBodyOf(form).then(body => xhr.send(body));
     };
 
     const initUploadProgress = () => {
