@@ -1122,10 +1122,12 @@ document.addEventListener('DOMContentLoaded', () => {
         submitButton.disabled = false;
 
         const storedCount = files.length - failures.length;
-        const summary = storedCount > 0
-            ? `${storedCount} Datei(en) hochgeladen, ${failures.length} fehlgeschlagen. Die fehlgeschlagenen Dateien bleiben ausgewählt – klicken Sie erneut auf „Speichern“, um es noch einmal zu versuchen.`
-            : `${failures.length} Datei(en) konnten nicht hochgeladen werden. Sie bleiben ausgewählt – klicken Sie erneut auf „Speichern“, um es noch einmal zu versuchen.`;
-        showUploadProgressError(form, summary);
+        const outcome = storedCount > 0
+            ? `${storedCount} Datei(en) hochgeladen, ${failures.length} fehlgeschlagen.`
+            : `${failures.length} Datei(en) konnten nicht hochgeladen werden.`;
+        // Not every failure passes on a second attempt (a damaged document
+        // does not), so the retry is offered beside the reason and the removal.
+        showUploadProgressError(form, `${outcome} Der Grund steht jeweils unter der Datei. Die fehlgeschlagenen Dateien bleiben ausgewählt: Sie können sie entfernen oder mit „${submitButton.textContent.trim()}“ erneut versuchen.`);
     };
 
     const anySelectedFileLargerThan = (form, bytes) => {
