@@ -744,6 +744,17 @@ final class ContentLifecycleTest extends AppWebTestCase
         self::assertResponseRedirects('/admin');
     }
 
+    public function testArticleEditorRequestsOfTheScriptAreNotLedToTheLoginPageWithoutALogin(): void
+    {
+        $asScript = ['HTTP_X-Requested-With' => 'XMLHttpRequest'];
+
+        $this->client->request('POST', '/management/user/article/preview', ['content' => ['title' => 'Entwurf']], [], $asScript);
+        self::assertResponseStatusCodeSame(204);
+
+        $this->client->request('POST', '/management/user/article/clean-text', ['html' => '<p>Text</p>'], [], $asScript);
+        self::assertResponseStatusCodeSame(204);
+    }
+
     public function testDeleteContentRemovesRowAndSliderItems(): void
     {
         $content = $this->publishArticle($this->kitaA, 'Zum Löschen', [$this->kitaB->getId()]);

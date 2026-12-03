@@ -309,8 +309,8 @@ document.addEventListener('DOMContentLoaded', () => {
         body.append('html', new DOMParser().parseFromString(html, 'text/html').body.innerHTML);
 
         try {
-            const response = await fetch(cleanUrl, {method: 'POST', body});
-            if (!response.ok) throw new Error(String(response.status));
+            const response = await fetch(cleanUrl, {method: 'POST', body, headers: {'X-Requested-With': 'XMLHttpRequest'}});
+            if (response.status !== 200) throw new Error(String(response.status));
             document.execCommand('insertHTML', false, await response.text());
         } catch {
             document.execCommand('insertText', false, text);
@@ -440,9 +440,9 @@ document.addEventListener('DOMContentLoaded', () => {
             body.delete(fileInput.name);
 
             const request = ++latestRequest;
-            const response = await fetch(preview.dataset.previewUrl, {method: 'POST', body});
+            const response = await fetch(preview.dataset.previewUrl, {method: 'POST', body, headers: {'X-Requested-With': 'XMLHttpRequest'}});
             const slide = await response.text();
-            if (!response.ok || request !== latestRequest) return;
+            if (response.status !== 200 || request !== latestRequest) return;
 
             viewport.innerHTML = slide;
             showImage(viewport);
