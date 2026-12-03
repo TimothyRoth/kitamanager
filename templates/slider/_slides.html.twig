@@ -2,6 +2,26 @@
    the others keep it in "data-src" until tv.js loads them shortly before
    their turn. A slider with hundreds of photos must not load them all at once.
    TVs still running an older tv.js poll without that flag and get "src" everywhere. #}
+{# The rules for an article without an image come with the slides instead of
+   slider.css: a TV keeps the stylesheet it loaded and is never reloaded, but it
+   takes this markup with every poll. Same limits as the TV stylesheets. #}
+<style>
+    .tv-slide-plain .tv-article-content {
+        padding: 8vh 12vw;
+        background-color: transparent;
+    }
+
+    .tv-slide-plain .tv-article-body {
+        color: #fff;
+    }
+
+    .tv-slide-on-light .tv-article-title,
+    .tv-slide-on-light .tv-article-body,
+    .tv-slide-on-light .tv-article-body h2,
+    .tv-slide-on-light .tv-article-body h3 {
+        color: #0f172a;
+    }
+</style>
 {% for item in items %}
     {% set content = item.content %}
     {% set image_attribute = lazy_images and not loop.first ? 'data-src' : 'src' %}

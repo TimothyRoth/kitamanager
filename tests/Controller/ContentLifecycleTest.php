@@ -10,6 +10,7 @@ use App\Service\ImageUploader;
 use App\Tests\AppWebTestCase;
 use App\Tests\ImageFixturesTrait;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\String\Slugger\SluggerInterface;
@@ -592,6 +593,20 @@ final class ContentLifecycleTest extends AppWebTestCase
         self::assertSame('tv-slide tv-slide-article', trim($slides->eq(2)->attr('class')));
         self::assertNull($slides->eq(2)->attr('style'));
         self::assertCount(1, $slides->eq(2)->filter('.tv-article-media img'));
+    }
+
+    public function testPollBringsTheStylesOfAColourArticleToATvThatKeepsItsOldStylesheet(): void
+    {
+        $this->publishArticle($this->kitaA, 'Auf Gelb')->setImageUrl(null)->setBackgroundColor('#ffd400');
+        $this->em->flush();
+
+        $this->client->loginUser($this->kitaA);
+        $this->client->request('GET', '/slider/kita-a/content');
+        $slides = new Crawler(json_decode($this->client->getResponse()->getContent(), true)['html']);
+
+        $styles = $slides->filter('style')->text();
+        self::assertStringContainsString('.tv-slide-plain .tv-article-content', $styles);
+        self::assertStringContainsString('.tv-slide-on-light .tv-article-title', $styles);
     }
 
     public function testArticleTextKeepsCentredAndUnderlinedText(): void

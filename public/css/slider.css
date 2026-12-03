@@ -76,24 +76,6 @@
     overflow: hidden; /* Prevent text from overflowing if too long */
 }
 
-/* Article without an image: the text takes the whole slide, on the colour
-   the slide carries in its style attribute. */
-.tv-slide-plain .tv-article-content {
-    padding: 8vh 12vw;
-    background-color: transparent;
-}
-
-.tv-slide-plain .tv-article-body {
-    color: #fff;
-}
-
-.tv-slide-on-light .tv-article-title,
-.tv-slide-on-light .tv-article-body,
-.tv-slide-on-light .tv-article-body h2,
-.tv-slide-on-light .tv-article-body h3 {
-    color: #0f172a;
-}
-
 /*
  * Typography Scaling for 4K displays.
  * Using 'vh' (viewport height) or 'vw' (viewport width) instead of 'rem'
