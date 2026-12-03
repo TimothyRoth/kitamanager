@@ -134,12 +134,12 @@ final class ContentLifecycleTest extends AppWebTestCase
 
         $this->client->loginUser($this->kitaA);
         $crawler = $this->client->request('GET', '/management/user/create-image');
-        $form = $crawler->selectButton('Fotos hochladen')->form();
+        $form = $crawler->selectButton('Hochladen')->form();
         $form['content[imageFile][0]']->upload($notAnImage);
         $this->client->submit($form);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.form-errors', 'Bitte laden Sie ein Bild (JPEG, PNG, GIF), ein PDF oder ein Word-Dokument hoch.');
+        self::assertSelectorTextContains('.form-errors', 'Bitte laden Sie ein Foto (JPEG, PNG, GIF) oder ein Dokument (PDF, Word) hoch.');
         self::assertSame(0, $this->em->getRepository(Content::class)->count([]));
     }
 
@@ -178,7 +178,13 @@ final class ContentLifecycleTest extends AppWebTestCase
             $crawler = $this->client->request('GET', $page);
             self::assertStringContainsString('.pdf', $crawler->filter('input[type=file]')->attr('accept'));
             self::assertSame('/management/user/upload-preview', $crawler->filter('input[type=file]')->attr('data-upload-preview-url'));
+            self::assertSelectorTextContains('label[for=content_imageFile]', 'oder Dokument');
         }
+
+        $this->client->request('GET', '/management/user');
+        self::assertSelectorTextContains('.quick-action-primary', 'Fotos & Dokumente');
+        $this->client->request('GET', '/management/user/create-image');
+        self::assertSelectorTextSame('h1', 'Fotos und Dokumente hinzufügen');
     }
 
     public function testPictureFieldsOfferNoDocumentsWhereTheConvertersAreMissing(): void
@@ -190,7 +196,12 @@ final class ContentLifecycleTest extends AppWebTestCase
                 $crawler = $this->client->request('GET', $page);
                 self::assertNull($crawler->filter('input[type=file]')->attr('data-upload-preview-url'));
                 self::assertSame('image/*', $crawler->filter('input[type=file]')->attr('accept'));
+                self::assertSelectorTextNotContains('form', 'PDF');
+                self::assertSelectorTextNotContains('label[for=content_imageFile]', 'Dokument');
             }
+
+            $this->client->request('GET', '/management/user');
+            self::assertSelectorTextContains('.quick-action-primary', 'Fotos hinzufügen');
         });
     }
 
@@ -307,7 +318,7 @@ final class ContentLifecycleTest extends AppWebTestCase
     private function submitPhotoForm(array $photoPaths): void
     {
         $crawler = $this->client->request('GET', '/management/user/create-image');
-        $form = $crawler->selectButton('Fotos hochladen')->form();
+        $form = $crawler->selectButton('Hochladen')->form();
         $values = $form->getPhpValues();
         $files = ['content' => ['imageFile' => []]];
         foreach ($photoPaths as $photoPath) {
@@ -478,7 +489,7 @@ final class ContentLifecycleTest extends AppWebTestCase
         $this->client->submit($form);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.form-errors', 'Bitte wählen Sie ein Bild aus');
+        self::assertSelectorTextContains('.form-errors', 'Bitte wählen Sie ein Foto oder Dokument aus');
         self::assertSame(0, $this->em->getRepository(Content::class)->count([]));
     }
 

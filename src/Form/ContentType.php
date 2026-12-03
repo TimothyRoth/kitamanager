@@ -56,10 +56,10 @@ class ContentType extends AbstractType
 
     private function addImageField(FormBuilderInterface $builder, array $options): void
     {
+        $acceptsDocuments = $this->tvImagePreparer->acceptsDocuments();
+
         $imageOptions = [
-            'label' => $options['multiple']
-                ? 'Fotos auswählen oder aufnehmen'
-                : 'Bild auswählen oder aufnehmen',
+            'label' => $acceptsDocuments ? 'Foto oder Dokument auswählen' : 'Foto auswählen',
             'mapped' => false,
             'multiple' => $options['multiple'],
             'required' => $options['is_new'] && !$options['is_article'],
@@ -73,10 +73,13 @@ class ContentType extends AbstractType
 
         if ($options['multiple']) {
             $imageOptions['attr']['class'] = 'image-multi-upload';
-            $imageOptions['help'] = 'Tippen Sie hier, um die Kamera zu öffnen oder Fotos aus der Mediathek zu wählen.';
+            $imageOptions['label'] = $acceptsDocuments ? 'Fotos oder Dokumente auswählen' : 'Fotos auswählen';
+            $imageOptions['help'] = $acceptsDocuments
+                ? 'Kamera, Mediathek oder Dateien – auch PDF und Word.'
+                : 'Kamera, Mediathek oder Dateien.';
         }
 
-        if ($this->tvImagePreparer->acceptsDocuments()) {
+        if ($acceptsDocuments) {
             $imageOptions['attr']['accept'] .= ',.pdf,.doc,.docx,.odt,.rtf';
             $imageOptions['attr']['data-upload-preview-url'] = $this->urlGenerator->generate('app_management_upload_preview');
         }
@@ -161,7 +164,11 @@ class ContentType extends AbstractType
             'data' => $article->getBackgroundColor() ?? Content::DEFAULT_BACKGROUND_COLOR,
         ]);
 
-        $builder->addEventListener(FormEvents::POST_SUBMIT, static function (FormEvent $event): void {
+        $nothingChosenMessage = $this->tvImagePreparer->acceptsDocuments()
+            ? 'Bitte wählen Sie ein Foto oder Dokument aus oder stellen Sie den Hintergrund auf „Farbe“.'
+            : 'Bitte wählen Sie ein Foto aus oder stellen Sie den Hintergrund auf „Farbe“.';
+
+        $builder->addEventListener(FormEvents::POST_SUBMIT, static function (FormEvent $event) use ($nothingChosenMessage): void {
             $form = $event->getForm();
 
             if (self::BACKGROUND_COLOR === $form->get('background')->getData()) {
@@ -173,7 +180,7 @@ class ContentType extends AbstractType
             }
 
             if (null === $form->get('imageFile')->getData() && null === $event->getData()->getImageUrl()) {
-                $form->get('imageFile')->addError(new FormError('Bitte wählen Sie ein Bild aus oder stellen Sie den Hintergrund auf „Farbe“.'));
+                $form->get('imageFile')->addError(new FormError($nothingChosenMessage));
             }
         });
     }

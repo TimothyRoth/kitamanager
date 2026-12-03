@@ -35,7 +35,7 @@ Nach der Anmeldung sehen Sie Ihr Dashboard. Von oben nach unten:
 | Bereich | Was Sie dort tun |
 |---|---|
 | **Kopfzeile** | Ihr Name, **Anleitung** (dieses Dokument als PDF), Sprung zu den Einstellungen, Umschalter hell/dunkel, **Abmelden** |
-| **Schnellaktionen** | **Fotos hinzufügen**, **Artikel schreiben**, **Vorschau** |
+| **Schnellaktionen** | **Fotos & Dokumente**, **Artikel schreiben**, **Vorschau** |
 | **Mein Slider** | Das, was Ihr Fernseher zeigt – in genau dieser Reihenfolge |
 | **Meine Inhalte** | Alles, was Sie selbst erstellt haben – hier bearbeiten und löschen |
 | **Einstellungen** | Anzeigedauer pro Slide und Ihr Passwort |
@@ -50,16 +50,16 @@ Der wichtigste Unterschied:
 Ein eigener Beitrag erscheint deshalb an beiden Stellen; ein zugewiesener Beitrag
 nur unter „Mein Slider“.
 
-## 4. Fotos hinzufügen
+## 4. Fotos und Dokumente hinzufügen
 
-1. Tippen Sie auf **Fotos hinzufügen**.
-2. Tippen Sie auf **Fotos auswählen oder aufnehmen**. Auf dem iPad können Sie die
+1. Tippen Sie auf **Fotos & Dokumente**.
+2. Tippen Sie auf **Fotos oder Dokumente auswählen**. Auf dem iPad können Sie die
    Kamera öffnen, Fotos aus der Mediathek oder Dateien wählen; mehrere auf einmal sind
    möglich. Jede gewählte Datei erscheint als Kachel; mit dem Kreuz nehmen Sie eine
    wieder heraus.
 3. Haben Sie weitere Kitas zugewiesen bekommen, legen Sie fest, wer die Fotos sehen
    soll. Ohne Zuweisungen entfällt dieser Schritt.
-4. Tippen Sie auf **Fotos hochladen**. Ein Fortschrittsbalken zeigt den Stand; danach
+4. Tippen Sie auf **Hochladen**. Ein Fortschrittsbalken zeigt den Stand; danach
    landen Sie wieder im Dashboard.
 
 Gut zu wissen:
@@ -91,15 +91,14 @@ dem Text steht ein Bild – oder der Text steht ohne Bild auf einer Hintergrundf
    nehmen den letzten Schritt zurück, der Radierer entfernt die Formatierung. Aus
    anderen Programmen eingefügter Text verliert Schriftarten, Farben, Links und
    Bilder – der Text selbst bleibt erhalten.
-4. Wählen Sie den **Hintergrund**. Bei **Bild** wählen Sie ein Bild aus oder nehmen
-   eines auf; auch hier ist eine PDF- oder Word-Datei möglich, von der die erste Seite
-   als Bild neben dem Text steht; die Vorschau zeigt sie nach kurzer Zeit. Bei **Farbe** tippen Sie auf eine der vorgeschlagenen
+4. Wählen Sie den **Hintergrund**. Bei **Bild** wählen Sie ein Foto oder ein Dokument
+   aus; von einem Dokument steht die erste Seite als Bild neben dem Text, die Vorschau
+   zeigt sie nach kurzer Zeit. Bei **Farbe** tippen Sie auf eine der vorgeschlagenen
    Farben oder wählen im Farbfeld eine eigene; die Schrift wird automatisch hell oder
    dunkel.
 5. Die **Vorschau** zeigt den Artikel so, wie ihn der Fernseher zeigt. Erscheint
    dort der Hinweis, dass der Text nicht vollständig auf den Fernseher passt, kürzen
-   Sie ihn. Haben Sie ein Dokument gewählt, zeigt die Vorschau dessen Seite noch
-   nicht: Das Bild entsteht erst beim Speichern.
+   Sie ihn.
 6. Legen Sie bei Bedarf fest, welche Kitas den Artikel sehen sollen, und tippen Sie
    auf **Speichern**.
 
@@ -168,7 +167,7 @@ auf denen „Angemeldet bleiben“ aktiv war, müssen sich danach neu anmelden.
 | Ein neues Foto erscheint nicht auf dem Fernseher | Eine halbe Minute warten. Unter **Mein Slider** prüfen, ob der Schalter des Beitrags an ist. |
 | Ein Foto liegt quer | Das Foto auf dem Gerät drehen und erneut hochladen. |
 | „Das Dokument konnte nicht in ein Bild umgewandelt werden“ | Die Datei ist beschädigt oder mit einem Passwort geschützt. Das Dokument ohne Passwort speichern oder die Seite als Bild exportieren und erneut hochladen. |
-| PDF- und Word-Dateien werden nicht angeboten oder als „kein Bild“ abgelehnt | Die Umwandlung von Dokumenten ist auf dem Server nicht eingerichtet. Die Administration verständigen; bis dahin die Seite als Bild exportieren und hochladen. |
+| PDF- und Word-Dateien werden nicht angeboten oder als „kein Foto“ abgelehnt | Die Umwandlung von Dokumenten ist auf dem Server nicht eingerichtet. Die Administration verständigen; bis dahin die Seite als Bild exportieren und hochladen. |
 | „Die Datei ist zu groß“ | Die Datei ist größer als 25 MB. Das Foto in geringerer Auflösung erneut aufnehmen oder exportieren. |
 | Ich kann einen Beitrag nicht ausblenden oder löschen | Der Beitrag wurde Ihnen zugewiesen. Nur die erstellende Kita oder die Administration kann ihn ändern. |
 | Der Fernseher zeigt die PIN-Eingabe | PIN bei der Administration erfragen und am Fernseher eingeben. |

@@ -1,0 +1,679 @@
+# kitamanager — project guide
+
+Local working guide (gitignored). Entry point for Claude Code is `.claude/CLAUDE.md`, which
+imports this file; path-scoped checklists live in `.claude/rules/`. Keep this file true:
+when code changes make a statement here wrong, fix the statement in the same change.
+
+State on 2026-11-07: `main` @ 6277769 is pushed. It contains `feature/uat-follow-ups`, `feature/manual-download`, `feature/bulk-delete-kitas`
+with the four UAT follow-ups: Kita manual in `docs/`, case-insensitive login,
+bulk PIN reset in the Kita list, Kita name instead of PIN on the TV. `.claude/verify.sh` is
+green (117 tests) and the browser checks pass. Not exercised: anything on a real TV, and
+drag-and-drop on a real iPad.
+
+On 2026-11-09 the branch `readability-test` (pushed on 2026-11-09) adds nineteen
+commits on top: one removal of dead code, nine fixes from the audit against the coding
+guidelines (listed under "Fixed on 2026-11-09") and eight restructurings without a change
+in behaviour (`ec4537c`..`7aaee21`: shared test setup, `ContentPublisher`, the controller
+split, `prepareForTv`, `ContentType`, `script.js`). `.claude/verify.sh` is green there with
+139 tests; the smoke test and `upload_check.py` pass in Firefox. Merged into `main` as PR #3 (`4ec3f52`).
+
+On 2026-11-24 `main` @ `3be9e71` also contains `fix/update-secret-check` (`2206289`, merged
+locally because this machine has no `gh`): `bin/update.sh` aborts when it cannot read the
+configuration instead of appending a second `APP_SECRET`.
+
+On 2026-11-09 the branch `feature/random-device-pin` (`edebe03`, merged into `main` as PR #4) adds "Zufällige PIN vergeben" to the
+Kita edit page. `.claude/verify.sh` is green there with 142 tests; the smoke test and
+`layout_check.py` pass in Firefox.
+
+On 2026-12-02 the branch `feature/article-background-colour` (`42657da`, merged locally
+into `main` as `330c5cd` and pushed on 2026-12-03; not yet deployed or tried on Hetzner) lets an article have a background colour instead of an image, adds a live TV preview
+to the article form and extends the editor (clearer toolbar, underline, centred text,
+cleaned pasting, length warning). `.claude/verify.sh` is green there with 161 tests; the
+smoke test passes in Firefox on the scratch server; `layout_check.py` and
+`upload_check.py` pass on `dpm.local` (dev database migrated). Not exercised: anything
+on a real TV or iPad. The owner confirmed on 2026-12-03 that everything deployed before
+this branch works on the TVs, so the TV risk of the branch is its own diff: `tv.js` and
+`tv.css` are untouched; `slider.css` gains three rules built only from constructs the
+file already used (class selectors, `vh`/`vw` padding, hex colours, `rgba`) plus
+`background-color: transparent`; the slide markup gains an inline `background-color`,
+and article text may carry `align` and `<u>`.
+
+On 2026-12-03 the branch `feature/document-upload` (`c4fb2b7`, merged locally into `main` as
+`a0f611f` and pushed) lets every picture field take a PDF or Word file (`.doc`, `.docx`,
+`.odt`, `.rtf`): the first page becomes a JPEG before the image pipeline sees it.
+`.claude/verify.sh` is green there with 176 tests; photo form and article form were
+exercised in Firefox on a scratch server of the worktree (own database and upload folder).
+Not exercised: `dpm.local`, a real iPad (the picture fields lost `capture`, so the iPad now
+offers a chooser instead of opening the camera at once), a real TV, `bin/update.sh` on a
+server, `upload_check.py` since its badge expectation changed (now "kein Foto oder Dokument").
+Details of the branch:
+
+- `TvImagePreparer` is what `ContentController` calls for every upload: a document is first
+  replaced by a JPEG of its first page (`DocumentRasterizer`: LibreOffice → PDF →
+  `pdftoppm`, each run with its own LibreOffice profile and a 45 s limit), then
+  `ImageDownscaler` runs, so a page is shrunk to 3 MB exactly like a photo (tested with a
+  PDF whose first page is a 7 MB JPEG). It also owns the accepted types and their message. The document extensions exist a second and third time: the `accept`
+  attribute in `Form/ContentType` and `DOCUMENT_NAME` in `script.js`.
+- Documents are offered only where `soffice` and `pdftoppm` exist
+  (`DocumentRasterizer::isAvailable()`, asked through `TvImagePreparer::acceptsDocuments()`):
+  without them the picture fields, the messages and the upload check behave as for images
+  only, and `script.js` reads from the field's `accept` attribute whether documents count.
+  `bin/update.sh` installs the programs with `apt-get` when one is missing (plus the Carlito
+  and Caladea fonts); a failed installation only warns. `bin/health-check.php` warns when
+  they are missing and fails when they are there but a small Word file cannot be converted.
+  Tests and the gate need both programs. Not checked in a browser: the pages of a machine
+  without the converters (tests cover them).
+- A document that cannot be converted, for whatever reason (damaged, password, converter
+  missing, timeout), gives one German message; the cause is in the log.
+- LibreOffice opens files that Kitas upload. Macros do not run in a headless conversion,
+  but a document may make it fetch linked pictures from the network; nothing prevents that.
+
+On 2026-12-03 the branch `feature/title-alignment-document-preview` (`258457f`, merged locally
+into `main` as `f18d76a` and pushed; not deployed)
+adds two things. The title of an article is left-aligned or centred (`Content::$titleCentered`,
+column `Title_Centered`, migration `Version20261203120000`; the slide's title gets
+`align="center"`, the attribute the article text already uses, so no stylesheet changed).
+And a document is shown before it is uploaded: `UploadPreviewController`
+(`POST /management/user/upload-preview`) answers with the picture `TvImagePreparer` makes
+of the file and stores nothing; `pictureOfDocument` in `script.js` asks it once per file,
+one file after the other, for the tiles of the photo form and for the article preview. The
+picture field carries the address in `data-upload-preview-url` only where documents are
+accepted. The "nur erste Seite" help text and badge are gone. `.claude/verify.sh` is green
+with 185 tests; the smoke test passes in Firefox on the scratch server; `layout_check.py`
+passes on `dpm.local` (dev database migrated). Not exercised:
+a real TV or iPad, the dark theme,
+the edit page of a photo (it has no preview of a newly chosen file, picture or document).
+
+On 2026-12-03 the branch `fix/document-size-wording` (`e9ed11a`, merged into `main` as
+`35ea24c` and pushed; not deployed) makes the
+"too large" messages fit a document: `script.js` knows the file and says "Datei" for a
+document and "Bild" for a photo (`tooLargeMessage`, `anySelectedFileIsDocument`); the
+server-side messages of `ContentController` (size, failed upload, truncated upload) cannot
+always know what they were sent and say "Datei" for every file. `.claude/verify.sh` is
+green with 185 tests; both wordings were checked in Firefox on `dpm.local` with a 25.5 MB
+PDF and a 26 MB JPEG.
+
+On 2026-12-03 the branch `feature/name-documents-on-upload` (not committed yet) gives the
+upload paths one vocabulary: **Foto** and **Dokument** are what a user puts in, **Bild** is
+what is stored and shown on the TV (whatever it came from), **Datei** appears only in
+messages about the transfer itself (too large, failed, progress, failure count). Where the
+converters exist (`TvImagePreparer::acceptsDocuments()`, passed to both dashboards as
+`accepts_documents`) the dashboard button is "Fotos & Dokumente" for Kitas and the admin,
+the photo page is titled "Fotos und Dokumente hinzufügen", and the picture fields are
+labelled "Fotos oder Dokumente auswählen" / "Foto oder Dokument auswählen"; without them
+the same places say only "Foto". New wording follows that rule. Up to 390px the button's
+headline takes two lines inside the unchanged box. The manual and its PDF use the new names.
+
+## What this is
+
+Digital signage for DRK Kitas ("DPM", prod host `dpm.drk-coe.de`). Each Kita is a user
+account. Kitas and the admin upload images and articles; the app delivers them to the
+sliders of the Kitas they may publish to. Philips Professional TVs (SmartInfo, described
+in the repo as a Chrome/49-class engine) show a Kita's slider in an iframe after being
+linked once with a 4-digit PIN.
+
+## Stack
+
+- PHP >= 8.4 (`composer.json` and the lock file agree since 2026-11-05); PHPUnit 13.2 needs
+  >= 8.4.1; the nginx example in `docs/` uses php8.5-fpm. Needs ext-gd. ext-exif is not
+  required by Composer but photo rotation silently does nothing without it.
+- Symfony 7.4.23 (`composer audit` clean on 2026-11-05), Doctrine ORM 3.6 / DBAL 4.4, Twig 3, Forms, Security (form login),
+  `symfony/html-sanitizer` for article text.
+- SQLite. `DATABASE_URL` defaults to `var/data_<env>.db` and every migration is written in
+  SQLite dialect, so treat SQLite as the only supported database.
+- Management UI: server-rendered pages, classic full page loads, plus hand-written
+  `public/js/script.js` and `public/css/*.css`. No Turbo, no Stimulus, no AssetMapper or
+  importmap (removed 2026-11-05), no build step, no npm, no Node.
+- TV pages: hand-written ES5 `public/js/tv.js` + `public/css/tv.css` / `slider.css`.
+- No CI, no static analysis, no code-style tool. `.editorconfig`: 4 spaces, LF, final
+  newline. The gate is `.claude/verify.sh`.
+
+## This machine
+
+- System `php` is **8.1 and stays 8.1** (Apache mod_php and other projects depend on it).
+  Never change the default, never run this project with bare `php` / `composer`.
+  Always: `php8.4 bin/console …`, `php8.4 bin/phpunit`, `php8.4 /usr/bin/composer …`.
+- Local instance: `http://dpm.local` — Apache vhost `dpm.local.conf` → dedicated FPM pool
+  `/run/php/php8.4-fpm-dpm.sock`, running as the project owner (same pattern as
+  `lunchbox.local`). Set up on 2026-11-05 with `.claude/setup-dpm-local.sh`.
+- `.env.local` sets `APP_ENV=dev`; dev DB is `var/data_dev.db`. Login is at `/admin`;
+  `/login` only redirects there.
+- Upload limits under FPM come from `public/.user.ini` (confirmed with a 3.4 MB upload).
+- Logs: `var/log/dev.log`, `/var/log/apache2/dpm.local-error.log`, `/var/log/php8.4-fpm-dpm.log`.
+
+### Seed data
+
+`php8.4 .claude/seed-dev.php` rebuilds the dev data: it deletes every Kita and all content
+(through the ORM, so files go too), keeps the `admin` account, and creates the set below.
+It refuses to run against anything but the dev database. Kita ids change on every run.
+
+| Login | Password | PIN | Use it to test |
+|---|---|---|---|
+| `admin` | `admin` | – | Central content to all Kitas, one article to two Kitas only |
+| `Kita Sonnenschein` | `kita1234` | 1111 | Own photos + article, one slide disabled, 5 s per slide |
+| `Kita Regenbogen` | `kita1234` | 2222 | Publishes to Sternschnuppe and Waldwichtel: to both, to one, "an alle zugewiesenen" |
+| `Kita Pusteblume` | `kita1234` | 3333 | "Allen Kitas zuweisen": one photo lands on every slider |
+| `Kita Sternschnuppe` | `kita1234` | 4444 | Receives only foreign content: nothing can be toggled |
+| `Kita Waldwichtel` | `kita1234` | – | One own photo among foreign slides; no PIN |
+| `Kita Villa Kunterbunt` | `kita1234` | 7777 | Seven own slides for reordering |
+| `Kita Zwergenland` | `kita1234` | 8888 | A short and a long article (TV layout), two articles without image on a colour (dark and light text) |
+| `Kita Neuland` | `kita1234` | – | No PIN, no own content; shows only what goes to everyone |
+
+Sliders: `http://dpm.local/slider/<username in lowercase, spaces as dashes>`. Every picture
+names its creator and its audience. A completely empty slider cannot exist while any
+"an alle" content does.
+
+### Checking the UI in a browser
+
+There are no JS tests and no Node, but Firefox is installed. `.claude/browser/` holds a
+small stdlib-only driver for headless Firefox (`marionette.py`) and four checks:
+
+```bash
+.claude/browser/serve-scratch.sh &                 # http://127.0.0.1:8123, own database + test accounts
+python3 .claude/browser/management_smoke.py        # behaviour: login, theme, drag and drop, forms (needs the scratch server)
+cd .claude/browser && python3 upload_check.py <a.jpg> <b.jpg> <no-image>  # upload flows on dpm.local; stores pictures and deletes them again
+python3 .claude/browser/layout_check.py            # layout: nothing sticks out of a panel at 14 widths (uses dpm.local)
+python3 .claude/browser/screenshots.py <dir> light # every screen at 4 sizes (uses dpm.local); second run with "dark"
+```
+
+The smoke test needs a freshly started scratch server: a second run against the same
+database fails at the random-PIN step, because the Kita then already has a PIN and the
+page asks for confirmation. It pastes through the real clipboard of the headless browser
+(`CONTROL` in `marionette.py`); a synthetic paste event carries no data in Firefox.
+
+Look at the screenshots after any visual change; the last full set is in
+`.claude/screenshots/`. The scratch server shares `public/uploads` with `dpm.local`, so
+never upload or delete users through it. In the driver, click through JavaScript
+(`element.click()`): the dev toolbar covers real clicks. `php -S` hides environment
+variables from the app unless started with `-d variables_order=EGPCS` (the script does
+that); without it the app silently uses the dev database.
+
+The `?v=` cache-buster only changes with a commit, so a normal browser keeps showing old
+CSS/JS for uncommitted changes: hard-reload (Ctrl+Shift+R) when reviewing on `dpm.local`.
+
+### Checking with a lot of content
+
+Small seed data always looks good; design decisions must also hold with realistic and
+with extreme amounts. `.claude/scale/` builds a scratch database with 1000 Kitas, one
+Kita with 500 photos and central content delivered to everyone (81,000 slider entries):
+
+```bash
+db=/tmp/scale.db; rm -f $db
+APP_ENV=dev DATABASE_URL="sqlite:///$db" php8.4 bin/console doctrine:migrations:migrate -n -q
+php8.4 .claude/scale/seed-scale.php $db
+APP_ENV=prod APP_DEBUG=0 APP_SECRET=x DATABASE_URL="sqlite:///$db" \
+    php8.4 -d variables_order=EGPCS -S 127.0.0.1:8124 -t public .claude/browser/router.php &
+python3 .claude/scale/scale_check.py            # page length, overflow, Kita search, long drag
+python3 .claude/scale/browser_stats.py <dir>    # load time, DOM size, page height per page
+python3 .claude/scale/scale_shots.py <dir>      # full-page screenshots at four sizes
+python3 .claude/scale/tv_check.py $db           # the TV script: which images are loaded while it rotates
+```
+
+`write_timings.php` (run on a *copy* of that database) times publishing, creating and
+deleting. Results on 2026-11-06: every page renders in under 0.1 s on the server,
+publishing one photo to 1000 Kitas takes about 0.13 s. The problems were all visual.
+
+Never let a script delete Content or User entities while the real upload folder is in
+use: the app's cleanup removes the files, and user ids of a scratch database collide with
+the dev database. `write_timings.php` detaches the file-deleting listeners for that
+reason (its first version wiped the dev admin's images).
+
+## Commands
+
+```bash
+.claude/verify.sh                                   # full pre-commit gate (lint, migrations, TV guards, tests)
+php8.4 bin/phpunit                                  # tests only
+php8.4 bin/phpunit --filter testName                # one test
+php8.4 bin/console doctrine:migrations:migrate -n   # apply migrations to the dev DB
+php8.4 bin/console doctrine:migrations:diff         # generate a migration (dev DB must be fully migrated first)
+php8.4 bin/console app:create-admin <user> <pass>   # admin with publishToAll=true; fails if the username exists
+php8.4 .claude/seed-dev.php                         # reset the dev data
+php8.4 bin/console debug:router
+```
+
+There is no `sqlite3` binary here; query with `php8.4 bin/console dbal:run-sql '…'`.
+
+## Map
+
+| Path | Role |
+|---|---|
+| `src/Controller/ManagementController.php` | Abstract parent of the three `/management/*` controllers: own password change, `statusFor()`, holds `Dashboard` and the entity manager |
+| `src/Controller/AdminDashboardController.php` | `/management/admin*`: admin dashboard, creating, editing and deleting Kitas, a random PIN for one Kita, bulk PIN reset |
+| `src/Controller/KitaDashboardController.php` | `/management/user`, the manual download, slider reorder and toggle |
+| `src/Controller/ContentController.php` | Creating (photo form, AJAX upload, article), editing and deleting contents |
+| `src/Controller/ArticleEditorController.php` | `/management/user/article/*`, asked by the article form while writing: the preview frame, the slide of the unsaved article, cleaning of pasted text. Stores nothing |
+| `src/Controller/UploadPreviewController.php` | `/management/user/upload-preview`, asked by the picture fields for a document: the picture the TV would show (its first page). Stores nothing |
+| `src/Service/ContentPublisher.php` | Stores a new content: upload the image if there is one → persist → flush → sync the audience → flush |
+| `src/Controller/SliderController.php` | Public TV side: `/` and `/slider/display` (PIN), `/slider/{slug}`, `/slider/{slug}/content` (poll JSON) |
+| `src/Controller/SecurityController.php` | `/admin` login, `/login` → 301 `/admin`, `/logout` |
+| `config/packages/html_sanitizer.yaml` | The allowlist for article text (`article_body`) |
+| `src/Service/AudienceSynchronizer.php` | Decides who receives which content: creates SliderItem rows and removes them when an audience changes |
+| `src/Service/ImageDownscaler.php`, `ImageUploader.php` | Make an upload TV-ready in place (upright, at most 3 MB); store under `uploads/{userId}/` |
+| `src/Service/DevicePinAssigner.php` | Gives selected Kitas new random PINs that collide with no PIN in use ("Zufällige PIN vergeben" on the Kita edit page, bulk action in the admin's Kita list) |
+| `src/EventListener/ImageDeletionListener.php` | `preRemove`: deletes the image file (Content) / upload dir (User) |
+| `src/EventSubscriber/IframeEmbedSubscriber.php` | Strips anything that would block iframe embedding |
+| `src/EventSubscriber/ManagementRedirectSubscriber.php` | Admin on `/management/user` → `/management/admin` |
+| `src/EventSubscriber/ScriptRedirectSubscriber.php` | A request marked `X-Requested-With: XMLHttpRequest` gets 204 + `X-Redirect-To` instead of any redirect |
+| `src/Security/*Voter.php`, `Dashboard.php`, `LoginSuccessHandler.php` | `EDIT`/`DELETE` on Content, `MANAGE`/`TOGGLE` on SliderItem; `Dashboard` is the one place that knows which dashboard a user belongs on (`/admin` sends logged-in users there) |
+| `src/EnvVar/GitAssetVersionEnvVarProcessor.php` | `asset()` cache-buster `?v=<git short hash>` (`ASSET_VERSION=auto`) |
+| `templates/management/*`, `security/login` | German management UI |
+| `templates/slider/*` | TV pages; `_slides.html.twig` is the polled fragment |
+| `docs/` | German docs: auth/role spec with test checklist, TV installation, nginx + iframe entry, Kita manual (`benutzerhandbuch-kita.md`, PDF via `build-manual.py`: stdlib Markdown subset → HTML → LibreOffice) |
+
+## Domain model
+
+- **User** — `roles` is stored as exactly one role: `["ROLE_USER"]` (a Kita) or
+  `["ROLE_ADMIN"]` (`User::isAdmin()`). "Is a Kita" is decided by `roles LIKE '%"ROLE_USER"%'` on the stored
+  JSON (`UserRepository::getUsersByRole`, `UserType` query), so never store both roles.
+  `getRoles()` adds `ROLE_USER` at runtime, so an admin passes every `ROLE_USER` check.
+  Login ignores the case of the username (`UserRepository::loadUserByIdentifier`, `LOWER()` on
+  both sides, so only ASCII letters fold); the stored username keeps its spelling.
+  The admin is a pure manager: never a consumer, never receives SliderItems (its
+  `/slider/admin` page exists but stays empty). `slug` is derived from `username` on
+  persist/update and is the public slider address — renaming a user changes it. The
+  username is required and may not contain `/`.
+  `devicePin` (4 digits, unique, nullable) is set only by the admin, singly on the edit page (typed, or
+  random and saved at once with "Zufällige PIN vergeben", `assignRandomDevicePin`) or
+  for many Kitas at once ("Neue PINs vergeben" in the Kita list, `DevicePinAssigner`); the same
+  selection offers "Ausgewählte löschen" (`deleteUsers`, admins are skipped). `publishTargets`
+  (self M:N, `user_publish_target`) or `publishToAll` define whom a creator may publish
+  to; self is always implied and never stored or offered as a choice.
+- **Content** — owned by `creator`; `type` image|article; `imageUrl` like
+  `/uploads/{userId}/{file}`; `content` is editor HTML, sanitized when saved, when shown
+  in the editor and again when rendered on the TV (`article_body` allowlist);
+  `audienceAll` means "all my allowed targets, including future ones". Column names are
+  legacy mixed case (`User_Id`, `Image_Url`, …). An article has either an image or a
+  `backgroundColor` (`#rrggbb`, lower case), never both: `Form/ContentType` decides which
+  (`addBackgroundFields`, `chosenBackgroundColor`) and the two article actions of
+  `ContentController` store it; switching to a colour deletes the image. An image content
+  has no colour. `titleCentered` puts `align="center"` on the title of the slide; the
+  article form offers it as "Ausrichtung des Titels". `Content::hasLightBackground()` is the one place that decides whether the
+  text on a colour is dark or light.
+- **SliderItem** — one row per (content, consumer), unique. `displayOrder` is per consumer;
+  a move renumbers the consumer's whole list 1..n, so equal numbers heal themselves.
+  `isEnabled` only counts for the consumer's own content: foreign content is always shown
+  (`SliderItemRepository::findEnabledForConsumer`).
+
+### Invariants
+
+1. SliderItem rows are created only by `AudienceSynchronizer`, and removed either by it
+   (audience change) or by ORM cascade when a Content or User is deleted. Controllers only
+   change `displayOrder` and `isEnabled`. Call order is always
+   persist → flush → sync → flush (the content/user needs an id first).
+2. `syncCreatorTargets` needs the allowed-target ids captured **before** the form is
+   handled (`editUser` does this at the top).
+3. SQLite does not enforce foreign keys here (`PRAGMA foreign_keys` = 0, checked), so no
+   `ON DELETE CASCADE` in the schema ever fires. Deletes depend on ORM
+   `cascade`/`orphanRemoval`, which walk the entity's collection: an untouched collection
+   is loaded from the database, but an already initialised one that misses a new row will
+   skip it. Keep both inverse sides in sync when creating rows (see `createItem`).
+   A ManyToMany join column must not declare `onDelete: 'CASCADE'`: Doctrine then skips
+   its own join-table cleanup and nothing removes the rows.
+4. Uploaded files are removed by a `preRemove` listener, so content/users must be deleted
+   with `$em->remove()`, never with DQL/SQL `DELETE`.
+5. Image size limits are duplicated and must change together: `ImageDownscaler` constants
+   (3 MB stored, 25 MB original, 64 MP), the `25M` constraint in `Form/ContentType`, the
+   checks and flash/JSON messages in `ContentController` (`createImage`, `uploadImage`,
+   `createArticle`, `editContent`) and in `UploadPreviewController`, `MAX_IMAGE_BYTES` / `MAX_ORIGINAL_BYTES` and the
+   messages in `public/js/script.js`, and `public/.user.ini` (26M / 30M / 512M).
+6. `/slider/display` must stay declared before `/slider/{slug?}`.
+
+## Security model
+
+- `access_control` covers only `^/management/user` (ROLE_USER) and `^/management/admin`
+  (ROLE_ADMIN). `/management/content/*` and `/management/slider-item/*` are outside both and
+  are protected per action (`#[IsGranted]` or a voter). A new route needs one of the two.
+  The article form's helpers (`/management/user/article/*`) are POSTs without a CSRF token
+  on purpose: they store nothing and answer only with the sender's own, sanitized input.
+  The same holds for `/management/user/upload-preview` (answers with the sender's own file
+  as a picture).
+- Voters: Content `EDIT`/`DELETE` = creator or admin. SliderItem `MANAGE` = consumer or
+  admin; `TOGGLE` = consumer who is also the creator, or admin.
+- CSRF: Symfony forms use the stateless token id `submit`, login uses `authenticate`
+  (the rendered value is the placeholder `csrf-token`; validation is same-origin based).
+  Hand-written forms use real session tokens: `delete{id}` (users and content share this
+  id scheme), `bulk-delete`, `random-device-pin{id}`, `reset-device-pins`, `delete-users`, `upload-image`, `reorder-slider`,
+  `toggle-status{id}`.
+- Deliberately open: the PIN POST has no CSRF, and slider pages and uploaded images need
+  no login. TVs run the app in a cross-site iframe over plain HTTP where cookies are
+  unreliable, so `tv.js` also sends the PIN as `X-Display-Pin` when polling, and the PIN
+  cookie is `Secure=false`, `SameSite=Lax`.
+- Responses must never carry `X-Frame-Options` or CSP `frame-ancestors` (not even `*`).
+- A Kita requesting `/management/admin` gets 403, not a redirect (documented and tested).
+  Anonymous requests are redirected to `/admin`.
+- "Angemeldet bleiben" on the login page sets Symfony's remember-me cookie for 30 days;
+  it is signed with the password hash, so changing the password ends it.
+
+## Frontend: two separate worlds
+
+`templates/base.html.twig` defaults to the management stack. TV templates replace the
+`stylesheets` and `app_javascripts` blocks (the first also carries the theme script, so
+they must keep replacing it); the login page keeps the management CSS and loads only
+`password-toggle.js`.
+
+**Management UI** (redesigned 2026-11-05)
+
+- The owner's brief: clean, modern, self-explaining; excellent use of space; the eye
+  must not wander; it must be obvious at once what "Mein Slider" and "Meine Inhalte" are
+  and how they differ. Primary devices: desktop and current iPads (photo upload on the
+  iPad), but every screen must work on every size.
+- Structure of a dashboard: app bar (brand, user, manual download for Kitas
+  (`/management/user/manual` serves `docs/benutzerhandbuch-kita.pdf`), settings jump, theme
+  switch, logout; up to 832px the user name is dropped (the hero greets with it), up to
+  640px also the button texts; a long name is cut with an ellipsis) →
+  greeting with two or three large quick actions → two panels side by side → settings.
+  Kita: "Mein Slider" (what the TV shows, sortable) | "Meine Inhalte" (what I created).
+  Admin: "Kitas" | "Zentrale Inhalte". Each panel has an icon, a one-line explanation
+  and a count. Sub-pages are one narrow panel with a back link.
+- CSS is a small design system in four files: `basics.css` (tokens: colours, spacing,
+  radius, shadows — one set for `:root`, one for `:root[data-theme="dark"]`; reset;
+  type), `layout.css` (app bar, page, hero, dashboard grid, panel, login),
+  `components.css` (buttons, forms, alerts, badges, switch, picker, editor, upload),
+  `management.css` (slider rows, content cards, Kita rows). Components use tokens only;
+  a new colour goes into both theme blocks. Controls are at least 44px high.
+- Theme: an inline script in the `stylesheets` block sets `data-theme` before first
+  paint from `localStorage['km-theme']`, else from the device setting; the header button
+  (`initThemeToggle`) flips and stores it. The key name exists in both places.
+- Sorting: rows are dragged by a handle (pointer events, `touch-action: none`) or moved
+  with the arrow keys while the handle has focus; the order is POSTed to
+  `/management/slider-item/reorder` (`SliderOrder` service) and the page reloads if
+  saving fails. The dragged row never leaves the DOM (its neighbours move around it) —
+  re-inserting it would end the drag.
+- Bulk actions (delete contents; reset PINs and delete Kitas): entries carry a
+  `.bulk-checkbox` bound to the bulk form by its `form` attribute; `initBulkActions` handles
+  one selection per form, wakes up all its `[data-bulk-submit]` buttons and keeps entries
+  hidden by the Kita search out of the selection (hidden entries are unticked). A form with
+  several actions puts `formaction`, the CSRF token (`name="_token"`) and the confirm text on
+  each button; `initConfirmForms` reads the question from the pressed button first. Below 640px
+  the action buttons take a row of their own and share it or, if they do not fit side by
+  side, each fill it (`management.css`).
+- Long lists: up to twelve entries a list shows in full; a longer one is capped at the
+  screen height and scrolls inside its panel (`:has(> :nth-child(13))` in
+  `management.css`), with a fade at the bottom set by `initScrollCues`. This keeps both
+  panels side by side with 1000 Kitas or 583 slides. Dragging near the edge scrolls that
+  list. The Kita list has a search field from nine Kitas on (`initListFilters`). Own
+  contents are listed newest first.
+- Icons are `<use>` references to one sprite per page (`_icon_sprite.html.twig`, included
+  by `_header` and the login page), not inline copies.
+- Dashboard grids use `minmax(0, …)` tracks, and lists are grids with one `minmax(0, 1fr)`
+  column: without that, long names widen a panel past its container (this was a real bug
+  between 1000 and 1200px). Run `layout_check.py` after layout changes.
+- Icons are inline SVGs from the `icon()` macro in `templates/_icons.html.twig`.
+  Shared partials: `management/_header`, `_flashes`, `_contents`, `_password_form`,
+  `form/_password_toggle`. `form/form_theme.html.twig` adds `.form-row`, checkbox rows,
+  `.form-errors` and the password toggle to every Symfony form.
+- Article form (`management/_article_form.html.twig`, used by the create and the edit
+  page): fields left, preview right from 1024px, below the fields on narrower screens.
+  "Hintergrund" switches between the image field and the colour field with its eight
+  suggestions (`initBackgroundChoice`). The preview (`initSlidePreview`) is an iframe with
+  the TV page (`slider/preview.html.twig`, TV stylesheets, no script) at 1280×720, scaled
+  down by a transform; on every change the form is POSTed to
+  `app_management_article_preview_slide`, which renders `_slides.html.twig` for the unsaved
+  article, and the answer is put into the frame. Layout, text colour and sanitizing
+  therefore exist only on the server; the script only adds the chosen or stored image and
+  shows the warning when the text column overflows. Do not rebuild the slide in JavaScript.
+  For a selected document the image is its first page, fetched from
+  `app_management_upload_preview` (`pictureOfDocument`); until the answer is there the
+  preview shows no picture and a line below says that it is being made.
+- Editor: the toolbar is markup (`form/_editor_toolbar.html.twig`), `initWysiwyg` binds it
+  (`data-editor-command` / `-block` / `-align` / `-clear`) and marks the active formats.
+  Centring writes the `align` attribute itself, because browsers disagree on what
+  `execCommand('justifyCenter')` produces. Pasted HTML goes through
+  `app_management_article_clean_text` (the `article_body` sanitizer) before it is inserted;
+  without an answer the plain text is inserted.
+- Every page is a full page load. `script.js` runs its `init*` functions once on
+  `DOMContentLoaded`. Every invalid form submission answers 422 (`statusFor()`). The content
+  create/edit pages are posted by the XHR upload code in `script.js` when a file is
+  selected (`submitFormWithProgress`). The request carries `X-Requested-With`, so a redirect
+  reaches it as 204 with the target in `X-Redirect-To` (`ScriptRedirectSubscriber`) and the
+  script navigates there itself; a form that comes back with errors (422) is swapped in
+  with `document.write`. An XHR must never follow a redirect to a page with flashes: it
+  uses them up unseen and loses the `#fragment`.
+- Upload confirmation: every stored picture adds one flash entry of type `uploaded-image`
+  (`rememberUploadedImage()`, used by the AJAX upload and the photo form);
+  `_flashes.html.twig` reads that type before its general loop and shows the number as one
+  message on the next management page, with the "Mein Slider" hint for Kitas only.
+- `password-toggle.js` is separate and ES5 because the login page loads it and may be
+  opened in an old embedded browser; the gate checks it like `tv.js`.
+
+**TV** (`tv.js`, `tv.css`, `slider.css`, `templates/slider/*`): untouched by the redesign.
+One unsupported JS token kills the whole slideshow. See `.claude/rules/tv-frontend.md`.
+
+- The TV polls `/slider/{slug}/content` every 30 s and gets `{signature, duration, html}`
+  or `{unlinked: true}`. `tv.js` ignores any non-200 answer and keeps the old slides.
+  A device that presents a PIN (cookie or `X-Display-Pin`) is served the Kita of that
+  PIN whatever slug it asks for, so a rename does not freeze TVs; if the PIN belongs to
+  nobody or to a different existing Kita than the slug, the answer is `unlinked`. A
+  logged-in user is previewing and is never treated as a linked device.
+  `signature` is the md5 of the rendered `_slides.html.twig`; slides are matched by
+  `data-slide-key` (`contentId-lastUpdatedAt`). Bottom right the page shows the Kita's name
+  (`.tv-watermark`, outside the polled fragment); until 2026-11-07 it showed the PIN, and a TV
+  that has not reloaded the page keeps showing that.
+- Slide images load one by one (since 2026-11-06): the
+  page gives only the first slide its image in `src`, the others in `data-src`; `tv.js`
+  keeps the previous, the current and the next two slides loaded and unloads the rest,
+  so at most four images are in memory however long the slider is. The poll returns
+  that markup only when asked with `lazy=1` (which the current `tv.js` sends); without
+  it every image has `src`, because TVs keep running the script they loaded and the old
+  one cannot handle `data-src`. Do not remove the eager variant until every TV has
+  reloaded. Checked in Firefox with `.claude/scale/tv_check.py` (1, 2, 3, 6 and 583
+  slides, including a poll update); not checked on a TV.
+- An article without an image is a `.tv-slide-plain`: no media column, the text over the
+  whole width, the colour in the slide's `style` attribute, `.tv-slide-on-light` when the
+  text has to be dark. The owner stated on 2026-12-03 that the TVs are never reloaded or
+  power-cycled (there are too many), so a TV keeps the stylesheet and script it loaded:
+  whatever a new slide needs must arrive with the poll. On the branch
+  `fix/colour-slides-on-running-tvs` (not committed, worktree in the session scratchpad)
+  the three rules for these slides therefore sit in a `<style>` element at the top of
+  `_slides.html.twig` instead of `slider.css`; every `tv.js` so far inserts the polled
+  fragment whole (`innerHTML`) and looks for slides only by `.tv-slide`. Checked in Firefox
+  with production's `slider.css` in the page: yellow and blue articles arrive with the next
+  poll in their colours; not checked on a TV. Without that branch such a TV shows a colour
+  article as light text on dark grey over the full width. The watermark's plate was darkened
+  on 2026-12-02 so the name is readable on white and yellow (checked in Firefox on white,
+  yellow, blue, red); TVs that are not reloaded keep the fainter plate.
+- Text is German, formal "Sie". `default_locale` is `de`, so framework messages are
+  German too. Code and comments are English.
+
+## Tests
+
+185 tests. Two kinds, see `.claude/rules/testing.md`:
+
+- Pure unit tests on `PHPUnit\Framework\TestCase`: both voters, `ImageDownscaler`,
+  `ImageUploader`, `UserPasswordUpdater`, `DevicePinAssigner`, `Content` (text colour on a
+  background colour).
+- Kernel/web tests on `App\Tests\AppKernelTestCase` / `AppWebTestCase` with a real SQLite
+  schema: `AuthorizationFlowTest`, `ContentLifecycleTest`, `UploadImageTest`,
+  `AudienceSynchronizerTest`, `ImageDeletionListenerTest`, `IframeEmbedSubscriberTest`,
+  `ScriptRedirectSubscriberTest`.
+
+`AuthorizationFlowTest` follows §5 of `docs/autorisierung-und-benutzerverwaltung.md`
+section by section: change behaviour → change both.
+
+Not covered by any test, so verify by hand or add a test when touching them:
+
+- Migrations (tests build the schema from the mapping). `verify.sh` checks that migrations
+  and mapping agree, but not that a data migration is correct.
+- JavaScript and CSS: only the browser checks in `.claude/browser/` (run by hand) and
+  the grep guards for the ES5 files.
+- Creating content over HTTP as admin, and the two catch-all error paths in `adminAction` /
+  `editUser` (those in `uploadImage` and the three content forms are tested).
+- A failing `imagerotate()` in `ImageDownscaler` (rejects the photo; cannot be provoked
+  without replacing GD).
+
+## Audit findings (2026-11-05)
+
+Still open
+
+- **The dashboard route is still hard-coded in places** where `Dashboard` could answer:
+  the redirects after creating and editing in `ContentController`, the back
+  links and the upload success address in `create_content` / `edit_content`. The admin
+  reaches the right page through `ManagementRedirectSubscriber`, so nothing is visibly wrong.
+- **Moving a slide across hundreds of positions is slow** (about 15 rows per second while
+  dragging at the edge). New uploads are appended at the end. A "move to top" action or
+  "newest first" option would help large sliders.
+- **Dashboards with very many entries are heavy pages** (about 2.4 MB of HTML and 17,000
+  DOM nodes with 583 slides and 503 contents). They load in a quarter of a second on a
+  desktop; paging would be the next step if that becomes a problem on older iPads.
+- **Files are deleted before the database write** (`ImageDeletionListener` runs at
+  `remove()` time). Left as is on purpose: in `postRemove` Doctrine has already cleared
+  the entity id, so moving it would need a stateful listener for a failure that needs a
+  database write to fail.
+- **Open by design, worth an explicit decision:** plain HTTP (passwords and sessions
+  unencrypted), sliders and uploaded photos readable without login by anyone who reaches
+  the host, no login throttling, 4-digit PINs.
+- **Photos already stored sideways stay sideways**: the rotation fix applies to new
+  uploads only.
+- **Code versus the coding guidelines**: see the next section.
+- GD memory is not counted against `memory_limit` on this PHP build; the megapixel guard
+  in `ImageDownscaler` is the real protection.
+
+## Code versus the coding guidelines (audit 2026-11-09)
+
+Measured against `.claude/rules/colleague.md` at `6277769`. Candidates for cleanup
+when the code is touched anyway, each under tests; not a to-do list to work through unasked.
+
+- **No tool decides style.** Only `.editorconfig`. Files therefore differ: `null === $x`
+  in most places but `$x !== null` in `User` and `GitAssetVersionEnvVarProcessor`;
+  constructor promotion everywhere except `ImageUploader` and `ContentVoter`; `final` and
+  `readonly` on some classes only; voter constants without visibility; aligned constructor
+  parameters in `ManagementRedirectSubscriber` and `CreateAdminUserCommand`.
+- **Long actions remain after the controller split** (2026-11-09: three controllers of 93
+  to 420 lines; `ContentController` has 426 since 2026-12-02, no action with more than four arguments): `createImage` 69 lines,
+  `editContent` 70, `uploadImage` 61, `editUser` 52, `adminAction` 49, `createArticle` 47.
+  Rules that still live in controllers: "admins are never part of a selection"
+  (`selectedKitas`, again in `deleteUser`), the per-item permission loop of
+  `bulkDeleteContent`, the audience pre-selection in `editContent`, the upload validation
+  chain in `uploadImage`.
+- **Written more than once**: the CSRF check
+  with its message (7×); the empty-selection answer (2×); the 25 MB limit and its wording
+  (20 places, invariant 5); the suggested background colours in `_article_form.html.twig`
+  repeat `Content::DEFAULT_BACKGROUND_COLOR` as their first entry; the image type list (`Form/ContentType`, `uploadImage`,
+  `ImageDownscaler`); the PIN format `/^\d{4}$/` (3×); the "is a Kita" role query
+  (`UserRepository::getUsersByRole`, `UserType`); password hashing in
+  `CreateAdminUserCommand` beside `UserPasswordUpdater`.
+- **`public/js/script.js` is one 1088-line closure**: `initSortableList` 125 lines,
+  `submitFormWithProgress` 103 (four event handlers), `initImagePreview` 82,
+  `initChoiceFilter` 81. Two list filters work differently (`initListFilters` sets
+  `hidden`, `initChoiceFilter` sets `style.display`). The same upload failure has two
+  wordings (413, lost connection) depending on the form. A `load` handler still tests for
+  status 0. No automated test covers the file; the two browser checks are run by hand.
+- **One failure, three answers**: an invalid CSRF token gives a message in seven actions
+  (six flashes, one JSON error), a 403 in `reorderSlider` and nothing at all in
+  `toggleSliderItemStatus`.
+- **Checks for states that cannot occur**, caused by nullable entity fields that are never
+  null (`Content::$creator`, `SliderItem::$content`/`$consumer`): the voters test for null,
+  and `AudienceSynchronizer::syncContentAudience` silently returns without a creator.
+- **Names**: the import alias `eContentType` (two classes are called `ContentType`);
+  `adminAction`/`userAction` beside actions without the suffix; `getUsersByRole` beside
+  `find…` in the repositories; `$u`, `$qb`, `$e`, `cb`, `el`; the voter attributes are
+  constants but every caller writes the string.
+- **Unused**: `User::setSlug`, `Content::removeSliderItem`, the `MANAGE` attribute of
+  `SliderItemVoter` (only its own test asks for it); `Content::setCreatedAt` /
+  `setLastUpdatedAt` are called only by the seed scripts, `User::removePublishTarget` and
+  `ImageUploader::getTargetDirectory` only by tests.
+- **Comments**: a quarter of the lines in `SliderController`, `AudienceSynchronizer`,
+  `ImageDownscaler` and `SliderItemRepository`; most state a real why. Restating or
+  historical ones: `script.js:201,951`, `ContentVoter.php:41,48`, `User.php:131`,
+  `UserType.php:89`, `ImageDeletionListener.php:22,27`, `SliderItemRepository.php:25`,
+  `ImageDownscaler.php:18`.
+- **A service speaks to the user**: `ImageDownscaleException` carries German texts that
+  are shown verbatim, and `ImageUploader` takes the HTTP layer's `UploadedFile`.
+
+Fixed on 2026-11-09 (branch `readability-test`, `08fb206`..`92c9fc4`), each with a test unless noted
+
+- An empty slide duration is rejected with the range message (it answered 500).
+- A slider address that belongs to no Kita answers 404, logged in or not; `/slider`
+  without a name still shows the own slider (anonymous: redirect to `/admin`).
+- The three content forms answer 422 when invalid, like every other form.
+- A failing rotation rejects the photo instead of storing it sideways (no test possible).
+- Bulk delete of contents returns to the dashboard `Dashboard` names; the `_redirect`
+  form field is gone.
+- A picture that cannot be stored gives the same message and log entry from the photo,
+  article and edit forms as from the AJAX upload. The photo form stores each photo
+  completely (persist → flush → sync → flush) before the next.
+- The "photos uploaded" message no longer comes from `?uploaded=N` in the address (anyone
+  could open it, and the admin never saw the message). Also exercised with a real upload
+  in Firefox on `dpm.local`, as a Kita and as the admin.
+- Saving an article or an edit with a picture shows its success message and jumps to
+  "Mein Slider" (`a33bb8b`, `0a0a007`). The upload script's XHR used to follow the redirect
+  unseen, which used up the flash and dropped the fragment; see `ScriptRedirectSubscriber`.
+
+Fixed on 2026-11-05 (commit `5920d99`), each with a test unless noted
+
+- Article text is sanitized (stored XSS).
+- Turbo, Stimulus, AssetMapper and nine unused packages removed.
+- Renamed Kita keeps feeding its TVs; deleted Kita sends them to the PIN page.
+- EXIF rotation is baked into every uploaded JPEG, not only those over 3 MB.
+- Usernames: required, no `/`; clearer message when the slider address would collide.
+- Unexpected errors in the three catch-all blocks are logged.
+- Logged-in preview is no longer bound to a PIN entered earlier in the same browser.
+- The admin can change the own password on the dashboard.
+- Orphaned `user_publish_target` rows; admin accounts cannot be deleted; reordering
+  works with equal order numbers; a replaced image is deleted only after the save;
+  files named `uploads…` are deleted correctly.
+- German framework messages (`default_locale: de`), PHP >= 8.4 in `composer.json`,
+  unreachable branches and unused methods removed, scaffold leftovers removed, `.idea/`
+  no longer tracked, misleading memory comments corrected (the last four without tests).
+
+## Deployment
+
+The owner deploys by hand over SSH to a Hetzner server: `git pull`, fix ownership, then run
+what is needed as `www-data`. There is no CI and no deploy script, so every extra step has
+to be named explicitly when a change needs one. The server has a `.git` directory, so
+`ASSET_VERSION=auto` resolves to the commit hash.
+
+Prod is nginx + PHP-FPM on an intranet/VPN host, HTTP only: `dpm.drk-coe.de` serves the
+app, `tv-dpm.drk-coe.de` serves only `docs/smart-tv-html-gadget.html`, which iframes
+`/slider/display`. `.env` ships `APP_ENV=prod` with an empty `APP_SECRET`, so the server
+must have one (created by `bin/update.sh`). Uploads (`public/uploads`) and the database (`var/data_prod.db`) live
+on the server and are not in git; the database sits next to the cache in `var/`.
+
+After `git pull` (done by hand, because user and SSH key differ per machine), everything
+else is one command, run as root: `bin/update.sh [php-binary]`. It backs up `var/data_*.db`
+into `var/backup/<timestamp>/`, sets ownership to `www-data:www-data`, runs
+`composer install`, creates an `APP_SECRET` in `.env.local` if the machine has none, runs
+the migrations and `cache:clear` as `www-data`, and finally loads the login page through
+`bin/health-check.php`, failing loudly if it does not answer 200. It does not pull, does
+not reload PHP-FPM and does not prune old backups.
+
+**Rule learned the hard way (2026-11-05):** anything the app needs at runtime that is not
+in git must be provided by `bin/update.sh`, and a change that adds such a need must be
+tried in production mode without local extras. "Angemeldet bleiben" needs `APP_SECRET`;
+the server had none and every page answered 500 after the deploy. The earlier local check
+passed only because it was given a dummy secret.
+
+Machines known so far:
+
+- Hetzner (`ssh hetzner`, root): `/var/www/html/kita-manager.timothy-roth.de`, served as
+  `https://kita-manager.timothy-roth.de` by nginx + php8.5-fpm. CLI `php` is 8.5. It had
+  no `.env.local` before 2026-11-05. A second, old checkout lives in `/var/www/html/kita-test`.
+  Claude may read there over SSH; writing on the remote host is blocked by the permission
+  settings of the session, so changes there are run by the owner.
+- The DRK intranet host (`dpm.drk-coe.de`) from `docs/`: not reachable from here. The
+  checkout is `/var/www/kitamanager`, on a Hyper-V VM. On 2026-11-24 every page failed
+  with `include(...): Failed to open stream: Input/output error` after the Hyper-V host
+  had crashed overnight; restarting the VM fixed it. That message means the disk, not the
+  app, permissions or `bin/update.sh`.
+
+Check once per server: `php -m | grep -i exif` for the FPM PHP (without ext-exif photos
+are not rotated). Old `assets/` and `public/assets/` directories on a server can be deleted.
+
+## Working agreement
+
+Coding guidelines live in `.claude/rules/colleague.md`. Since 2026-11-09 that file
+is project-independent on purpose (a draft meant to serve every project, developed on the
+`readability-test` branch); nothing about kitamanager belongs in it. What it asks of a
+project's own guide (stack, gate, invariants, vocabulary) is this file.
+
+Process — observed: the two most recent changes went through a branch and a PR (#1, #2);
+older history is direct commits on `main`. The first four rules below are a proposal by
+Claude from 2026-11-05, not yet confirmed by the owner.
+
+- Branch from `main` (`feature/<topic>`), merge by PR. Commit or push only when asked.
+- Commit subject: one English sentence in the imperative describing the behaviour change.
+- Before calling anything done: `.claude/verify.sh` passes, and anything it cannot check
+  (browser behaviour, TV rendering) was either exercised on `http://dpm.local` or is named
+  as unverified.
+- Schema change = entity mapping + SQLite migration in the same commit.
+- Behaviour change in roles, publishing or slider rules = code + test + `docs/` §5.

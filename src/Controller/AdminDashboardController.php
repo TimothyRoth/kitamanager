@@ -11,6 +11,7 @@ use App\Repository\UserRepository;
 use App\Security\Dashboard;
 use App\Service\AudienceSynchronizer;
 use App\Service\DevicePinAssigner;
+use App\Service\TvImagePreparer;
 use App\Service\UserPasswordUpdater;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
@@ -39,7 +40,7 @@ final class AdminDashboardController extends ManagementController
 
     #[Route('/admin', name: 'app_management_admin')]
     #[IsGranted('ROLE_ADMIN')]
-    public function adminAction(Request $request, ContentRepository $contentRepository): Response
+    public function adminAction(Request $request, ContentRepository $contentRepository, TvImagePreparer $tvImagePreparer): Response
     {
         $passwordForm = $this->createForm(ChangePasswordType::class);
         $passwordForm->handleRequest($request);
@@ -86,6 +87,7 @@ final class AdminDashboardController extends ManagementController
             'contents' => $contentRepository->findByCreator($admin),
             'form' => $form->createView(),
             'passwordForm' => $passwordForm->createView(),
+            'accepts_documents' => $tvImagePreparer->acceptsDocuments(),
         ], new Response(null, $this->statusFor($form, $passwordForm)));
     }
 
