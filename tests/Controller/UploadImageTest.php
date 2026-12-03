@@ -231,6 +231,15 @@ final class UploadImageTest extends AppWebTestCase
         ]);
     }
 
+    public function testPictureSentUnderTheNameOfItsDocumentIsStoredUnderThatName(): void
+    {
+        $this->postImage($this->makeJpeg('seite.jpg'), 'aushang.pdf', 'image/jpeg');
+
+        self::assertResponseIsSuccessful();
+        $stored = $this->em->getRepository(Content::class)->findOneBy([]);
+        self::assertMatchesRegularExpression('#/aushang(_\d+)?\.jpg$#', $stored->getImageUrl());
+    }
+
     public function testDocumentThatCannotBeConvertedIsRejected(): void
     {
         $this->postImage($this->makeDamagedPdf('damaged.pdf'), 'damaged.pdf', 'application/pdf');
