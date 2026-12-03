@@ -16,28 +16,50 @@ document.addEventListener('DOMContentLoaded', () => {
         ? 'Die Datei ist zu groß (max. 25 MB).'
         : 'Das Foto ist zu groß (max. 25 MB).';
 
-    // The picture the server makes of a document: its first page. Asked once
-    // per file and one file after the other, because a conversion is heavy
-    // work for the server. Resolves with null when there is no picture; the
-    // upload itself then says why.
-    const documentPictures = new Map();
+    // What the server says to a document before it is uploaded: the picture
+    // it makes of the first page, or why it cannot make one of this file.
+    // Asked once per file and one file after the other, because a conversion
+    // is heavy work for the server. Both are null without such an answer;
+    // the upload itself then says what is wrong.
+    const NO_PREVIEW = {picture: null, rejection: null};
+    const documentPreviews = new Map();
     const documentKey = (file) => `${file.name}/${file.size}/${file.lastModified}`;
-    let lastDocumentPicture = Promise.resolve();
-    const pictureOfDocument = (url, file) => {
-        if (file.size > MAX_ORIGINAL_BYTES) return Promise.resolve(null);
+    let lastDocumentPreview = Promise.resolve();
+    const previewOfDocument = (url, file) => {
+        if (file.size > MAX_ORIGINAL_BYTES) return Promise.resolve(NO_PREVIEW);
 
         const key = documentKey(file);
-        if (!documentPictures.has(key)) {
+        if (!documentPreviews.has(key)) {
             const body = new FormData();
             body.append('file', file);
-            lastDocumentPicture = lastDocumentPicture
+            lastDocumentPreview = lastDocumentPreview
                 .then(() => fetch(url, {method: 'POST', body, headers: {'X-Requested-With': 'XMLHttpRequest'}}))
-                .then(response => response.status === 200 ? response.blob() : null)
-                .catch(() => null);
-            documentPictures.set(key, lastDocumentPicture);
+                .then(async response => ({
+                    picture: response.status === 200 ? await response.blob() : null,
+                    rejection: response.status === 422 ? await response.text() : null,
+                }))
+                .catch(() => NO_PREVIEW);
+            documentPreviews.set(key, lastDocumentPreview);
         }
 
-        return documentPictures.get(key);
+        return documentPreviews.get(key);
+    };
+
+    const pictureOfDocument = (url, file) => previewOfDocument(url, file).then(preview => preview.picture);
+
+    // The preview a selected file was given, if it was asked for one.
+    const previewShownFor = async (file) => await documentPreviews.get(documentKey(file)) || NO_PREVIEW;
+
+    // Why the server makes no picture of a selected document. Told once: the
+    // file is not uploaded only to hear the same again. Who tries again after
+    // that sends it, because a conversion can also fail for a passing reason.
+    const takeRejectionOf = async (file) => {
+        const {rejection} = await previewShownFor(file);
+        if (rejection) {
+            documentPreviews.set(documentKey(file), Promise.resolve(NO_PREVIEW));
+        }
+
+        return rejection;
     };
 
     // What is uploaded for a selected file. Of a document that was shown as
@@ -45,9 +67,22 @@ document.addEventListener('DOMContentLoaded', () => {
     // document a second time; it keeps the document's name, which names the
     // stored picture. Without that picture the file itself is sent.
     const uploadOf = async (file) => {
-        const picture = await documentPictures.get(documentKey(file));
+        const {picture} = await previewShownFor(file);
 
         return picture ? new File([picture], file.name, {type: picture.type}) : file;
+    };
+
+    // The first file field of the form that holds a document the server
+    // makes no picture of, with the reason; null when there is none.
+    const takeRejectedFileField = async (form) => {
+        for (const input of form.querySelectorAll('input[type="file"]:enabled')) {
+            for (const file of input.files) {
+                const rejection = await takeRejectionOf(file);
+                if (rejection) return {input, rejection};
+            }
+        }
+
+        return null;
     };
 
     // The form as it is sent, with uploadOf() for every selected file.
@@ -977,6 +1012,13 @@ document.addEventListener('DOMContentLoaded', () => {
         xhr.send(formData);
     });
 
+    const failTile = (tile, file, error) => {
+        setTileStatus(tile, error, 'is-failed');
+        tile.title = `${file.name}: ${error}`;
+
+        return error;
+    };
+
     // Uploads one file of the batch and shows its state on its tile.
     // Resolves with the error message, or with null when the file was stored.
     const uploadWithTileStatus = async (send, file, tile, onProgress) => {
@@ -988,6 +1030,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const willDownscale = file.size > MAX_IMAGE_BYTES;
         // Only a document whose picture is still being made is waited for.
         setTileStatus(tile, 'Wird umgewandelt…', 'is-uploading');
+        const rejection = await takeRejectionOf(file);
+        if (rejection) {
+            return failTile(tile, file, rejection);
+        }
+
         const upload = await uploadOf(file);
         setTileStatus(tile, 'Wird hochgeladen… 0%', 'is-uploading');
 
@@ -1004,9 +1051,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         if (!result.ok) {
-            setTileStatus(tile, result.error, 'is-failed');
-            tile.title = `${file.name}: ${result.error}`;
-            return result.error;
+            return failTile(tile, file, result.error);
         }
 
         tile.title = result.downscaled
@@ -1026,10 +1071,7 @@ document.addEventListener('DOMContentLoaded', () => {
         input.dispatchEvent(new Event('change'));
 
         const retryTiles = Array.from(grid.querySelectorAll('.image-preview-tile'));
-        failures.forEach(({file, error}, index) => {
-            setTileStatus(retryTiles[index], error, 'is-failed');
-            retryTiles[index].title = `${file.name}: ${error}`;
-        });
+        failures.forEach(({file, error}, index) => failTile(retryTiles[index], file, error));
     };
 
     // Bulk upload: send the images ONE BY ONE to the JSON endpoint so the
@@ -1097,7 +1139,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // Single-image forms: send the whole form in one request and show its progress.
-    const submitFormWithProgress = (form, ui) => {
+    const submitFormWithProgress = async (form, ui) => {
         // Originals above the hard cap cannot be stored at all; the
         // server would reject them, so fail fast before uploading.
         if (anySelectedFileLargerThan(form, MAX_ORIGINAL_BYTES)) {
@@ -1206,12 +1248,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
         xhr.addEventListener('abort', stop);
 
-        uploadBodyOf(form).then(body => {
-            ui.label.textContent = 'Dateien werden hochgeladen…';
-            ui.bar.classList.remove('is-indeterminate');
-            showProgress(ui, 0);
-            xhr.send(body);
-        });
+        const rejected = await takeRejectedFileField(form);
+        if (rejected) {
+            stop();
+            showUploadProgressError(form, rejected.rejection);
+            // As in the form the server sends back after such an upload:
+            // the field is empty, and the form can be saved without the file.
+            rejected.input.value = '';
+            rejected.input.dispatchEvent(new Event('change', {bubbles: true}));
+            return;
+        }
+
+        const body = await uploadBodyOf(form);
+        ui.label.textContent = 'Dateien werden hochgeladen…';
+        ui.bar.classList.remove('is-indeterminate');
+        showProgress(ui, 0);
+        xhr.send(body);
     };
 
     const initUploadProgress = () => {

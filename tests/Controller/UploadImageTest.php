@@ -206,6 +206,15 @@ final class UploadImageTest extends AppWebTestCase
         self::assertStringContainsString('konnte nicht in ein Bild umgewandelt werden', $this->client->getResponse()->getContent());
     }
 
+    public function testPreviewAnswersAnInterruptedTransferWithBadRequest(): void
+    {
+        $this->client->request('POST', '/management/user/upload-preview', [], [
+            'file' => new UploadedFile($this->makePdf('flyer.pdf'), 'flyer.pdf', 'application/pdf', \UPLOAD_ERR_PARTIAL, true),
+        ]);
+
+        self::assertSame(400, $this->client->getResponse()->getStatusCode());
+    }
+
     public function testPreviewRejectsAFileThatIsNeitherPictureNorDocument(): void
     {
         $path = $this->tmpDir . '/fake.txt';
