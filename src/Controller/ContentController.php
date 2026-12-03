@@ -109,8 +109,8 @@ final class ContentController extends ManagementController
 
         return $this->render('management/create_content.html.twig', [
             'form' => $form->createView(),
-            'page_title' => 'Neue Fotos hinzufügen',
-            'submit_label' => 'Fotos hochladen',
+            'page_title' => $this->tvImagePreparer->acceptsDocuments() ? 'Fotos und Dokumente hinzufügen' : 'Neue Fotos hinzufügen',
+            'submit_label' => 'Hochladen',
         ], new Response(null, $this->statusFor($form)));
     }
 

@@ -213,7 +213,7 @@ final class UploadImageTest extends AppWebTestCase
         $this->postForPreview($path, 'fake.txt', 'text/plain');
 
         self::assertSame(422, $this->client->getResponse()->getStatusCode());
-        self::assertSame('Bitte laden Sie ein Bild (JPEG, PNG, GIF), ein PDF oder ein Word-Dokument hoch.', $this->client->getResponse()->getContent());
+        self::assertSame('Bitte laden Sie ein Foto (JPEG, PNG, GIF) oder ein Dokument (PDF, Word) hoch.', $this->client->getResponse()->getContent());
     }
 
     public function testPreviewNeedsALogin(): void
@@ -249,7 +249,7 @@ final class UploadImageTest extends AppWebTestCase
 
         $response = $this->client->getResponse();
         self::assertSame(422, $response->getStatusCode());
-        self::assertSame('Bitte laden Sie ein gültiges Bild hoch (JPEG, PNG, GIF).', json_decode($response->getContent(), true)['error']);
+        self::assertSame('Bitte laden Sie ein gültiges Foto hoch (JPEG, PNG, GIF).', json_decode($response->getContent(), true)['error']);
         self::assertSame(0, $this->em->getRepository(Content::class)->count([]));
     }
 

@@ -69,7 +69,7 @@ final readonly class DocumentRasterizer
         } catch (ProcessException $e) {
             $this->logger->error('Converting an uploaded document failed.', ['exception' => $e]);
 
-            throw new DocumentConversionException('Das Dokument konnte nicht in ein Bild umgewandelt werden. Bitte prüfen Sie, ob es beschädigt oder mit einem Passwort geschützt ist, oder laden Sie es als Bild hoch.', 0, $e);
+            throw new DocumentConversionException('Das Dokument konnte nicht in ein Bild umgewandelt werden. Bitte prüfen Sie, ob es beschädigt oder mit einem Passwort geschützt ist, oder laden Sie es als Foto hoch.', 0, $e);
         } finally {
             $this->filesystem->remove($workDirectory);
         }

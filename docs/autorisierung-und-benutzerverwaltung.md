@@ -188,7 +188,7 @@ classDiagram
 - [ ] Der Titel eines Artikels steht linksbündig oder, wenn im Formular so gewählt, zentriert.
 - [ ] Die Vorschau im Artikelformular, die Vorschau eines Dokuments und das Bereinigen eingefügten Textes sind nur angemeldet erreichbar.
 - [ ] Fotos erscheinen aufrecht, auch wenn die Drehung nur in den Bilddaten (EXIF) vermerkt ist.
-- [ ] Jedes Bildfeld (Fotos hinzufügen, Bild eines Artikels, Bild ersetzen) nimmt auch PDF- und Word-Dateien (DOC, DOCX, ODT, RTF) bis 25 MB an. Gespeichert und gezeigt wird ein Bild der ersten Seite, verkleinert wie ein Foto auf höchstens 3 MB. Dieses Bild zeigen schon vor dem Hochladen die Kachel der Foto-Vorschau und die Vorschau im Artikelformular; dabei wird nichts gespeichert.
+- [ ] Jedes Bildfeld (Fotos & Dokumente, Bild eines Artikels, Bild ersetzen) nimmt auch PDF- und Word-Dateien (DOC, DOCX, ODT, RTF) bis 25 MB an. Gespeichert und gezeigt wird ein Bild der ersten Seite, verkleinert wie ein Foto auf höchstens 3 MB. Dieses Bild zeigen schon vor dem Hochladen die Kachel der Foto-Vorschau und die Vorschau im Artikelformular; dabei wird nichts gespeichert. Die Schaltfläche im Dashboard heißt dann "Fotos & Dokumente" (Admin: "Bilder & Dokumente"), und die Bildfelder nennen PDF- und Word-Dateien.
 - [ ] Ein beschädigtes oder passwortgeschütztes Dokument wird mit einer Meldung abgelehnt; es entsteht kein Inhalt.
 - [ ] Fehlen auf dem Server LibreOffice (`soffice`) oder poppler (`pdftoppm`), bieten die Bildfelder nur Bilder an und lehnen Dokumente wie jede andere Datei ab, die kein Bild ist. `bin/update.sh` installiert beide Programme, wenn eines fehlt, und warnt, wenn das nicht gelingt.
 

@@ -15,7 +15,7 @@
             <nav class="quick-actions" aria-label="Schnellaktionen">
                 <a href="{{ path('app_management_create_image') }}" class="quick-action quick-action-primary">
                     {{ icons.icon('camera') }}
-                    <span><strong>Bilder hinzufügen</strong><small>Für alle oder ausgewählte Kitas</small></span>
+                    <span><strong>{{ accepts_documents ? 'Fotos & Dokumente' : 'Fotos hinzufügen' }}</strong><small>Für alle oder ausgewählte Kitas</small></span>
                 </a>
                 <a href="{{ path('app_management_create_article') }}" class="quick-action">
                     {{ icons.icon('document') }}

@@ -14,7 +14,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const tooLargeMessage = (file) => DOCUMENT_NAME.test(file.name)
         ? 'Die Datei ist zu groß (max. 25 MB).'
-        : 'Das Bild ist zu groß (max. 25 MB).';
+        : 'Das Foto ist zu groß (max. 25 MB).';
 
     // The picture the server makes of a document: its first page. Asked once
     // per file and one file after the other, because a conversion is heavy
@@ -759,9 +759,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (!isImage && !isDocument) {
                         tile.classList.add('is-rejected');
                         tile.title = acceptsDocuments
-                            ? `${file.name} ist weder ein Bild noch ein PDF- oder Word-Dokument`
-                            : `${file.name} ist kein Bild`;
-                        addBadge(media, acceptsDocuments ? 'kein Bild oder Dokument' : 'kein Bild', 'is-error');
+                            ? `${file.name} ist weder ein Foto noch ein PDF- oder Word-Dokument`
+                            : `${file.name} ist kein Foto`;
+                        addBadge(media, acceptsDocuments ? 'kein Foto oder Dokument' : 'kein Foto', 'is-error');
                     } else if (file.size > MAX_ORIGINAL_BYTES) {
                         tile.classList.add('is-rejected');
                         tile.title = `${file.name} ist größer als 25 MB und kann nicht hochgeladen werden`;
@@ -990,7 +990,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const failures = [];
         for (let i = 0; i < files.length; i++) {
-            ui.label.textContent = `Bild ${i + 1} von ${files.length}: ${files[i].name}`;
+            ui.label.textContent = `Datei ${i + 1} von ${files.length}: ${files[i].name}`;
 
             const error = await uploadWithTileStatus(send, files[i], tiles[i], (fraction) => {
                 showProgress(ui, Math.min(100, Math.round(((i + fraction) / files.length) * 100)));
@@ -1013,8 +1013,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const storedCount = files.length - failures.length;
         const summary = storedCount > 0
-            ? `${storedCount} Bild(er) hochgeladen, ${failures.length} fehlgeschlagen. Die fehlgeschlagenen Bilder bleiben ausgewählt – klicken Sie erneut auf „Speichern“, um es noch einmal zu versuchen.`
-            : `${failures.length} Bild(er) konnten nicht hochgeladen werden. Sie bleiben ausgewählt – klicken Sie erneut auf „Speichern“, um es noch einmal zu versuchen.`;
+            ? `${storedCount} Datei(en) hochgeladen, ${failures.length} fehlgeschlagen. Die fehlgeschlagenen Dateien bleiben ausgewählt – klicken Sie erneut auf „Speichern“, um es noch einmal zu versuchen.`
+            : `${failures.length} Datei(en) konnten nicht hochgeladen werden. Sie bleiben ausgewählt – klicken Sie erneut auf „Speichern“, um es noch einmal zu versuchen.`;
         showUploadProgressError(form, summary);
     };
 
@@ -1037,7 +1037,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 form,
                 anySelectedFileIsDocument(form)
                     ? 'Die ausgewählte Datei ist größer als 25 MB und kann nicht hochgeladen werden. Bitte verkleinern Sie sie.'
-                    : 'Das ausgewählte Bild ist größer als 25 MB und kann nicht hochgeladen werden. Bitte verkleinern Sie es.'
+                    : 'Das ausgewählte Foto ist größer als 25 MB und kann nicht hochgeladen werden. Bitte verkleinern Sie es.'
             );
             return;
         }
@@ -1092,7 +1092,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     form,
                     anySelectedFileIsDocument(form)
                         ? 'Der Upload war zu groß. Bitte eine kleinere Datei wählen (max. 25 MB).'
-                        : 'Der Upload war zu groß. Bitte ein kleineres Bild wählen (max. 25 MB).'
+                        : 'Der Upload war zu groß. Bitte ein kleineres Foto wählen (max. 25 MB).'
                 );
                 return;
             }

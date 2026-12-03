@@ -34,8 +34,8 @@ final readonly class TvImagePreparer
     public function unacceptedTypeMessage(): string
     {
         return $this->acceptsDocuments()
-            ? 'Bitte laden Sie ein Bild (JPEG, PNG, GIF), ein PDF oder ein Word-Dokument hoch.'
-            : 'Bitte laden Sie ein gültiges Bild hoch (JPEG, PNG, GIF).';
+            ? 'Bitte laden Sie ein Foto (JPEG, PNG, GIF) oder ein Dokument (PDF, Word) hoch.'
+            : 'Bitte laden Sie ein gültiges Foto hoch (JPEG, PNG, GIF).';
     }
 
     /**

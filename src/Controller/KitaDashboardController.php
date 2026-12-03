@@ -9,6 +9,7 @@ use App\Form\UserDurationType;
 use App\Repository\ContentRepository;
 use App\Repository\SliderItemRepository;
 use App\Service\SliderOrder;
+use App\Service\TvImagePreparer;
 use App\Service\UserPasswordUpdater;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -21,7 +22,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class KitaDashboardController extends ManagementController
 {
     #[Route('/user', name: 'app_management_user')]
-    public function userAction(Request $request, UserPasswordUpdater $passwordUpdater, ContentRepository $contentRepository, SliderItemRepository $sliderItemRepository): Response
+    public function userAction(Request $request, UserPasswordUpdater $passwordUpdater, ContentRepository $contentRepository, SliderItemRepository $sliderItemRepository, TvImagePreparer $tvImagePreparer): Response
     {
         /** @var User $user */
         $user = $this->getUser();
@@ -49,6 +50,7 @@ final class KitaDashboardController extends ManagementController
             'sliderItems' => $sliderItemRepository->findAllForConsumer($user),
             'durationForm' => $durationForm->createView(),
             'passwordForm' => $passwordForm->createView(),
+            'accepts_documents' => $tvImagePreparer->acceptsDocuments(),
         ], new Response(null, $this->statusFor($durationForm, $passwordForm)));
     }
 
