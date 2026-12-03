@@ -986,9 +986,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const willDownscale = file.size > MAX_IMAGE_BYTES;
+        // Only a document whose picture is still being made is waited for.
+        setTileStatus(tile, 'Wird umgewandelt…', 'is-uploading');
+        const upload = await uploadOf(file);
         setTileStatus(tile, 'Wird hochgeladen… 0%', 'is-uploading');
 
-        const result = await send(file, (fraction) => {
+        const result = await send(upload, (fraction) => {
             const percent = Math.min(100, Math.round(fraction * 100));
             setTileStatus(
                 tile,
@@ -1035,7 +1038,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const runSequentialUpload = async (form, input, ui) => {
         const files = Array.from(input.files);
         const audience = collectAudience(form);
-        const send = async (file, onProgress) => uploadSingleImage(form, await uploadOf(file), audience, onProgress);
+        const send = (file, onProgress) => uploadSingleImage(form, file, audience, onProgress);
         const grid = form.querySelector('.image-preview-grid');
         const tiles = Array.from(grid.querySelectorAll('.image-preview-tile'));
         const submitButton = form.querySelector('[type="submit"]');
@@ -1123,7 +1126,10 @@ document.addEventListener('DOMContentLoaded', () => {
         submitButton.disabled = true;
         ui.root.classList.remove('is-hidden');
         form.querySelector('.upload-progress-error')?.remove();
-        ui.label.textContent = 'Dateien werden hochgeladen…';
+        // Only a document whose picture is still being made is waited for.
+        ui.label.textContent = 'Das Dokument wird in ein Bild umgewandelt…';
+        ui.bar.classList.add('is-indeterminate');
+        ui.percent.textContent = '';
 
         const xhr = new XMLHttpRequest();
         xhr.open(form.method || 'POST', form.action);
@@ -1200,7 +1206,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         xhr.addEventListener('abort', stop);
 
-        uploadBodyOf(form).then(body => xhr.send(body));
+        uploadBodyOf(form).then(body => {
+            ui.label.textContent = 'Dateien werden hochgeladen…';
+            ui.bar.classList.remove('is-indeterminate');
+            showProgress(ui, 0);
+            xhr.send(body);
+        });
     };
 
     const initUploadProgress = () => {
