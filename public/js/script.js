@@ -1252,8 +1252,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (rejected) {
             stop();
             showUploadProgressError(form, rejected.rejection);
-            // As in the form the server sends back after such an upload:
-            // the field is empty, and the form can be saved without the file.
+            // As in the form the server sends back after such an upload: the field is empty.
             rejected.input.value = '';
             rejected.input.dispatchEvent(new Event('change', {bubbles: true}));
             return;
