@@ -390,6 +390,36 @@ final class ArticleLayoutFormTest extends AppWebTestCase
         self::assertSame(0, $this->em->getRepository(ArticleImage::class)->count([]));
     }
 
+    public function testOnAMachineWithoutTheConvertersAnArticleTakesPhotosAndRefusesADocument(): void
+    {
+        $this->client->loginUser($this->kita);
+
+        $this->whileTheDocumentConvertersAreMissing(function (): void {
+            $photo = $this->uploadImage('ausflug.jpg');
+
+            $this->client->request('GET', '/management/user/create-article');
+            $this->postImage($this->makePdf('flyer.pdf'), 'flyer.pdf');
+            self::assertResponseStatusCodeSame(422);
+            self::assertSame(
+                'Bitte laden Sie ein gültiges Foto hoch (JPEG, PNG, GIF).',
+                json_decode($this->client->getResponse()->getContent(), true)['error'],
+            );
+
+            $this->submitNewArticle('Ausflug', self::layoutWithImages($photo));
+            self::assertResponseRedirects('/management/user#mein-slider');
+
+            $this->client->request('GET', '/management/user');
+            self::assertResponseIsSuccessful();
+            self::assertSelectorExists('.content-card-thumb .thumb-box img');
+
+            $this->client->request('GET', '/slider/' . $this->kita->getSlug());
+            self::assertResponseIsSuccessful();
+            self::assertSelectorExists('.tv-slide-layout .tv-box img');
+        });
+
+        self::assertSame(1, $this->em->getRepository(ArticleImage::class)->count([]));
+    }
+
     public function testAnArticleWhoseImageFileIsGoneSaysThatItsImageWasNotStored(): void
     {
         $article = $this->publishArticle($this->kita, 'Elternabend');
