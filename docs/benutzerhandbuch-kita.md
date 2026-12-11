@@ -131,7 +131,7 @@ ausgewählt.
   Eine Farbe gilt für den ganzen Titel oder den ganzen Text.
 - Ist kein Element ausgewählt und auf der Seite noch Platz, bietet die Leiste
   **+ Bild**, **+ Titel** und **+ Text** an. Entfernen Sie den Titel von der Seite,
-  fragt die Seite darunter nach einem **Namen des Artikels**,
+  fragt die Seite oben neben **Hintergrund** nach einem **Namen des Artikels**,
   unter dem Sie ihn in **Meine Inhalte** finden.
 - Die beiden Pfeile links in der Leiste nehmen den letzten Schritt auf der Seite zurück
   oder wiederholen ihn. Getippten Text nehmen Sie mit der Tastatur zurück.

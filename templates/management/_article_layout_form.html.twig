@@ -27,6 +27,10 @@
     <div class="slide-editor-head">
         <button type="button" class="btn btn-secondary" data-slide-open="presets" aria-haspopup="dialog">{{ icons.icon('layout') }} Aufteilung</button>
         <button type="button" class="btn btn-secondary" data-slide-open="background" aria-haspopup="dialog"><span class="slide-editor-dot" data-slide-background-dot></span> Hintergrund</button>
+        <div class="slide-editor-name" data-slide-name hidden>
+            {{ form_label(form.title, 'Name des Artikels', {label_attr: {class: 'visually-hidden'}}) }}
+            {{ form_widget(form.title, {required: false, attr: {placeholder: 'Name des Artikels', title: 'Die Seite zeigt keinen Titel. Unter diesem Namen finden Sie den Artikel in „Meine Inhalte“.'}}) }}
+        </div>
         <button type="submit" class="btn btn-primary slide-editor-save">{{ submit_label }}</button>
     </div>
 
@@ -83,6 +87,7 @@
             <p class="visually-hidden" role="status" aria-live="polite" data-slide-announcement></p>
             <p class="alert alert-danger" role="alert" data-slide-problem hidden></p>
             {{ form_errors(form) }}
+            {{ form_errors(form.title) }}
             {{ form_errors(form.imageFile) }}
             {{ form_errors(form.content) }}
             {{ include('management/_session_ended_note.html.twig') }}
@@ -100,9 +105,6 @@
         </div>
     </div>
 
-    <div data-slide-name hidden>
-        {{ form_row(form.title, {label: 'Name des Artikels', required: false, help: 'Die Seite zeigt keinen Titel. Unter diesem Namen finden Sie den Artikel in „Meine Inhalte“.'}) }}
-    </div>
     <div hidden>{{ form_widget(form.content, {attr: {}}) }}</div>
 
     {# From the width of an iPad on the arrangements stand in a circle around the

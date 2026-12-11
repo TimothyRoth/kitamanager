@@ -1142,11 +1142,18 @@ document.addEventListener('DOMContentLoaded', () => {
             imageInput.click();
         };
 
+        // Until the image is in its place nothing else may change the slide
+        // or save it: the article would be stored without that image.
+        const holdTheSlide = (isHeld) => {
+            isUploading = isHeld;
+            editor.classList.toggle('is-uploading', isHeld);
+            editor.querySelectorAll('.slide-editor-head, .slide-editor-bar').forEach(part => { part.inert = isHeld; });
+        };
+
         // Resolves when the image is in its place or the failure is shown.
         const waitForImage = async (key, isDocument, upload) => {
             const element = overlay.querySelector(`[data-box="${key}"]`);
-            isUploading = true;
-            editor.classList.add('is-uploading');
+            holdTheSlide(true);
             element.classList.add('is-empty');
             element.textContent = isDocument ? 'Das Dokument wird in ein Bild umgewandelt…' : 'Wird hochgeladen…';
             showProblem('');
@@ -1159,8 +1166,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 showProblem(failure.message);
                 show();
             } finally {
-                isUploading = false;
-                editor.classList.remove('is-uploading');
+                holdTheSlide(false);
             }
         };
 
@@ -1296,10 +1302,15 @@ document.addEventListener('DOMContentLoaded', () => {
         editor.querySelector('[data-slide-write]').addEventListener('click', () => startWriting(selectedKey));
         editor.querySelector('[data-slide-write-done]').addEventListener('click', stopWriting);
         form.addEventListener('submit', (event) => {
-            if (titleField.value.trim() !== '') return;
+            if (!isUploading && titleField.value.trim() !== '') return;
 
             event.preventDefault();
             event.stopImmediatePropagation();
+            if (isUploading) {
+                showProblem('Bitte warten Sie, bis das Bild eingefügt ist, und speichern Sie dann.');
+                return;
+            }
+
             showProblem('Bitte geben Sie einen Titel an.');
             if (state.layout.title) startWriting('title');
         });
