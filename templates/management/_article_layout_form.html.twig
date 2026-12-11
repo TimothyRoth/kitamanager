@@ -1,11 +1,9 @@
-{# The form of an article that arranges its slide itself: one bar for whatever is
-   selected, the slide with one element of the overlay per box, and at the slide the
-   field to write the selected title or text in or, with nothing selected, what
-   belongs to the whole slide: its colour and what can be added. Bar, slide and field stay in sight
-   while the rest of the page scrolls. Then the ready-made arrangements and the
-   remaining fields.
-   script.js (initSlideEditor) keeps the layout in the hidden field and asks the
-   server for the slide after every change.
+{# The form of an article that arranges its slide itself: a row for
+   the whole slide (its arrangement and its colour, each chosen in a dialog, and
+   saving), one bar for whatever is selected or, with nothing selected, for what can
+   be added, then the slide with one element of the overlay per box. Title and text are written on the slide itself, in the frame; their
+   form fields are filled by script.js (initSlideEditor), which also keeps the layout
+   in its hidden field and asks the server for the slide after every change.
    Expects: form, submit_label, slide_editor (layout, presets, article_id, adopt_url) #}
 {% import '_icons.html.twig' as icons %}
 {% set columns = constant('App\\Layout\\Area::COLUMNS') %}
@@ -26,13 +24,30 @@
      data-layout="{{ slide_editor.layout|json_encode }}"
      data-presets="{{ slide_editor.presets|json_encode }}">
 
+    <div class="slide-editor-head">
+        <button type="button" class="btn btn-secondary" data-slide-open="presets" aria-haspopup="dialog">{{ icons.icon('layout') }} Aufteilung</button>
+        <button type="button" class="btn btn-secondary" data-slide-open="background" aria-haspopup="dialog"><span class="slide-editor-dot" data-slide-background-dot></span> Hintergrund</button>
+        <button type="submit" class="btn btn-primary slide-editor-save">{{ submit_label }}</button>
+    </div>
+
     <div class="slide-editor-stage">
         <div class="wysiwyg-toolbar slide-editor-bar" role="toolbar" aria-label="Seite gestalten">
             <span class="wysiwyg-group">
                 <button type="button" class="wysiwyg-btn" data-slide-undo title="Rückgängig" aria-label="Rückgängig" disabled>{{ icons.icon('undo') }}</button>
                 <button type="button" class="wysiwyg-btn" data-slide-redo title="Wiederholen" aria-label="Wiederholen" disabled>{{ icons.icon('redo') }}</button>
             </span>
-            <span class="slide-editor-hint" data-slide-tools="none">Tippen Sie ein Element an, um es zu ändern, zu schreiben oder zu verschieben.</span>
+            <span class="wysiwyg-group" data-slide-tools="none">
+                <button type="button" class="wysiwyg-btn" data-slide-add="image" hidden>{{ icons.icon('plus') }} Bild</button>
+                <button type="button" class="wysiwyg-btn" data-slide-add="title" hidden>{{ icons.icon('plus') }} Titel</button>
+                <button type="button" class="wysiwyg-btn" data-slide-add="text" hidden>{{ icons.icon('plus') }} Text</button>
+            </span>
+            <span class="slide-editor-hint" data-slide-tools="none">Element antippen zum Ändern, erneut antippen zum Schreiben.</span>
+            <span class="wysiwyg-group" data-slide-tools="write" hidden>
+                <button type="button" class="wysiwyg-btn" data-slide-write>{{ icons.icon('pencil') }} Schreiben</button>
+            </span>
+            <span class="wysiwyg-group" data-slide-tools="writing" hidden>
+                <button type="button" class="wysiwyg-btn is-active" data-slide-write-done>Fertig</button>
+            </span>
             <span class="wysiwyg-group" data-slide-tools="text" hidden>
                 <label class="visually-hidden" for="slide-text-size">Schriftgröße</label>
                 <select id="slide-text-size" class="slide-editor-size" data-slide-size>
@@ -64,65 +79,70 @@
             </span>
         </div>
 
+        <div class="slide-editor-notes">
+            <p class="visually-hidden" role="status" aria-live="polite" data-slide-announcement></p>
+            <p class="alert alert-danger" role="alert" data-slide-problem hidden></p>
+            {{ form_errors(form) }}
+            {{ form_errors(form.imageFile) }}
+            {{ form_errors(form.content) }}
+            {{ include('management/_session_ended_note.html.twig') }}
+            <p class="alert alert-warning" data-slide-overflow hidden>
+                Der Text passt nicht vollständig in sein Element. Kürzen Sie ihn, wählen Sie eine kleinere Schrift oder eine Aufteilung mit mehr Platz für den Text.
+            </p>
+        </div>
+
         <div class="slide-editor-work">
             <div class="slide-preview-screen slide-editor-screen">
                 <iframe src="{{ path('app_management_article_preview') }}" title="Vorschau des Artikels auf dem Fernseher" tabindex="-1"></iframe>
                 <div class="slide-editor-overlay" data-slide-overlay></div>
             </div>
 
-            <div class="slide-editor-writing">
-                <div class="slide-editor-whole-slide" data-slide-writing="none">
-                    <div class="form-row">
-                        {{ include('management/_color_field.html.twig') }}
-                    </div>
-                    <div class="slide-editor-additions">
-                        <button type="button" class="btn btn-secondary" data-slide-add="image" hidden>{{ icons.icon('plus') }} Bild hinzufügen</button>
-                        <button type="button" class="btn btn-secondary" data-slide-add="title" hidden>{{ icons.icon('plus') }} Titel hinzufügen</button>
-                        <button type="button" class="btn btn-secondary" data-slide-add="text" hidden>{{ icons.icon('plus') }} Text hinzufügen</button>
-                    </div>
-                </div>
-                <div data-slide-writing="title">
-                    {{ form_row(form.title) }}
-                    <p class="help-text" data-slide-title-not-shown hidden>Die Seite zeigt keinen Titel. Unter diesem Namen finden Sie den Artikel in „Meine Inhalte“.</p>
-                </div>
-                <div class="form-row" data-slide-writing="text">
-                    {{ form_label(form.content) }}
-                    {{ form_errors(form.content) }}
-                    <div class="wysiwyg-wrapper">
-                        {{ form_widget(form.content) }}
-                    </div>
-                </div>
+        </div>
+    </div>
+
+    <div data-slide-name hidden>
+        {{ form_row(form.title, {label: 'Name des Artikels', required: false, help: 'Die Seite zeigt keinen Titel. Unter diesem Namen finden Sie den Artikel in „Meine Inhalte“.'}) }}
+    </div>
+    <div hidden>{{ form_widget(form.content, {attr: {}}) }}</div>
+
+    {# From the width of an iPad on the arrangements stand in a circle around the
+       heading (management.css); every entry knows its place in it. #}
+    <dialog class="sheet sheet-wheel" data-slide-dialog="presets" aria-labelledby="slide-presets-title">
+        <div class="sheet-body">
+            <div class="sheet-intro">
+                <h2 id="slide-presets-title">Aufteilung wählen</h2>
+                <p class="help-text">Titel, Text und Bilder bleiben erhalten. Nur Bilder, für die die neue Aufteilung keinen Platz hat, entfallen.</p>
+                <button type="button" class="btn btn-secondary" data-slide-dialog-close>Schließen</button>
+            </div>
+            <div class="preset-list" style="--count: {{ slide_editor.presets|length }}">
+                {% for key, preset in slide_editor.presets %}
+                    <button type="button" class="preset" data-slide-preset="{{ key }}" aria-pressed="false" style="--place: {{ loop.index0 }}">
+                        <span class="preset-screen" aria-hidden="true">
+                            {% for kind, boxes in {title: [preset.layout.title], text: [preset.layout.text], image: preset.layout.images} %}
+                                {% for box in boxes|filter(box => box is not null) %}
+                                    <span class="preset-box preset-box-{{ kind }}"
+                                          style="left: {{ box.x / columns * 100 }}%; top: {{ box.y / rows * 100 }}%; width: {{ box.w / columns * 100 }}%; height: {{ box.h / rows * 100 }}%"></span>
+                                {% endfor %}
+                            {% endfor %}
+                        </span>
+                        <span class="preset-label">{{ preset.label }}</span>
+                    </button>
+                {% endfor %}
             </div>
         </div>
-    </div>
+    </dialog>
 
-    <div class="slide-editor-notes">
-        <p class="visually-hidden" role="status" aria-live="polite" data-slide-announcement></p>
-        <p class="alert alert-danger" role="alert" data-slide-problem hidden></p>
-        <p class="alert alert-warning" data-slide-overflow hidden>
-            Der Text passt nicht vollständig in sein Element. Kürzen Sie ihn, wählen Sie eine kleinere Schrift oder eine Aufteilung mit mehr Platz für den Text.
-        </p>
-    </div>
-
-    <fieldset class="form-row slide-editor-presets">
-        <legend>Aufteilung</legend>
-        <div class="preset-list">
-            {% for key, preset in slide_editor.presets %}
-                <button type="button" class="preset" data-slide-preset="{{ key }}" aria-pressed="false">
-                    <span class="preset-screen" aria-hidden="true">
-                        {% for kind, boxes in {title: [preset.layout.title], text: [preset.layout.text], image: preset.layout.images} %}
-                            {% for box in boxes|filter(box => box is not null) %}
-                                <span class="preset-box preset-box-{{ kind }}"
-                                      style="left: {{ box.x / columns * 100 }}%; top: {{ box.y / rows * 100 }}%; width: {{ box.w / columns * 100 }}%; height: {{ box.h / rows * 100 }}%"></span>
-                            {% endfor %}
-                        {% endfor %}
-                    </span>
-                    <span class="preset-label">{{ preset.label }}</span>
-                </button>
-            {% endfor %}
+    <dialog class="sheet" data-slide-dialog="background" aria-labelledby="slide-background-title">
+        <div class="sheet-body">
+            <div class="sheet-head">
+                <h2 id="slide-background-title">Hintergrund wählen</h2>
+                <button type="button" class="btn btn-secondary" data-slide-dialog-close>Schließen</button>
+            </div>
+            <div>
+                {{ include('management/_color_field.html.twig') }}
+            </div>
         </div>
-        <p class="help-text">Titel, Text und Bilder bleiben erhalten, wenn Sie die Aufteilung wechseln.</p>
-    </fieldset>
+    </dialog>
 
     <div class="slide-editor-fields">
         {# The slide places its images itself and always stands on its colour;
@@ -133,10 +153,6 @@
         <input type="hidden" name="{{ form.background.vars.full_name }}" value="{{ constant('App\\Form\\ContentType::BACKGROUND_COLOR') }}">
         <input type="file" hidden data-slide-image-input accept="{{ form.imageFile.vars.attr.accept }}">
 
-        {{ form_errors(form) }}
-        {{ form_errors(form.imageFile) }}
         {{ form_rest(form) }}
-        {{ include('management/_session_ended_note.html.twig') }}
-        <button type="submit" class="btn btn-primary btn-large">{{ submit_label }}</button>
     </div>
 </div>

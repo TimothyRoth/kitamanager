@@ -863,8 +863,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const raster = {columns: Number(editor.dataset.columns), rows: Number(editor.dataset.rows)};
 
         const colorInput = editor.querySelector('[data-slide-color]');
+        const titleField = form.querySelector('input[name$="[title]"]');
+        const textField = form.querySelector('textarea[name$="[content]"]');
         let state = {layout: JSON.parse(editor.dataset.layout)};
         let selectedKey = null;
+        let writingKey = null;
         let keyAwaitingImage = null;
         let isUploading = false;
         let isCropping = false;
@@ -903,7 +906,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const viewport = frame.contentDocument && frame.contentDocument.getElementById('tv-slider');
             if (!viewport) return;
 
-            syncWysiwygFields(form);
             const request = ++latestRequest;
             const response = await fetch(editor.dataset.previewUrl, {method: 'POST', body: new FormData(form), headers: {'X-Requested-With': 'XMLHttpRequest'}});
             const slide = await response.text();
@@ -911,6 +913,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             viewport.innerHTML = slide;
             markOverflow(viewport);
+            letWrite();
         };
 
         const renderSoon = () => {
@@ -918,10 +921,83 @@ document.addEventListener('DOMContentLoaded', () => {
             renderTimer = setTimeout(render, 250);
         };
 
+        const writtenElement = (key) => frame.contentDocument.querySelector(key === 'title' ? '.tv-box .tv-article-title' : '.tv-box .tv-article-body');
+
+        // Title and text are written on the slide itself: the element in the
+        // frame becomes editable, the box of the overlay above it lets the
+        // finger through, and every key is copied into the form's field. The
+        // slide is not fetched anew for a typed key, that would take the
+        // cursor away; when it is fetched for another reason, writing goes on
+        // at the end of the text.
+        const letWrite = () => {
+            editor.classList.toggle('is-writing', writingKey !== null);
+            overlay.querySelectorAll('.slide-box').forEach(box => {
+                box.classList.toggle('is-written', box.dataset.box === writingKey);
+            });
+            if (!writingKey) return;
+
+            const written = writtenElement(writingKey);
+            written.contentEditable = 'true';
+            written.style.minHeight = '100%';
+            written.style.outline = 'none';
+            written.focus();
+
+            const end = frame.contentDocument.createRange();
+            end.selectNodeContents(written);
+            end.collapse(false);
+            frame.contentDocument.getSelection().removeAllRanges();
+            frame.contentDocument.getSelection().addRange(end);
+        };
+
+        const copyWhatIsWritten = () => {
+            const written = writtenElement(writingKey);
+            if (writingKey === 'title') {
+                titleField.value = written.textContent.trim();
+            } else {
+                const isEmpty = written.textContent.trim() === '' && !written.querySelector('li');
+                textField.value = isEmpty ? '' : written.innerHTML;
+            }
+        };
+
+        // A box without anything written says what it is for.
+        const labelBlankBoxes = () => {
+            [['title', titleField.value, 'Titel'], ['text', textField.value, 'Text']].forEach(([key, written, label]) => {
+                const box = overlay.querySelector(`[data-box="${key}"]`);
+                if (box) box.dataset.blank = written.trim() === '' ? label : '';
+            });
+        };
+
+        const bindWritingOnTheSlide = () => {
+            const page = frame.contentDocument;
+            const refreshFormats = bindEditorToolbar(editor.querySelector('[data-editor-toolbar]'), () => (writingKey === 'text' ? writtenElement('text') : null));
+
+            page.execCommand('defaultParagraphSeparator', false, 'p');
+            page.addEventListener('input', () => {
+                if (!writingKey) return;
+
+                copyWhatIsWritten();
+                labelBlankBoxes();
+                markOverflow(page.getElementById('tv-slider'));
+            });
+            page.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') stopWriting();
+                if (event.key === 'Enter' && writingKey === 'title') event.preventDefault();
+            });
+            page.addEventListener('paste', (event) => {
+                if (writingKey === 'text') {
+                    pasteCleaned(editor.querySelector('[data-editor-toolbar]').dataset.cleanUrl, event);
+                } else if (writingKey === 'title') {
+                    event.preventDefault();
+                    page.execCommand('insertText', false, event.clipboardData.getData('text/plain').replace(/\s+/g, ' '));
+                }
+            });
+            page.addEventListener('selectionchange', refreshFormats);
+        };
+
         // The colour the server gave a title or text that has none of its own,
         // read from the slide as "#rrggbb" for the colour field.
         const colorShownFor = (kind) => {
-            const written = frame.contentDocument.querySelector(kind === 'title' ? '.tv-box .tv-article-title' : '.tv-box .tv-article-body');
+            const written = writtenElement(kind);
             if (!written) return '#ffffff';
 
             const parts = getComputedStyle(written).color.match(/\d+/g).slice(0, 3);
@@ -932,7 +1008,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const showTools = () => {
             const kind = selectedKey ? kindOf(selectedKey) : 'none';
             const box = selectedKey ? boxWithKey(state.layout, selectedKey) : null;
-            const shown = {none: ['none'], title: ['text', 'title', 'any'], text: ['text', 'text-formats', 'any'], image: ['image', 'any']}[kind];
+            const shown = {none: ['none'], title: ['text', 'title'], text: ['text'], image: ['image', 'any']}[kind];
+            if (kind === 'title' || kind === 'text') {
+                shown.push(...(writingKey ? ['writing'] : ['write', 'any']));
+            }
+            if (writingKey === 'text') shown.push('text-formats');
 
             editor.querySelectorAll('[data-slide-tools]').forEach(tools => {
                 tools.hidden = !shown.includes(tools.dataset.slideTools);
@@ -949,31 +1029,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 button.classList.toggle('is-active', kind === 'image' && (button.dataset.slideFill === '1') === box.fill);
             });
 
-            showWritingFields(kind);
-
             const crop = editor.querySelector('[data-slide-crop]');
             crop.hidden = !(kind === 'image' && box.fill && box.id !== null);
             crop.textContent = isCropping ? 'Fertig' : 'Ausschnitt wählen';
             crop.classList.toggle('is-active', isCropping);
             overlay.classList.toggle('is-cropping', isCropping);
-        };
-
-        // At the slide stands the field of the selected title or text and, with
-        // nothing selected, what belongs to the whole slide. The title names
-        // the article in lists as well, so a slide without one still asks for
-        // it, and a field the server refused stays in sight.
-        const showWritingFields = (kind) => {
-            const isRefused = (name) => editor.querySelector(`[data-slide-writing="${name}"] .form-errors`) !== null;
-            const shown = {
-                title: kind === 'title' || isRefused('title') || (!state.layout.title && kind !== 'text'),
-                text: kind === 'text' || isRefused('text'),
-            };
-            shown.none = kind === 'none';
-
-            editor.querySelectorAll('[data-slide-writing]').forEach(field => {
-                field.hidden = !shown[field.dataset.slideWriting];
-            });
-            editor.querySelector('[data-slide-title-not-shown]').hidden = Boolean(state.layout.title);
         };
 
         const showWhatCanBeAdded = () => {
@@ -982,22 +1042,52 @@ document.addEventListener('DOMContentLoaded', () => {
                 title: !state.layout.title,
                 text: !state.layout.text,
             };
+            // Offered only while the slide has a free place large enough for it.
             editor.querySelectorAll('[data-slide-add]').forEach(button => {
-                button.hidden = !missing[button.dataset.slideAdd];
+                const kind = button.dataset.slideAdd;
+                button.hidden = !missing[kind] || largestFreePlace(state.layout, raster, smallest[kind]) === null;
             });
+            // The title names the article in lists as well: a slide without one still asks for it.
+            editor.querySelector('[data-slide-name]').hidden = Boolean(state.layout.title);
             editor.querySelectorAll('[data-slide-preset]').forEach(button => {
                 button.setAttribute('aria-pressed', String(sameArrangement(presets[button.dataset.slidePreset].layout, state.layout)));
             });
         };
 
-        const show = () => {
+        const showControls = () => {
+            if (writingKey !== selectedKey) writingKey = null;
+
             layoutField.value = savableLayout(state.layout);
             drawSlideBoxes(overlay, state.layout, raster, selectedKey, editor.dataset.chooseImageLabel);
+            labelBlankBoxes();
             showTools();
             showWhatCanBeAdded();
             editor.querySelector('[data-slide-undo]').disabled = earlier.length === 0;
             editor.querySelector('[data-slide-redo]').disabled = later.length === 0;
+        };
+
+        const show = () => {
+            showControls();
             render();
+        };
+
+        // The cursor is set at once, without waiting for the server: a
+        // touch keyboard only comes up for a focus that follows the finger.
+        const startWriting = (key) => {
+            selectedKey = key;
+            writingKey = key;
+            isCropping = false;
+            showControls();
+            letWrite();
+            say(`${boxLabel(key)} schreiben`);
+        };
+
+        const stopWriting = () => {
+            if (!writingKey) return;
+
+            writingKey = null;
+            show();
+            say('Fertig geschrieben');
         };
 
         const change = (changed, said) => {
@@ -1033,11 +1123,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const add = (kind) => {
             const place = largestFreePlace(state.layout, raster, smallest[kind]);
-            if (!place) {
-                showProblem('Auf der Seite ist kein Platz mehr. Entfernen Sie zuerst ein Element oder wählen Sie eine andere Aufteilung.');
-                return;
-            }
-
             const box = kind === 'image' ? {...place, id: null, fill: true, focusX: 50, focusY: 50} : {...place, size: 'm', align: 'left', color: null};
             const key = kind === 'image' ? `image-${state.layout.images.length}` : kind;
             selectedKey = key;
@@ -1157,6 +1242,15 @@ document.addEventListener('DOMContentLoaded', () => {
             say(isCropping ? 'Ziehen Sie das Bild in seinem Feld, bis der Ausschnitt passt.' : 'Ausschnitt gewählt');
         });
 
+        // The boxes mostly fill the slide, so there is nothing free on it to
+        // tap: a tap beside bar and slide lets go of the selected element.
+        // The path is asked, not the target's parents: a tapped box is
+        // drawn anew by its own handler and has left the page by now.
+        const stage = editor.querySelector('.slide-editor-stage');
+        document.addEventListener('click', (event) => {
+            if (selectedKey && !isUploading && !event.composedPath().includes(stage)) select(null);
+        });
+
         overlay.addEventListener('click', (event) => {
             const element = event.target.closest('[data-box]');
             if (isUploading || hasJustDragged) return;
@@ -1165,9 +1259,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            select(element.dataset.box);
-            if (boxWithKey(state.layout, selectedKey).id === null) {
-                chooseImageFor(selectedKey);
+            const key = element.dataset.box;
+            if (key === selectedKey && kindOf(key) !== 'image') {
+                startWriting(key);
+                return;
+            }
+
+            select(key);
+            if (boxWithKey(state.layout, key).id === null) {
+                chooseImageFor(key);
             }
         });
         imageInput.addEventListener('change', uploadChosenImage);
@@ -1175,6 +1275,34 @@ document.addEventListener('DOMContentLoaded', () => {
         editor.querySelector('[data-slide-undo]').addEventListener('click', () => stepThroughHistory(earlier, later, 'Rückgängig gemacht'));
         editor.querySelector('[data-slide-redo]').addEventListener('click', () => stepThroughHistory(later, earlier, 'Wiederholt'));
         editor.querySelector('[data-slide-remove]').addEventListener('click', removeSelected);
+        const backgroundInput = form.querySelector('input[name$="[backgroundColor]"]');
+        const showBackground = () => {
+            editor.querySelector('[data-slide-background-dot]').style.backgroundColor = backgroundInput.value;
+        };
+        editor.querySelectorAll('[data-slide-open]').forEach(button => {
+            button.addEventListener('click', () => editor.querySelector(`[data-slide-dialog="${button.dataset.slideOpen}"]`).showModal());
+        });
+        // A dialog closes with a choice, with its button and with a tap beside it.
+        editor.querySelectorAll('[data-slide-dialog]').forEach(dialog => {
+            dialog.addEventListener('click', (event) => {
+                if (event.target === dialog || event.target.closest('[data-slide-dialog-close], [data-slide-preset], [data-color-suggestion]')) {
+                    dialog.close();
+                }
+            });
+        });
+        backgroundInput.addEventListener('change', () => editor.querySelector('[data-slide-dialog="background"]').close());
+        backgroundInput.addEventListener('input', showBackground);
+        showBackground();
+        editor.querySelector('[data-slide-write]').addEventListener('click', () => startWriting(selectedKey));
+        editor.querySelector('[data-slide-write-done]').addEventListener('click', stopWriting);
+        form.addEventListener('submit', (event) => {
+            if (titleField.value.trim() !== '') return;
+
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            showProblem('Bitte geben Sie einen Titel an.');
+            if (state.layout.title) startWriting('title');
+        });
         editor.querySelector('[data-slide-replace]').addEventListener('click', () => chooseImageFor(selectedKey));
         sizeSelect.addEventListener('change', () => {
             changeSelectedBox({size: sizeSelect.value}, `Schriftgröße geändert: ${sizeSelect.selectedOptions[0].textContent}`);
@@ -1202,7 +1330,10 @@ document.addEventListener('DOMContentLoaded', () => {
         form.addEventListener('input', (event) => {
             if (event.target !== sizeSelect && event.target !== colorInput) renderSoon();
         });
-        frame.addEventListener('load', render);
+        frame.addEventListener('load', () => {
+            bindWritingOnTheSlide();
+            render();
+        });
         fitFrameToItsScreen(frame);
         show();
         takeOverTheArticlesImage();

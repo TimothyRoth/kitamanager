@@ -167,13 +167,13 @@ class ContentType extends AbstractType
             }
         });
 
-        // Registered after the listener above: the article has its submitted layout by now.
+        // An article that arranges its slide may leave the text out or empty. Registered
+        // after the listener above: the article has its submitted layout by now.
         $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event): void {
             $text = $event->getForm()->get('content');
-            $layout = $event->getData()->getLayout();
-            $slideShowsText = null === $layout || null !== $layout->text;
+            $arrangesItsSlide = null !== $event->getData()->getLayout();
 
-            if ($slideShowsText && '' === (string) $text->getData()) {
+            if (!$arrangesItsSlide && '' === (string) $text->getData()) {
                 $text->addError(new FormError('Bitte geben Sie einen Inhalt an.'));
             }
         });

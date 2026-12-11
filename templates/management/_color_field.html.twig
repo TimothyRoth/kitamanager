@@ -1,5 +1,5 @@
 {# The background colour of an article with its suggestions.
-   Expects: form #}
+   Expects: form; with_help (default true) #}
 {{ form_label(form.backgroundColor) }}
 {{ form_errors(form.backgroundColor) }}
 <div class="color-choice">
@@ -9,4 +9,6 @@
                 data-color-suggestion="{{ color }}" aria-label="Farbe {{ color }} übernehmen"></button>
     {% endfor %}
 </div>
-<p class="help-text">Die Schrift wird automatisch hell oder dunkel, damit sie lesbar bleibt.</p>
+{% if with_help|default(true) %}
+    <p class="help-text">Die Schrift wird automatisch hell oder dunkel, damit sie lesbar bleibt.</p>
+{% endif %}

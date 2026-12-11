@@ -106,11 +106,22 @@ final class ArticleLayoutFormTest extends AppWebTestCase
         self::assertNull($this->storedArticle('Plakat')->getLayout()->text);
     }
 
-    public function testAnArticleWhoseSlideShowsTextNeedsSome(): void
+    public function testAnArticleThatArrangesItsSlideMayLeaveItsTextEmpty(): void
     {
         $this->client->loginUser($this->kita);
 
         $this->submitNewArticle('Leer', self::TEXT_ONLY, ['content[content]' => '']);
+        self::assertResponseRedirects('/management/user#mein-slider');
+
+        self::assertSame('', (string) $this->storedArticle('Leer')->getContent());
+    }
+
+    public function testAnArticleWithoutALayoutStillNeedsItsText(): void
+    {
+        $article = $this->makeArticle($this->kita, 'Sommerfest');
+        $this->client->loginUser($this->kita);
+
+        $this->submitEditedArticle($article, null, ['content[content]' => '']);
 
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('.form-errors', 'Bitte geben Sie einen Inhalt an.');

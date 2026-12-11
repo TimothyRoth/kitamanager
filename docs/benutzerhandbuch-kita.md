@@ -85,42 +85,37 @@ Termin oder ein Rückblick mit Fotos. Auf der Seite stehen ein Titel, ein Text u
 zu vier Bilder; jedes davon ist ein **Element**. Wo die Elemente stehen und wie groß
 sie sind, bestimmen Sie.
 
-Oben auf der Seite sehen Sie den Artikel so, wie ihn der Fernseher zeigt. Alles, was
-Sie ändern, erscheint dort sofort. Auf einem iPad bleibt diese Ansicht stehen, während
-Sie die Seite nach unten wischen.
+Sie sehen den Artikel so, wie ihn der Fernseher zeigt, und arbeiten direkt darin.
 
 1. Tippen Sie auf **Artikel schreiben**.
-2. Wählen Sie unter **Aufteilung** aus, wie die Seite aufgebaut ist, zum Beispiel
-   **Bild links, Text rechts**, **Nur Text** oder **Zwei Bilder**. Sie können die
-   Aufteilung jederzeit wechseln; Titel, Text und Bilder bleiben erhalten.
-3. Tippen Sie auf der Seite den **Titel** an und geben Sie ihn in das Feld ein, das an
-   der Seite erscheint (hochkant darunter, quer daneben). Tippen Sie dann den **Text**
-   an und schreiben Sie den **Inhalt**. Die Leiste über der Seite bietet dafür
-   Überschriften, Fettdruck, Kursiv, Unterstreichen, Aufzählungen sowie linksbündigen,
-   zentrierten und rechtsbündigen Text;
-   der Radierer entfernt die Formatierung. Passt die Leiste nicht ganz auf den
-   Bildschirm, wischen Sie sie zur Seite. Aus anderen Programmen eingefügter Text
-   verliert Schriftarten, Farben, Links und Bilder – der Text selbst bleibt erhalten.
-4. Tippen Sie auf der Seite auf ein dunkles Feld mit der Aufschrift **Foto oder
-   Dokument auswählen** und wählen Sie ein Foto oder ein Dokument aus. Von einem
-   Dokument erscheint die erste Seite als Bild. Ein Feld, das kein Bild bekommt, bleibt
-   auf dem Fernseher leer.
-5. Die **Hintergrundfarbe** steht an der Seite, solange kein Element angetippt ist
-   (tippen Sie dazu auf eine freie Stelle der Seite): Tippen Sie auf eine der
-   vorgeschlagenen Farben oder wählen Sie im Farbfeld eine eigene. Die Schrift wird
-   automatisch hell oder dunkel, solange Sie ihr keine eigene Farbe geben.
-6. Legen Sie bei Bedarf fest, welche Kitas den Artikel sehen sollen, und tippen Sie
-   auf **Speichern**.
+2. Tippen Sie auf **Aufteilung** und wählen Sie, wie die Seite aufgebaut ist, zum
+   Beispiel **Bild links, Text rechts**, **Nur Text** oder **Zwei Bilder**. Sie können
+   die Aufteilung jederzeit wechseln; Titel, Text und Bilder bleiben erhalten. Nur
+   Bilder, für die die neue Aufteilung keinen Platz hat, entfallen.
+3. Tippen Sie den **Titel** an und dann noch einmal: Jetzt schreiben Sie direkt auf der
+   Seite. Genauso schreiben Sie den **Text**. Statt des zweiten Tippens können Sie auch
+   **Schreiben** in der Leiste wählen. Mit **Fertig** beenden Sie das Schreiben.
+4. Tippen Sie auf ein dunkles Feld mit der Aufschrift **Foto oder Dokument auswählen**
+   und wählen Sie ein Foto oder ein Dokument aus. Von einem Dokument erscheint die
+   erste Seite als Bild. Ein Feld, das kein Bild bekommt, bleibt auf dem Fernseher leer.
+5. Tippen Sie auf **Hintergrund** und wählen Sie eine der vorgeschlagenen Farben oder
+   im Farbfeld eine eigene. Die Schrift wird automatisch hell oder dunkel, solange Sie
+   ihr keine eigene Farbe geben.
+6. Legen Sie bei Bedarf unter der Seite fest, welche Kitas den Artikel sehen sollen,
+   und tippen Sie auf **Speichern**.
+
+Ein Artikel braucht einen Titel; der Text darf leer bleiben.
 
 ### Elemente ändern
 
-Tippen Sie auf der Seite ein Element an. Es bekommt einen Rahmen, und die Leiste über
-der Seite zeigt, was Sie damit tun können:
+Tippen Sie ein Element an. Es bekommt einen Rahmen, und die Leiste über der Seite
+zeigt, was Sie damit tun können. Tippen Sie neben die Seite, ist kein Element mehr
+ausgewählt.
 
 | Element | Möglichkeiten |
 |---|---|
-| **Titel** | Schriftgröße (klein, normal, groß, sehr groß), Schriftfarbe, linksbündig, zentriert oder rechtsbündig, entfernen |
-| **Text** | Schriftgröße, Schriftfarbe, Formatierung und Ausrichtung des markierten Textes, entfernen |
+| **Titel** | Schreiben, Schriftgröße (klein, normal, groß, sehr groß), Schriftfarbe, linksbündig, zentriert oder rechtsbündig, entfernen |
+| **Text** | Schreiben, Schriftgröße, Schriftfarbe, entfernen; beim Schreiben außerdem Überschriften, Fettdruck, Kursiv, Unterstreichen, Aufzählungen und die Ausrichtung des markierten Textes |
 | **Bild** | **Ganz zeigen** oder **Feld füllen**, **Ausschnitt wählen**, **Ersetzen**, entfernen |
 
 - **Verschieben:** Ziehen Sie das angetippte Element mit dem Finger an eine freie
@@ -134,13 +129,15 @@ der Seite zeigt, was Sie damit tun können:
 - Die **Schriftfarbe** wählen Sie über den farbigen Punkt in der Leiste; **Auto** gibt
   die Farbe wieder frei, die Schrift ist dann hell oder dunkel, passend zum Hintergrund.
   Eine Farbe gilt für den ganzen Titel oder den ganzen Text.
-- Ist kein Element angetippt, stehen an der Seite **Bild hinzufügen**, **Titel
-  hinzufügen** und **Text hinzufügen**: Damit kommen weitere Elemente dazu, solange
-  Platz ist. Ein Artikel kann auch nur aus einem
-  Bild bestehen; einen Titel braucht er trotzdem, unter ihm finden Sie den Artikel in
-  **Meine Inhalte**.
+- Ist kein Element ausgewählt und auf der Seite noch Platz, bietet die Leiste
+  **+ Bild**, **+ Titel** und **+ Text** an. Ein Artikel kann auch nur aus einem Bild
+  bestehen; dann fragt die Seite unter dem Bild nach einem **Namen des Artikels**,
+  unter dem Sie ihn in **Meine Inhalte** finden.
 - Die beiden Pfeile links in der Leiste nehmen den letzten Schritt auf der Seite zurück
   oder wiederholen ihn. Getippten Text nehmen Sie mit der Tastatur zurück.
+- Aus anderen Programmen eingefügter Text verliert Schriftarten, Farben, Links und
+  Bilder – der Text selbst bleibt erhalten.
+- Passt die Leiste nicht ganz auf den Bildschirm, wischen Sie sie zur Seite.
 
 Auf einem Smartphone ist die Seite zu klein zum Ziehen. Dort gestalten Sie den Artikel
 mit den Aufteilungen und den Schaltflächen.

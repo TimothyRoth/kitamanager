@@ -427,14 +427,25 @@
     }
 }
 
-/* Article with a layout: bar, slide and the field of the selected text form
-   the stage; everything else follows below. */
+/* Article with a layout: a bar for whatever is selected, the slide, and beside
+   or below it what belongs to the whole slide. */
 .slide-editor > * + * {
-    margin-top: var(--space-5);
+    margin-top: var(--space-3);
 }
 
 .slide-editor-stage > * + * {
     margin-top: var(--space-2);
+}
+
+.slide-editor-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.slide-editor-save {
+    margin-left: auto;
 }
 
 .slide-editor-work {
@@ -443,60 +454,188 @@
     gap: var(--space-3);
 }
 
-/* The slide never takes more than about half of the window: the field to
-   write in stays in sight below it on an iPad held upright. */
+/* The slide takes the width it gets, but never more height than the window
+   has left below page head and bar: it is in sight whole without wiping. */
 .slide-editor-screen {
     width: 100%;
-    max-width: calc(50vh * 16 / 9);
+    max-width: max(30rem, calc((100vh - 24rem) * 16 / 9));
     margin-left: auto;
     margin-right: auto;
 }
 
-.slide-editor-writing .form-row {
-    margin: 0;
+.slide-editor-dot {
+    display: inline-block;
+    width: 1.25rem;
+    height: 1.25rem;
+    vertical-align: -0.25rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
 }
 
-.slide-editor-writing .wysiwyg-editor {
-    min-height: 6rem;
-    max-height: 30vh;
-    overflow-y: auto;
+/* A dialog over the page; the padding sits inside, so a tap on the dimmed
+   page around it hits the dialog element itself and closes it. */
+.sheet {
+    width: min(46rem, calc(100vw - 2rem));
+    max-height: calc(100vh - 2rem);
+    margin: auto;
+    padding: 0;
+    color: var(--text);
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
 }
 
-.slide-editor-whole-slide > * + * {
-    margin-top: var(--space-3);
+.sheet::backdrop {
+    background-color: rgba(20, 27, 43, 0.55);
+}
+
+.sheet-body {
+    padding: var(--space-5);
+}
+
+.sheet-body > * + * {
+    margin-top: var(--space-4);
+}
+
+.sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.sheet-head h2,
+.sheet-intro h2 {
+    font-size: 1.25rem;
+}
+
+.sheet-intro > * + * {
+    margin-top: var(--space-2);
+}
+
+/* The dialog grows out of the middle and its arrangements follow one after
+   the other, clockwise. Only opacity moves on an entry: its transform is its
+   place in the circle. */
+@media (prefers-reduced-motion: no-preference) {
+    .sheet[open] {
+        animation: sheet-opens 0.18s ease-out;
+    }
+
+    .sheet[open]::backdrop {
+        animation: sheet-appears 0.18s ease-out;
+    }
+
+    .sheet-wheel[open] .preset {
+        animation: sheet-appears 0.2s ease-out backwards;
+        animation-delay: calc(0.08s + var(--place) * 0.03s);
+    }
+}
+
+@keyframes sheet-opens {
+    from {
+        opacity: 0;
+        transform: scale(0.92);
+    }
+}
+
+@keyframes sheet-appears {
+    from {
+        opacity: 0;
+    }
+}
+
+/* On a phone the arrangements are a list from top to bottom. */
+@media (max-width: 47.99rem) {
+    .sheet-wheel {
+        width: min(24rem, calc(100vw - 2rem));
+    }
+
+    .sheet-wheel .preset-list {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-2);
+    }
+
+    .sheet-wheel .preset {
+        grid-template-columns: 6rem minmax(0, 1fr);
+        align-items: center;
+        text-align: left;
+    }
+}
+
+/* From the size of an iPad on they stand in a circle around the heading:
+   each entry is pushed from the middle to its place, counted from the top. */
+@media (min-width: 48rem) and (min-height: 43rem) {
+    .sheet-wheel {
+        width: 41rem;
+        height: 41rem;
+        border-radius: 50%;
+        overflow: hidden;
+    }
+
+    .sheet-wheel .sheet-body {
+        position: relative;
+        height: 100%;
+        padding: 0;
+    }
+
+    .sheet-wheel .sheet-intro {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 15rem;
+        margin: 0;
+        text-align: center;
+        transform: translate(-50%, -50%);
+    }
+
+    .sheet-wheel .preset-list {
+        display: block;
+        margin: 0;
+    }
+
+    .sheet-wheel .preset {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 8rem;
+        transform:
+            translate(-50%, -50%)
+            rotate(calc(var(--place) * 360deg / var(--count) - 90deg))
+            translate(14.75rem)
+            rotate(calc(90deg - var(--place) * 360deg / var(--count)));
+    }
+}
+
+/* While a title or text is written, the finger goes through the overlay to
+   the frame, where the text is; every other box still takes a tap. */
+.slide-editor.is-writing .slide-editor-screen iframe {
+    pointer-events: auto;
+}
+
+.slide-editor.is-writing .slide-editor-overlay {
+    pointer-events: none;
+}
+
+.slide-editor.is-writing .slide-box {
+    pointer-events: auto;
+}
+
+.slide-editor.is-writing .slide-box.is-written {
+    pointer-events: none;
+}
+
+.slide-box.is-written .slide-box-grip {
+    display: none;
+}
+
+.slide-box[data-blank]:not([data-blank=""]):not(.is-written)::before {
+    content: attr(data-blank);
+    opacity: 0.75;
 }
 
 .slide-editor-notes > * + * {
     margin-top: var(--space-2);
-}
-
-/* On a window large enough the stage stays in sight while the page scrolls:
-   whoever writes or picks a colour sees the slide change without wiping back. */
-@media (min-width: 40rem) and (min-height: 43.75rem) {
-    .slide-editor-stage {
-        position: sticky;
-        top: var(--app-bar-height);
-        z-index: 5;
-        padding: var(--space-2) 0 var(--space-3);
-        background-color: var(--surface);
-        border-bottom: 1px solid var(--border);
-    }
-}
-
-/* Held sideways there is room beside the slide and little below it. */
-@media (min-width: 64rem) and (orientation: landscape) {
-    .slide-editor-work {
-        grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
-        align-items: start;
-    }
-
-    .slide-editor-screen {
-        max-width: none;
-    }
-
-    .slide-editor-writing .wysiwyg-editor {
-        max-height: 40vh;
-    }
 }
 
 .slide-editor-bar {
@@ -589,18 +728,6 @@
     border-radius: var(--radius-pill);
 }
 
-.slide-editor-presets {
-    min-width: 0;
-    padding: 0;
-    border: 0;
-}
-
-.slide-editor-presets legend {
-    margin-bottom: var(--space-2);
-    padding: 0;
-    font-weight: 600;
-}
-
 .slide-editor-overlay {
     position: absolute;
     top: 0;
@@ -686,12 +813,6 @@
     cursor: progress;
 }
 
-.slide-editor-additions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-}
-
 .preset-list {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
@@ -708,7 +829,7 @@
     color: var(--text);
     background-color: var(--surface);
     border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
+    border-radius: var(--radius-sm);
     cursor: pointer;
 }
 

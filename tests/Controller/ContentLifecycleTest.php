@@ -99,7 +99,7 @@ final class ContentLifecycleTest extends AppWebTestCase
         self::assertSelectorTextContains('.alert-success', 'Artikel erfolgreich erstellt!');
     }
 
-    public function testCreateArticleRequiresTitleAndBody(): void
+    public function testCreateArticleRequiresATitle(): void
     {
         $this->client->loginUser($this->kitaA);
         $crawler = $this->client->request('GET', '/management/user/create-article');
@@ -112,7 +112,6 @@ final class ContentLifecycleTest extends AppWebTestCase
         $this->client->submit($form);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('body', 'Bitte geben Sie einen Titel an.');
-        self::assertSelectorTextContains('body', 'Bitte geben Sie einen Inhalt an.');
         self::assertNull($this->em->getRepository(Content::class)->findOneBy(['title' => '']));
     }
 
