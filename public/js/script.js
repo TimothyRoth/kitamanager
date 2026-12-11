@@ -707,11 +707,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const lookOf = (textBox) => ({size: textBox.size, align: textBox.align, color: textBox.color});
 
-    // A ready-made arrangement filled with what the slide has: the images in
-    // their order, title and text in the size, on the side and in the colour
+    // A ready-made arrangement filled with what the slide has: the images
+    // from the top left on, title and text in the size, on the side and in the colour
     // they were written in.
     const arrangedLike = (preset, layout) => {
-        const images = layout.images.filter(image => image.id !== null);
+        const images = layout.images.filter(image => image.id !== null).sort((one, other) => one.y - other.y || one.x - other.x);
 
         return {
             ...preset,
@@ -723,12 +723,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const savableLayout = (layout) => JSON.stringify({...layout, images: layout.images.filter(image => image.id !== null)});
 
+    const SESSION_ENDED = 'Sie sind nicht mehr angemeldet. Bitte melden Sie sich in einem neuen Tab an und versuchen Sie es dann erneut.';
+
     // Answers with the id of the stored image, or fails with the text to show.
     const postForImageId = async (url, body) => {
         let answer = null;
         try {
             const response = await fetch(url, {method: 'POST', body, headers: {'X-Requested-With': 'XMLHttpRequest'}});
-            answer = await response.json();
+            if (response.headers.has('X-Redirect-To')) answer = {ok: false, error: SESSION_ENDED};
+            answer = answer || await response.json();
         } catch {
             // No answer the page can read: the connection is gone or the session has ended.
         }
@@ -746,8 +749,16 @@ document.addEventListener('DOMContentLoaded', () => {
         && area.x + area.w <= raster.columns && area.y + area.h <= raster.rows
         && area.w >= smallestWidth && area.h >= smallestHeight;
 
+    const liesMostlyOn = (area, box) => {
+        const shared = Math.max(0, Math.min(area.x + area.w, box.x + box.w) - Math.max(area.x, box.x))
+            * Math.max(0, Math.min(area.y + area.h, box.y + box.h) - Math.max(area.y, box.y));
+
+        return shared > area.w * area.h / 2;
+    };
+
     // The layout with a box at another area, or null where the box may not be.
-    // A box moved onto exactly one other changes places with it.
+    // A box moved with its middle and more than half of itself onto another
+    // changes places with it, so one step too far changes nothing.
     const layoutWithBoxAt = (layout, key, area, raster, smallest) => {
         const box = boxWithKey(layout, key);
         if (!fitsOnSlide(area, raster, smallest[kindOf(key)])) return null;
@@ -756,9 +767,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (inTheWay.length === 0) return layoutWithBox(layout, key, {...box, ...area});
 
         const isMoved = area.w === box.w && area.h === box.h;
-        if (!isMoved || inTheWay.length > 1) return null;
+        const middle = {x: area.x + area.w / 2, y: area.y + area.h / 2};
+        const other = inTheWay.find(entry => middle.x >= entry.box.x && middle.x < entry.box.x + entry.box.w
+            && middle.y >= entry.box.y && middle.y < entry.box.y + entry.box.h);
+        if (!isMoved || !other || !liesMostlyOn(area, other.box)) return null;
 
-        const other = inTheWay[0];
         if (!fitsOnSlide(areaOf(box), raster, smallest[other.kind]) || !fitsOnSlide(areaOf(other.box), raster, smallest[kindOf(key)])) {
             return null;
         }
@@ -769,18 +782,30 @@ document.addEventListener('DOMContentLoaded', () => {
     const between = (lowest, value, highest) => Math.min(Math.max(value, lowest), highest);
 
     // The area of a box moved, or made larger or smaller at its lower right
-    // corner, by so many cells: it stays on the slide and above its smallest size.
+    // ('se') or upper left ('nw') corner, by so many cells: it stays on the
+    // slide and above its smallest size.
     const movedArea = (area, columns, rows, raster) => ({
         ...area,
         x: between(0, area.x + columns, raster.columns - area.w),
         y: between(0, area.y + rows, raster.rows - area.h),
     });
 
-    const resizedArea = (area, columns, rows, raster, [smallestWidth, smallestHeight]) => ({
-        ...area,
-        w: between(smallestWidth, area.w + columns, raster.columns - area.x),
-        h: between(smallestHeight, area.h + rows, raster.rows - area.y),
-    });
+    const resizedArea = (area, columns, rows, raster, [smallestWidth, smallestHeight], corner = 'se') => {
+        if (corner === 'se') {
+            return {
+                ...area,
+                w: between(smallestWidth, area.w + columns, raster.columns - area.x),
+                h: between(smallestHeight, area.h + rows, raster.rows - area.y),
+            };
+        }
+
+        const right = area.x + area.w;
+        const bottom = area.y + area.h;
+        const x = between(0, area.x + columns, right - smallestWidth);
+        const y = between(0, area.y + rows, bottom - smallestHeight);
+
+        return {...area, x, y, w: right - x, h: bottom - y};
+    };
 
     const placeOnSlide = (element, area, raster) => {
         element.style.left = `${area.x / raster.columns * 100}%`;
@@ -804,10 +829,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 element.textContent = chooseImageLabel;
             }
             if (key === selectedKey) {
-                const grip = document.createElement('span');
-                grip.className = 'slide-box-grip';
-                grip.dataset.slideGrip = '';
-                element.append(grip);
+                element.append(...['se', 'nw'].map(corner => {
+                    const grip = document.createElement('span');
+                    grip.className = `slide-box-grip slide-box-grip-${corner}`;
+                    grip.dataset.slideGrip = corner;
+
+                    return grip;
+                }));
             }
 
             return element;
@@ -827,10 +855,12 @@ document.addEventListener('DOMContentLoaded', () => {
             rows: Math.round((event.clientY - drag.y) / overlay.clientHeight * raster.rows / SNAP.y) * SNAP.y,
         });
 
+        // Pushed only along the side on which the image is cut: the other
+        // way nothing would be seen now and the crop would shift later.
         const cropDragged = (event, box) => layoutWithBox(slide.layout(), drag.key, {
             ...box,
-            focusX: Math.round(between(0, box.focusX - (event.clientX - drag.x) / drag.element.clientWidth * 100, 100)),
-            focusY: Math.round(between(0, box.focusY - (event.clientY - drag.y) / drag.element.clientHeight * 100, 100)),
+            focusX: drag.isCut.sideways ? Math.round(between(0, box.focusX - (event.clientX - drag.x) / drag.element.clientWidth * 100, 100)) : box.focusX,
+            focusY: drag.isCut.upright ? Math.round(between(0, box.focusY - (event.clientY - drag.y) / drag.element.clientHeight * 100, 100)) : box.focusY,
         });
 
         // The other boxes stand where letting go now would put them, so a
@@ -860,6 +890,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const grip = event.target.closest('[data-slide-grip]');
             drag = {element, key: element.dataset.box, x: event.clientX, y: event.clientY, layout: null, hasMoved: false};
             drag.action = slide.isCropping() ? 'crop' : grip ? 'resize' : 'move';
+            drag.corner = grip && grip.dataset.slideGrip;
+            drag.isCut = drag.action === 'crop' ? slide.whereTheImageIsCut(drag.key) : null;
             element.setPointerCapture(event.pointerId);
         });
 
@@ -875,7 +907,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             const {columns, rows} = cellsDragged(event);
-            const area = drag.action === 'resize' ? resizedArea(areaOf(box), columns, rows, raster, smallest[kindOf(drag.key)]) : movedArea(areaOf(box), columns, rows, raster);
+            const area = drag.action === 'resize' ? resizedArea(areaOf(box), columns, rows, raster, smallest[kindOf(drag.key)], drag.corner) : movedArea(areaOf(box), columns, rows, raster);
             drag.hasMoved = drag.hasMoved || !sameArea(area, box);
             drag.layout = sameArea(area, box) ? null : layoutWithBoxAt(slide.layout(), drag.key, area, raster, smallest);
             placeOnSlide(drag.element, area, raster);
@@ -916,7 +948,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const colorInput = editor.querySelector('[data-slide-color]');
         const titleField = form.querySelector('input[name$="[title]"]');
         const textField = form.querySelector('textarea[name$="[content]"]');
-        let state = {layout: JSON.parse(editor.dataset.layout)};
+        const backgroundInput = form.querySelector('input[name$="[backgroundColor]"]');
+        // Everything the arrows of the bar take back and bring again.
+        let state = {layout: JSON.parse(editor.dataset.layout), background: backgroundInput.value, title: titleField.value, text: textField.value};
         let selectedKey = null;
         let writingKey = null;
         let keyAwaitingImage = null;
@@ -924,6 +958,7 @@ document.addEventListener('DOMContentLoaded', () => {
         let isCropping = false;
         let hasJustDragged = false;
         let hasUnsavedChanges = false;
+        let isAskingForTheTitle = false;
         let latestRequest = 0;
         let renderTimer = null;
         const earlier = [];
@@ -972,6 +1007,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const request = ++latestRequest;
             const response = await fetch(editor.dataset.previewUrl, {method: 'POST', body: new FormData(form), headers: {'X-Requested-With': 'XMLHttpRequest'}});
             const slide = await response.text();
+            if (response.headers.has('X-Redirect-To')) showProblem(SESSION_ENDED);
             if (response.status !== 200 || request !== latestRequest) return;
 
             viewport.innerHTML = slide;
@@ -1032,6 +1068,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const written = writtenElement(writingKey);
             if (writingKey === 'title') {
                 titleField.value = written.textContent.trim();
+                titleField.dispatchEvent(new Event('input'));
             } else {
                 const isEmpty = written.textContent.trim() === '' && !written.querySelector('li');
                 textField.value = isEmpty ? '' : written.innerHTML;
@@ -1165,11 +1202,48 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!writingKey) return;
 
             writingKey = null;
+            takeWhatWasWritten();
             show();
             say('Fertig geschrieben');
         };
 
+        const BARELY_READABLE = 1.6;
+        const brightnessOf = (color) => {
+            const [red, green, blue] = [1, 3, 5].map(at => parseInt(color.slice(at, at + 2), 16) / 255)
+                .map(part => (part <= 0.03928 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4));
+
+            return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+        };
+        const contrastBetween = (one, other) => {
+            const [darker, lighter] = [brightnessOf(one), brightnessOf(other)].sort((a, b) => a - b);
+
+            return (lighter + 0.05) / (darker + 0.05);
+        };
+
+        // A colour chosen for a title or text is the user's; said once when
+        // it nearly disappears on the background.
+        let unreadableToast = null;
+        const warnAboutTextThatCannotBeRead = () => {
+            const isUnreadable = [state.layout.title, state.layout.text]
+                .some(box => box && box.color && contrastBetween(box.color, state.background) < BARELY_READABLE);
+            if (isUnreadable === (unreadableToast !== null)) return;
+
+            if (unreadableToast) unreadableToast.remove();
+            unreadableToast = isUnreadable ? showToast('Die Schrift ist auf diesem Hintergrund kaum zu lesen. Wählen Sie eine andere Schriftfarbe oder „Auto“.', 'warning') : null;
+        };
+
+        // Title and text are written into their fields; before anything
+        // else happens, what was written becomes a step of its own.
+        const takeWhatWasWritten = () => {
+            if (titleField.value === state.title && textField.value === state.text) return;
+
+            earlier.push(state);
+            later.length = 0;
+            state = {...state, title: titleField.value, text: textField.value};
+        };
+
         const change = (changed, said) => {
+            takeWhatWasWritten();
             hasUnsavedChanges = true;
             earlier.push(state);
             later.length = 0;
@@ -1177,22 +1251,32 @@ document.addEventListener('DOMContentLoaded', () => {
             showProblem('');
             show();
             say(said);
+            warnAboutTextThatCannotBeRead();
         };
 
         const stepThroughHistory = (from, to, said) => {
+            takeWhatWasWritten();
             if (from.length === 0) return;
 
             to.push(state);
             state = from.pop();
+            titleField.value = state.title;
+            textField.value = state.text;
+            backgroundInput.value = state.background;
+            showBackground();
+            hasUnsavedChanges = true;
             selectedKey = null;
             show();
             say(said);
         };
 
         const select = (key) => {
+            takeWhatWasWritten();
             isCropping = isCropping && key === selectedKey;
             selectedKey = key;
             show();
+            const selected = key && overlay.querySelector(`[data-box="${key}"]`);
+            if (selected) selected.focus({preventScroll: true});
             say(key ? `${boxLabel(key)} ausgewählt` : '');
         };
 
@@ -1241,7 +1325,9 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const id = await upload();
                 selectedKey = key;
-                change({layout: layoutWithBox(state.layout, key, {...boxWithKey(state.layout, key), id})}, `${boxLabel(key)} eingefügt`);
+                const box = boxWithKey(state.layout, key);
+                // A page cut to fill its place would lose its text.
+                change({layout: layoutWithBox(state.layout, key, {...box, id, fill: isDocument ? false : box.fill})}, `${boxLabel(key)} eingefügt`);
             } catch (failure) {
                 showProblem(failure.message);
                 show();
@@ -1299,7 +1385,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ignoreTheClickOfTheDrag();
             if (!layout) {
                 show();
-                showToast('Dort ist kein Platz. Verkleinern Sie zuerst ein Element, oder ziehen Sie genau auf ein anderes, um die Plätze zu tauschen.', 'danger', SECONDS_A_REFUSAL_STAYS);
+                showToast('Dort ist kein Platz. Verkleinern Sie zuerst ein Element, oder ziehen Sie es mitten auf ein anderes, um die Plätze zu tauschen.', 'danger', SECONDS_A_REFUSAL_STAYS);
                 return;
             }
 
@@ -1314,7 +1400,12 @@ document.addEventListener('DOMContentLoaded', () => {
             event.preventDefault();
             const box = boxWithKey(state.layout, selectedKey);
             const area = event.shiftKey ? resizedArea(areaOf(box), ...step, raster, smallest[kindOf(selectedKey)]) : movedArea(areaOf(box), ...step, raster);
-            const layout = sameArea(area, box) ? null : layoutWithBoxAt(state.layout, selectedKey, area, raster, smallest);
+            // A key has no way to say "onto the neighbour": where a step is
+            // in the way, a whole length of the box is tried.
+            const onTheNeighbour = movedArea(areaOf(box), Math.sign(step[0]) * box.w, Math.sign(step[1]) * box.h, raster);
+            const layout = sameArea(area, box) ? null
+                : layoutWithBoxAt(state.layout, selectedKey, area, raster, smallest)
+                    || (event.shiftKey ? null : layoutWithBoxAt(state.layout, selectedKey, onTheNeighbour, raster, smallest));
             if (!layout) {
                 showToast('Dort ist kein Platz.', 'danger', SECONDS_A_REFUSAL_STAYS);
                 return;
@@ -1333,6 +1424,18 @@ document.addEventListener('DOMContentLoaded', () => {
             },
             endDrag,
             cancelDrag,
+            whereTheImageIsCut: (key) => {
+                // The slide shows only the places that have an image.
+                const shownBefore = state.layout.images.slice(0, Number(key.split('-')[1])).filter(place => place.id !== null).length;
+                const image = frame.contentDocument.querySelectorAll('.tv-box img')[shownBefore];
+                // The slide with this image has not arrived yet.
+                if (!image) return {sideways: true, upright: true};
+
+                const picture = image.getBoundingClientRect();
+                const place = image.parentNode.getBoundingClientRect();
+
+                return {sideways: picture.width > place.width + 1, upright: picture.height > place.height + 1};
+            },
         });
         overlay.addEventListener('keydown', moveWithTheKeyboard);
         editor.querySelector('[data-slide-crop]').addEventListener('click', () => {
@@ -1375,7 +1478,6 @@ document.addEventListener('DOMContentLoaded', () => {
         editor.querySelector('[data-slide-undo]').addEventListener('click', () => stepThroughHistory(earlier, later, 'Rückgängig gemacht'));
         editor.querySelector('[data-slide-redo]').addEventListener('click', () => stepThroughHistory(later, earlier, 'Wiederholt'));
         editor.querySelector('[data-slide-remove]').addEventListener('click', removeSelected);
-        const backgroundInput = form.querySelector('input[name$="[backgroundColor]"]');
         const showBackground = () => {
             editor.querySelector('[data-slide-background-dot]').style.backgroundColor = backgroundInput.value;
         };
@@ -1391,7 +1493,16 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
         backgroundInput.addEventListener('change', () => editor.querySelector('[data-slide-dialog="background"]').close());
-        backgroundInput.addEventListener('input', showBackground);
+        // A colour field reports every colour its picker passes: the one it
+        // rests on is the step.
+        let backgroundTimer = null;
+        backgroundInput.addEventListener('input', () => {
+            showBackground();
+            clearTimeout(backgroundTimer);
+            backgroundTimer = setTimeout(() => {
+                if (backgroundInput.value !== state.background) change({background: backgroundInput.value}, 'Hintergrund geändert');
+            }, 400);
+        });
         showBackground();
         editor.querySelector('[data-slide-write]').addEventListener('click', () => startWriting(selectedKey));
         editor.querySelector('[data-slide-write-done]').addEventListener('click', stopWriting);
@@ -1399,6 +1510,13 @@ document.addEventListener('DOMContentLoaded', () => {
         ['input', 'change'].forEach(type => form.addEventListener(type, () => {
             hasUnsavedChanges = true;
         }));
+        const stopAskingForTheTitle = () => {
+            if (!isAskingForTheTitle || titleField.value.trim() === '') return;
+
+            isAskingForTheTitle = false;
+            showProblem('');
+        };
+        titleField.addEventListener('input', stopAskingForTheTitle);
         window.addEventListener('beforeunload', (event) => {
             if (hasUnsavedChanges) event.preventDefault();
         });
@@ -1427,6 +1545,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             showProblem('Bitte geben Sie einen Titel an.');
+            isAskingForTheTitle = true;
             if (state.layout.title) startWriting('title');
         });
         editor.querySelector('[data-slide-replace]').addEventListener('click', () => chooseImageFor(selectedKey));

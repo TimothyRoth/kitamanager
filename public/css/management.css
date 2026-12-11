@@ -863,6 +863,29 @@
     border-top-left-radius: var(--radius-sm);
 }
 
+.slide-box-grip-nw {
+    top: 0;
+    right: auto;
+    bottom: auto;
+    left: 0;
+    background:
+        linear-gradient(315deg, transparent 50%, #ffffff 50%, #ffffff 58%, var(--accent) 58%);
+    border-radius: 0 0 var(--radius-sm);
+}
+
+/* While a text is written its formats take as many rows as they need:
+   a bar wiped sideways would hide most of them. */
+.slide-editor.is-writing .slide-editor-bar,
+.slide-editor.is-writing .slide-editor-bar .wysiwyg-toolbar {
+    flex-wrap: wrap;
+    overflow-x: visible;
+}
+
+.slide-editor.is-writing .slide-editor-bar .wysiwyg-toolbar {
+    flex-shrink: 1;
+    min-width: 0;
+}
+
 .slide-editor-overlay.is-cropping .slide-box-grip {
     display: none;
 }

@@ -390,6 +390,21 @@ final class ArticleLayoutFormTest extends AppWebTestCase
         self::assertSame(0, $this->em->getRepository(ArticleImage::class)->count([]));
     }
 
+    public function testAnArticleWhoseImageFileIsGoneSaysThatItsImageWasNotStored(): void
+    {
+        $article = $this->publishArticle($this->kita, 'Elternabend');
+        $this->client->loginUser($this->kita);
+
+        $this->adoptImageOf($article);
+
+        self::assertResponseStatusCodeSame(500);
+        self::assertSame(
+            'Beim Speichern des Bildes gab es einen unerwarteten Fehler.',
+            json_decode($this->client->getResponse()->getContent(), true)['error'],
+        );
+        self::assertSame(0, $this->em->getRepository(ArticleImage::class)->count([]));
+    }
+
     public function testPreviewShowsTheLayoutOfAnUnsavedArticleWithItsImages(): void
     {
         $this->client->loginUser($this->kita);

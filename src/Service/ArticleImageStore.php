@@ -45,11 +45,17 @@ final readonly class ArticleImageStore
      * place. It is a copy: the article keeps its own until it is saved.
      *
      * @throws DocumentConversionException|ImageDownscaleException with a user-facing German message
+     * @throws \RuntimeException when the article's image file is missing
      */
     public function storeCopyOf(string $imageUrl, User $owner): ArticleImage
     {
+        $original = $this->imageUploader->pathOf($imageUrl);
+        if (!is_file($original)) {
+            throw new \RuntimeException(sprintf('The image "%s" of the article is not on the disk.', $imageUrl));
+        }
+
         $copy = tempnam(sys_get_temp_dir(), 'km_article_image_');
-        copy($this->imageUploader->pathOf($imageUrl), $copy);
+        copy($original, $copy);
 
         // The last argument lets a file that no browser sent be moved into the uploads.
         return $this->store(new UploadedFile($copy, basename($imageUrl), null, null, true), $owner);

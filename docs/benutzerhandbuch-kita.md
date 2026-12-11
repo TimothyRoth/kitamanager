@@ -119,8 +119,9 @@ ausgewählt.
 | **Bild** | **Ganz zeigen** oder **Feld füllen**, **Ausschnitt wählen**, **Ersetzen**, entfernen |
 
 - **Verschieben:** Ziehen Sie das angetippte Element mit dem Finger an eine freie
-  Stelle. Ziehen Sie es auf ein anderes Element, tauschen die beiden die Plätze.
-- **Größe ändern:** Ziehen Sie an der Ecke unten rechts am angetippten Element.
+  Stelle. Ziehen Sie es mitten auf ein anderes Element, tauschen die beiden die Plätze.
+- **Größe ändern:** Ziehen Sie an der Ecke unten rechts oder oben links am
+  angetippten Element. Kleiner als seine Mindestgröße wird ein Element nicht.
 - Elemente rasten beim Loslassen ein und überlappen sich nie. Ist an der Stelle kein
   Platz, bleibt das Element, wo es war, und eine Meldung sagt es Ihnen.
 - Die fertigen Aufteilungen füllen die Seite ganz aus. Um ein Element an eine andere
@@ -137,11 +138,15 @@ ausgewählt.
   **+ Bild**, **+ Titel** und **+ Text** an. Entfernen Sie den Titel von der Seite,
   fragt die Seite oben neben **Hintergrund** nach einem **Namen des Artikels**,
   unter dem Sie ihn in **Meine Inhalte** finden.
-- Die beiden Pfeile links in der Leiste nehmen den letzten Schritt auf der Seite zurück
-  oder wiederholen ihn. Getippten Text nehmen Sie mit der Tastatur zurück.
+- Die beiden Pfeile links in der Leiste nehmen den letzten Schritt zurück oder
+  wiederholen ihn – auch die Hintergrundfarbe und das, was Sie zuletzt geschrieben haben.
 - Aus anderen Programmen eingefügter Text verliert Schriftarten, Farben, Links und
   Bilder – der Text selbst bleibt erhalten.
-- Passt die Leiste nicht ganz auf den Bildschirm, wischen Sie sie zur Seite.
+- Passt die Leiste nicht ganz auf den Bildschirm, wischen Sie sie zur Seite. Beim
+  Schreiben eines Textes zeigt sie alle Formate in mehreren Zeilen.
+- Ein Dokument wird zunächst ganz gezeigt, damit nichts von der Seite abgeschnitten wird.
+- Wählen Sie eine Schriftfarbe, die auf dem Hintergrund kaum zu lesen ist, weist eine
+  Meldung darauf hin.
 
 Auf einem Smartphone ist die Seite zu klein zum Ziehen. Dort gestalten Sie den Artikel
 mit den Aufteilungen und den Schaltflächen.
