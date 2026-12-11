@@ -12,10 +12,15 @@ final readonly class SlideLayout
 {
     public const MAX_IMAGES = 4;
 
+    /**
+     * Width and height in cells. Smaller, a finger could not take hold of the
+     * box in the article form and the TV would show a line or two of text.
+     */
+    public const SMALLEST_TITLE = [16, 3];
+    public const SMALLEST_TEXT = [16, 6];
+    public const SMALLEST_IMAGE = [8, 6];
+
     private const VERSION = 1;
-    private const SMALLEST_TITLE = [16, 3];
-    private const SMALLEST_TEXT = [16, 6];
-    private const SMALLEST_IMAGE = [8, 6];
 
     /**
      * @param list<ImageBox> $images

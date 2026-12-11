@@ -427,6 +427,168 @@
     }
 }
 
+/* Article with a layout: the slide on top over the whole width, because that
+   is what the user arranges; the fields follow below. */
+.slide-editor > * + * {
+    margin-top: var(--space-5);
+}
+
+.slide-editor-stage > * + * {
+    margin-top: var(--space-2);
+}
+
+/* The slide never takes more than about half of the window, so the fields
+   below stay within reach on an iPad held upright. */
+.slide-editor-screen {
+    max-width: calc(55vh * 16 / 9);
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.slide-editor-bar {
+    align-items: center;
+    min-height: 3.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.slide-editor-hint {
+    padding: 0 var(--space-2);
+    color: var(--text-muted);
+}
+
+.slide-editor-size {
+    width: auto;
+    min-height: var(--control-height);
+    padding: 0 var(--space-3);
+    font: inherit;
+    color: var(--text);
+    background-color: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+}
+
+.slide-editor-presets {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+}
+
+.slide-editor-presets legend {
+    margin-bottom: var(--space-2);
+    padding: 0;
+    font-weight: 600;
+}
+
+.slide-editor-overlay {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+}
+
+/* Two outlines, a light and a dark one, so a box is visible on every
+   background colour and on every image. */
+.slide-box {
+    position: absolute;
+    padding: var(--space-2);
+    font: inherit;
+    font-weight: 600;
+    color: #ffffff;
+    background: none;
+    border: 0;
+    outline: 1px dashed rgba(255, 255, 255, 0.9);
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55);
+    cursor: pointer;
+}
+
+.slide-box.is-selected {
+    outline: 3px solid #ffffff;
+    outline-offset: -6px;
+    box-shadow: inset 0 0 0 3px var(--accent);
+}
+
+.slide-box.is-empty {
+    background-color: rgba(0, 0, 0, 0.55);
+}
+
+.slide-box.is-overflowing {
+    box-shadow: inset 0 0 0 3px var(--warning);
+}
+
+.slide-editor.is-uploading .slide-box {
+    cursor: progress;
+}
+
+.slide-editor-additions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.preset-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: var(--space-3);
+}
+
+.preset {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: var(--space-2);
+    font: inherit;
+    font-size: 0.875rem;
+    color: var(--text);
+    background-color: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    cursor: pointer;
+}
+
+.preset:hover {
+    background-color: var(--surface-hover);
+}
+
+.preset[aria-pressed="true"] {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+    background-color: var(--accent-soft);
+}
+
+.preset-screen {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 9;
+    background-color: var(--surface-sunken);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+}
+
+.preset-box {
+    position: absolute;
+    border: 2px solid var(--surface-sunken);
+    border-radius: 4px;
+}
+
+.preset-box-image {
+    background-color: var(--accent);
+}
+
+.preset-box-title {
+    background-color: var(--text);
+}
+
+.preset-box-text {
+    background-color: var(--text-muted);
+}
+
+.slide-editor-fields {
+    max-width: 48rem;
+}
+
 .current-image {
     margin: 0;
 }

@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Content;
 use App\Entity\User;
 use App\Form\ContentType as ContentFormType;
+use App\Layout\LayoutPresets;
 use App\Enum\ContentType as eContentType;
 use App\Repository\ContentRepository;
 use App\Repository\SliderItemRepository;
@@ -219,6 +220,30 @@ final class ContentController extends ManagementController
     }
 
     /**
+     * What the form of an article with a layout starts from. The form's own
+     * field gets the part of it that could be saved as it is, so a form sent
+     * without its script still carries a layout.
+     *
+     * @return array{layout: array<string, mixed>, presets: array<string, mixed>, article_id: int|null, adopt_url: string|null}
+     */
+    private function slideEditorFor(Content $article, FormInterface $form): array
+    {
+        $layout = LayoutPresets::startingLayoutOf($article);
+        $form->get('layout')->setData(json_encode(LayoutPresets::withoutEmptyPlaces($layout)));
+
+        $hasAnImageToTakeOver = null === $article->getLayout() && null !== $article->getImageUrl();
+
+        return [
+            'layout' => $layout,
+            'presets' => LayoutPresets::all(),
+            'article_id' => $article->getId(),
+            'adopt_url' => $hasAnImageToTakeOver
+                ? $this->generateUrl('app_management_adopt_article_image', ['id' => $article->getId()])
+                : null,
+        ];
+    }
+
+    /**
      * Images belong to the creator of their article, also when the admin
      * edits the article of a Kita.
      */
@@ -330,6 +355,7 @@ final class ContentController extends ManagementController
             'audience_choices' => $allowed,
             'audience_all_default' => true,
         ]);
+        $slideEditor = $this->slideEditorFor($content, $form);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -357,6 +383,7 @@ final class ContentController extends ManagementController
             'form' => $form->createView(),
             'page_title' => 'Neuen Artikel erstellen',
             'submit_label' => 'Speichern',
+            'slide_editor' => $slideEditor,
         ], new Response(null, $this->statusFor($form)));
     }
 
@@ -392,6 +419,9 @@ final class ContentController extends ManagementController
             'audience_selected' => $selected,
             'audience_all_default' => $content->isAudienceAll(),
         ]);
+        // An article beside its image or on its colour keeps its own form until its owner asks for a layout.
+        $arrangesItsSlide = $isArticle && (null !== $content->getLayout() || $request->query->getBoolean('layout'));
+        $slideEditor = $arrangesItsSlide ? $this->slideEditorFor($content, $form) : null;
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -431,6 +461,7 @@ final class ContentController extends ManagementController
             'form' => $form->createView(),
             'page_title' => $isArticle ? 'Artikel bearbeiten' : 'Bild bearbeiten',
             'content' => $content,
+            'slide_editor' => $slideEditor,
         ], new Response(null, $this->statusFor($form)));
     }
 

@@ -134,7 +134,7 @@ class ContentType extends AbstractType
             ->add('content', TextareaType::class, [
                 'label' => 'Inhalt',
                 'attr' => ['class' => 'wysiwyg'],
-                'constraints' => [new NotBlank(message: 'Bitte geben Sie einen Inhalt an.')],
+                'required' => false,
             ]);
 
         $builder->get('content')->addModelTransformer(new CallbackTransformer(
@@ -164,6 +164,17 @@ class ContentType extends AbstractType
             } catch (\JsonException | InvalidLayoutException $e) {
                 $this->logger->warning('An article form sent a layout that cannot be used.', ['exception' => $e]);
                 $layout->addError(new FormError('Die Aufteilung konnte nicht übernommen werden. Bitte laden Sie die Seite neu und versuchen Sie es erneut.'));
+            }
+        });
+
+        // Registered after the listener above: the article has its submitted layout by now.
+        $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event): void {
+            $text = $event->getForm()->get('content');
+            $layout = $event->getData()->getLayout();
+            $slideShowsText = null === $layout || null !== $layout->text;
+
+            if ($slideShowsText && '' === (string) $text->getData()) {
+                $text->addError(new FormError('Bitte geben Sie einen Inhalt an.'));
             }
         });
     }

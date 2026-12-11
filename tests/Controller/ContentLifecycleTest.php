@@ -6,6 +6,7 @@ use App\Entity\Content;
 use App\Entity\SliderItem;
 use App\Entity\User;
 use App\Enum\ContentType;
+use App\Form\ContentType as ContentFormType;
 use App\Service\ImageUploader;
 use App\Tests\AppWebTestCase;
 use App\Tests\ImageFixturesTrait;
@@ -53,16 +54,11 @@ final class ContentLifecycleTest extends AppWebTestCase
         $this->client->loginUser($this->kitaA);
         $crawler = $this->client->request('GET', '/management/user/create-article');
 
-        $source = $this->makeJpeg('article.jpg');
-        $uploadPath = $this->tmpDir . '/article_upload.jpg';
-        copy($source, $uploadPath);
-
         $form = $crawler->selectButton('Speichern')->form([
             'content[title]' => 'Hallo Kita',
             'content[content]' => 'Artikeltext',
             'content[audienceAll]' => '1',
         ]);
-        $form['content[imageFile]']->upload($uploadPath);
 
         $this->client->submit($form);
         self::assertResponseRedirects('/management/user#mein-slider');
@@ -83,10 +79,7 @@ final class ContentLifecycleTest extends AppWebTestCase
         ]);
         self::assertNotNull($itemA);
         self::assertNotNull($itemB);
-        self::assertNotEmpty($created->getImageUrl());
-        self::assertFileExists(
-            static::getContainer()->getParameter('uploads_directory') . str_replace('/uploads', '', $created->getImageUrl())
-        );
+        self::assertNotNull($created->getLayout());
     }
 
     public function testSavingAnArticleFromTheUploadScriptKeepsTheJumpAndTheMessage(): void
@@ -97,7 +90,6 @@ final class ContentLifecycleTest extends AppWebTestCase
             'content[title]' => 'Hallo Kita',
             'content[content]' => 'Artikeltext',
         ]);
-        $form['content[imageFile]']->upload($this->makeJpeg('article.jpg'));
 
         $this->client->submit($form, [], ['HTTP_X-Requested-With' => 'XMLHttpRequest']);
 
@@ -112,19 +104,15 @@ final class ContentLifecycleTest extends AppWebTestCase
         $this->client->loginUser($this->kitaA);
         $crawler = $this->client->request('GET', '/management/user/create-article');
 
-        $source = $this->makeJpeg('empty-fields.jpg');
-        $uploadPath = $this->tmpDir . '/empty_upload.jpg';
-        copy($source, $uploadPath);
-
         $form = $crawler->selectButton('Speichern')->form([
             'content[title]' => '',
             'content[content]' => '',
         ]);
-        $form['content[imageFile]']->upload($uploadPath);
 
         $this->client->submit($form);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('body', 'Titel');
+        self::assertSelectorTextContains('body', 'Bitte geben Sie einen Titel an.');
+        self::assertSelectorTextContains('body', 'Bitte geben Sie einen Inhalt an.');
         self::assertNull($this->em->getRepository(Content::class)->findOneBy(['title' => '']));
     }
 
@@ -175,12 +163,14 @@ final class ContentLifecycleTest extends AppWebTestCase
     {
         $this->client->loginUser($this->kitaA);
 
-        foreach (['/management/user/create-image', '/management/user/create-article'] as $page) {
-            $crawler = $this->client->request('GET', $page);
-            self::assertStringContainsString('.pdf', $crawler->filter('input[type=file]')->attr('accept'));
-            self::assertSame('/management/user/upload-preview', $crawler->filter('input[type=file]')->attr('data-upload-preview-url'));
-            self::assertSelectorTextContains('label[for=content_imageFile]', 'oder Dokument');
-        }
+        $crawler = $this->client->request('GET', '/management/user/create-image');
+        self::assertStringContainsString('.pdf', $crawler->filter('input[type=file]')->attr('accept'));
+        self::assertSame('/management/user/upload-preview', $crawler->filter('input[type=file]')->attr('data-upload-preview-url'));
+        self::assertSelectorTextContains('label[for=content_imageFile]', 'oder Dokument');
+
+        $crawler = $this->client->request('GET', '/management/user/create-article');
+        self::assertStringContainsString('.pdf', $crawler->filter('input[type=file]')->attr('accept'));
+        self::assertStringContainsString('oder Dokument', $crawler->filter('[data-slide-editor]')->attr('data-choose-image-label'));
 
         $this->client->request('GET', '/management/user');
         self::assertSelectorTextContains('.quick-action-primary', 'Fotos & Dokumente');
@@ -193,13 +183,16 @@ final class ContentLifecycleTest extends AppWebTestCase
         $this->client->loginUser($this->kitaA);
 
         $this->whileTheDocumentConvertersAreMissing(function (): void {
-            foreach (['/management/user/create-image', '/management/user/create-article'] as $page) {
-                $crawler = $this->client->request('GET', $page);
-                self::assertNull($crawler->filter('input[type=file]')->attr('data-upload-preview-url'));
-                self::assertSame('image/*', $crawler->filter('input[type=file]')->attr('accept'));
-                self::assertSelectorTextNotContains('form', 'PDF');
-                self::assertSelectorTextNotContains('label[for=content_imageFile]', 'Dokument');
-            }
+            $crawler = $this->client->request('GET', '/management/user/create-image');
+            self::assertNull($crawler->filter('input[type=file]')->attr('data-upload-preview-url'));
+            self::assertSame('image/*', $crawler->filter('input[type=file]')->attr('accept'));
+            self::assertSelectorTextNotContains('form', 'PDF');
+            self::assertSelectorTextNotContains('label[for=content_imageFile]', 'Dokument');
+
+            $crawler = $this->client->request('GET', '/management/user/create-article');
+            self::assertSame('image/*', $crawler->filter('input[type=file]')->attr('accept'));
+            self::assertSelectorTextNotContains('form', 'PDF');
+            self::assertStringNotContainsString('Dokument', $crawler->filter('[data-slide-editor]')->attr('data-choose-image-label'));
 
             $this->client->request('GET', '/management/user');
             self::assertSelectorTextContains('.quick-action-primary', 'Fotos hinzufügen');
@@ -209,13 +202,10 @@ final class ContentLifecycleTest extends AppWebTestCase
     public function testArticleFormReportsADocumentThatCannotBeConverted(): void
     {
         $this->client->loginUser($this->kitaA);
-        $crawler = $this->client->request('GET', '/management/user/create-article');
-        $form = $crawler->selectButton('Speichern')->form([
-            'content[title]' => 'Elternbrief',
-            'content[content]' => 'Text',
-        ]);
-        $form['content[imageFile]']->upload($this->makeDamagedPdf('damaged.pdf'));
-        $this->client->submit($form);
+        $this->submitArticleWithoutALayout(
+            ['content[title]' => 'Elternbrief', 'content[content]' => 'Text'],
+            $this->makeDamagedPdf('damaged.pdf'),
+        );
 
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('.form-errors', 'konnte nicht in ein Bild umgewandelt werden');
@@ -276,14 +266,10 @@ final class ContentLifecycleTest extends AppWebTestCase
     public function testArticleFormReportsAnImageThatCannotBeStored(): void
     {
         $this->client->loginUser($this->kitaA);
-        $crawler = $this->client->request('GET', '/management/user/create-article');
-        $form = $crawler->selectButton('Speichern')->form([
-            'content[title]' => 'Hallo Kita',
-            'content[content]' => 'Artikeltext',
-        ]);
-        $form['content[imageFile]']->upload($this->makeJpeg('unstorable.jpg'));
-
-        $logged = $this->whileTheUploadFolderIsBlocked($this->kitaA, fn () => $this->client->submit($form));
+        $logged = $this->whileTheUploadFolderIsBlocked($this->kitaA, fn () => $this->submitArticleWithoutALayout(
+            ['content[title]' => 'Hallo Kita', 'content[content]' => 'Artikeltext'],
+            $this->makeJpeg('unstorable.jpg'),
+        ));
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.alert-danger', self::IMAGE_NOT_STORED);
@@ -312,6 +298,26 @@ final class ContentLifecycleTest extends AppWebTestCase
     }
 
     private const IMAGE_NOT_STORED = 'Beim Speichern des Bildes gab es einen unerwarteten Fehler.';
+
+    /**
+     * Sends the article form the way a page does that was opened before
+     * articles had layouts: beside one image, or with nothing chosen.
+     *
+     * @param array<string, string> $fields
+     */
+    private function submitArticleWithoutALayout(array $fields, ?string $imagePath = null): void
+    {
+        $crawler = $this->client->request('GET', '/management/user/create-article');
+        $form = $crawler->selectButton('Speichern')->form($fields + [
+            'content[layout]' => '',
+            'content[background]' => ContentFormType::BACKGROUND_IMAGE,
+        ]);
+        $files = null === $imagePath
+            ? []
+            : ['content' => ['imageFile' => new UploadedFile($imagePath, basename($imagePath), null, null, true)]];
+
+        $this->client->request('POST', $form->getUri(), $form->getPhpValues(), $files);
+    }
 
     /**
      * @param list<string> $photoPaths
@@ -356,7 +362,6 @@ final class ContentLifecycleTest extends AppWebTestCase
             'content[title]' => 'Sommerfest',
             'content[content]' => self::UNSAFE_ARTICLE_TEXT,
         ]);
-        $form['content[imageFile]']->upload($this->makeJpeg('sommerfest.jpg'));
         $this->client->submit($form);
         self::assertResponseRedirects('/management/user#mein-slider');
 
@@ -463,14 +468,10 @@ final class ContentLifecycleTest extends AppWebTestCase
     public function testArticleWithAnImageAsBackgroundStoresNoColor(): void
     {
         $this->client->loginUser($this->kitaA);
-        $crawler = $this->client->request('GET', '/management/user/create-article');
-        $form = $crawler->selectButton('Speichern')->form([
-            'content[title]' => 'Mit Bild',
-            'content[content]' => 'Artikeltext',
-            'content[backgroundColor]' => '#ffd400',
-        ]);
-        $form['content[imageFile]']->upload($this->makeJpeg('article.jpg'));
-        $this->client->submit($form);
+        $this->submitArticleWithoutALayout(
+            ['content[title]' => 'Mit Bild', 'content[content]' => 'Artikeltext', 'content[backgroundColor]' => '#ffd400'],
+            $this->makeJpeg('article.jpg'),
+        );
         self::assertResponseRedirects('/management/user#mein-slider');
 
         $this->em->clear();
@@ -482,12 +483,7 @@ final class ContentLifecycleTest extends AppWebTestCase
     public function testArticleWithNeitherImageNorColorIsRejected(): void
     {
         $this->client->loginUser($this->kitaA);
-        $crawler = $this->client->request('GET', '/management/user/create-article');
-        $form = $crawler->selectButton('Speichern')->form([
-            'content[title]' => 'Ohne alles',
-            'content[content]' => 'Artikeltext',
-        ]);
-        $this->client->submit($form);
+        $this->submitArticleWithoutALayout(['content[title]' => 'Ohne alles', 'content[content]' => 'Artikeltext']);
 
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('.form-errors', 'Bitte wählen Sie ein Foto oder Dokument aus');
@@ -652,7 +648,7 @@ final class ContentLifecycleTest extends AppWebTestCase
         self::assertNull($crawler->filter('.tv-article-title')->attr('align'));
 
         $crawler = $this->client->request('GET', '/management/user/create-article');
-        self::assertSame('0', $crawler->filter('input[name="content[titleCentered]"][checked]')->attr('value'));
+        self::assertSame('0', $crawler->filter('input[name="content[titleCentered]"]')->attr('value'));
     }
 
     public function testArticleFormSentWithoutATitleAlignmentIsSavedLeftAligned(): void

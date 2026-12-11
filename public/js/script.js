@@ -567,6 +567,409 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // NOTE: The TV slider and PIN entry logic lives in tv.js (strictly ES5 for
     // embedded TV browsers); the /slider/... pages load tv.js instead of this file.
+    // ---- Article with a layout -------------------------------------------
+    // The form of such an article keeps the arrangement of its slide in a
+    // hidden field: title, text and images are boxes counted in cells of the
+    // slide's raster. What is allowed is decided on the server (SlideLayout);
+    // the page only arranges, and asks the server for the slide after every
+    // change. Boxes are placed in steps of SNAP cells, large enough for a finger.
+    const SNAP = {x: 4, y: 3};
+    const UPLOAD_FAILED = 'Die Datei konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.';
+
+    const boxEntries = (layout) => {
+        const entries = [];
+        if (layout.title) entries.push({key: 'title', kind: 'title', box: layout.title});
+        if (layout.text) entries.push({key: 'text', kind: 'text', box: layout.text});
+        layout.images.forEach((box, index) => entries.push({key: `image-${index}`, kind: 'image', box}));
+
+        return entries;
+    };
+
+    const boxWithKey = (layout, key) => {
+        const entry = boxEntries(layout).find(candidate => candidate.key === key);
+
+        return entry ? entry.box : null;
+    };
+
+    const kindOf = (key) => key.split('-')[0];
+
+    const boxLabel = (key) => {
+        if (key === 'title') return 'Titel';
+        if (key === 'text') return 'Text';
+
+        return `Bild ${Number(key.split('-')[1]) + 1}`;
+    };
+
+    // The same layout with one box replaced, or removed when no box is given.
+    const layoutWithBox = (layout, key, box) => {
+        const changed = {...layout, images: layout.images.slice()};
+        if (kindOf(key) !== 'image') {
+            changed[key] = box;
+        } else if (box) {
+            changed.images[Number(key.split('-')[1])] = box;
+        } else {
+            changed.images.splice(Number(key.split('-')[1]), 1);
+        }
+
+        return changed;
+    };
+
+    const boxesOverlap = (one, other) => one.x < other.x + other.w && other.x < one.x + one.w
+        && one.y < other.y + other.h && other.y < one.y + one.h;
+
+    const sameArea = (one, other) => Boolean(one) === Boolean(other)
+        && (!one || (one.x === other.x && one.y === other.y && one.w === other.w && one.h === other.h));
+
+    const sameArrangement = (one, other) => sameArea(one.title, other.title) && sameArea(one.text, other.text)
+        && one.images.length === other.images.length
+        && one.images.every((image, index) => sameArea(image, other.images[index]));
+
+    // Every rectangle of whole snap steps on the slide.
+    const snapPlaces = (raster) => {
+        const places = [];
+        for (let x = 0; x < raster.columns; x += SNAP.x) {
+            for (let y = 0; y < raster.rows; y += SNAP.y) {
+                for (let w = SNAP.x; x + w <= raster.columns; w += SNAP.x) {
+                    for (let h = SNAP.y; y + h <= raster.rows; h += SNAP.y) {
+                        places.push({x, y, w, h});
+                    }
+                }
+            }
+        }
+
+        return places;
+    };
+
+    const largestFreePlace = (layout, raster, [smallestWidth, smallestHeight]) => {
+        const taken = boxEntries(layout).map(entry => entry.box);
+
+        return snapPlaces(raster)
+            .filter(place => place.w >= smallestWidth && place.h >= smallestHeight)
+            .filter(place => !taken.some(box => boxesOverlap(place, box)))
+            .reduce((largest, place) => (!largest || place.w * place.h > largest.w * largest.h ? place : largest), null);
+    };
+
+    const areaOf = (box) => ({x: box.x, y: box.y, w: box.w, h: box.h});
+
+    // A ready-made arrangement filled with what the slide has: the images in
+    // their order, title and text in the size they were written in.
+    const arrangedLike = (preset, layout) => {
+        const images = layout.images.filter(image => image.id !== null);
+
+        return {
+            ...preset,
+            title: preset.title && {...preset.title, size: layout.title ? layout.title.size : preset.title.size},
+            text: preset.text && {...preset.text, size: layout.text ? layout.text.size : preset.text.size},
+            images: preset.images.map((place, index) => (images[index] ? {...images[index], ...areaOf(place)} : place)),
+        };
+    };
+
+    const savableLayout = (layout) => JSON.stringify({...layout, images: layout.images.filter(image => image.id !== null)});
+
+    // Answers with the id of the stored image, or fails with the text to show.
+    const postForImageId = async (url, body) => {
+        let answer = null;
+        try {
+            const response = await fetch(url, {method: 'POST', body, headers: {'X-Requested-With': 'XMLHttpRequest'}});
+            answer = await response.json();
+        } catch {
+            // No answer the page can read: the connection is gone or the session has ended.
+        }
+
+        if (!answer || !answer.ok) {
+            throw new Error((answer && answer.error) || UPLOAD_FAILED);
+        }
+
+        return answer.id;
+    };
+
+    const drawSlideBoxes = (overlay, layout, raster, selectedKey, chooseImageLabel) => {
+        overlay.replaceChildren(...boxEntries(layout).map(({key, kind, box}) => {
+            const element = document.createElement('button');
+            element.type = 'button';
+            element.className = 'slide-box';
+            element.dataset.box = key;
+            element.style.left = `${box.x / raster.columns * 100}%`;
+            element.style.top = `${box.y / raster.rows * 100}%`;
+            element.style.width = `${box.w / raster.columns * 100}%`;
+            element.style.height = `${box.h / raster.rows * 100}%`;
+            element.classList.toggle('is-selected', key === selectedKey);
+            element.setAttribute('aria-pressed', String(key === selectedKey));
+            element.setAttribute('aria-label', `${boxLabel(key)}, Spalte ${box.x / SNAP.x + 1} bis ${(box.x + box.w) / SNAP.x}, Zeile ${box.y / SNAP.y + 1} bis ${(box.y + box.h) / SNAP.y}`);
+            if (kind === 'image' && box.id === null) {
+                element.classList.add('is-empty');
+                element.textContent = chooseImageLabel;
+            }
+
+            return element;
+        }));
+    };
+
+    const initSlideEditor = () => {
+        const editor = document.querySelector('[data-slide-editor]');
+        if (!editor) return;
+
+        const form = editor.closest('form');
+        const frame = editor.querySelector('iframe');
+        const overlay = editor.querySelector('[data-slide-overlay]');
+        const layoutField = form.querySelector('input[name$="[layout]"]');
+        const titleCenteredField = editor.querySelector('[data-slide-title-centered]');
+        const imageInput = editor.querySelector('[data-slide-image-input]');
+        const sizeSelect = editor.querySelector('[data-slide-size]');
+        const problem = editor.querySelector('[data-slide-problem]');
+        const announcement = editor.querySelector('[data-slide-announcement]');
+        const presets = JSON.parse(editor.dataset.presets);
+        const smallest = JSON.parse(editor.dataset.smallest);
+        const raster = {columns: Number(editor.dataset.columns), rows: Number(editor.dataset.rows)};
+
+        let state = {layout: JSON.parse(editor.dataset.layout), titleCentered: titleCenteredField.value === '1'};
+        let selectedKey = null;
+        let keyAwaitingImage = null;
+        let isUploading = false;
+        let latestRequest = 0;
+        let renderTimer = null;
+        const earlier = [];
+        const later = [];
+
+        const say = (text) => {
+            announcement.textContent = text;
+        };
+
+        const showProblem = (text) => {
+            problem.textContent = text;
+            problem.hidden = text === '';
+        };
+
+        const markOverflow = (viewport) => {
+            const overflowing = {title: false, text: false};
+            viewport.querySelectorAll('.tv-box').forEach(box => {
+                const key = box.querySelector('.tv-article-title') ? 'title' : box.querySelector('.tv-article-body') ? 'text' : null;
+                if (key) overflowing[key] = box.scrollHeight > box.clientHeight + 1;
+            });
+
+            Object.keys(overflowing).forEach(key => {
+                const element = overlay.querySelector(`[data-box="${key}"]`);
+                if (element) element.classList.toggle('is-overflowing', overflowing[key]);
+            });
+            editor.querySelectorAll('[data-slide-overflow]').forEach(note => {
+                note.hidden = !overflowing.title && !overflowing.text;
+            });
+        };
+
+        const render = async () => {
+            const viewport = frame.contentDocument && frame.contentDocument.getElementById('tv-slider');
+            if (!viewport) return;
+
+            syncWysiwygFields(form);
+            const request = ++latestRequest;
+            const response = await fetch(editor.dataset.previewUrl, {method: 'POST', body: new FormData(form), headers: {'X-Requested-With': 'XMLHttpRequest'}});
+            const slide = await response.text();
+            if (response.status !== 200 || request !== latestRequest) return;
+
+            viewport.innerHTML = slide;
+            markOverflow(viewport);
+        };
+
+        const renderSoon = () => {
+            clearTimeout(renderTimer);
+            renderTimer = setTimeout(render, 250);
+        };
+
+        const showTools = () => {
+            const kind = selectedKey ? kindOf(selectedKey) : 'none';
+            const box = selectedKey ? boxWithKey(state.layout, selectedKey) : null;
+            const shown = {none: ['none'], title: ['text', 'title', 'any'], text: ['text', 'any'], image: ['image', 'any']}[kind];
+
+            editor.querySelectorAll('[data-slide-tools]').forEach(tools => {
+                tools.hidden = !shown.includes(tools.dataset.slideTools);
+            });
+            if (kind === 'title' || kind === 'text') sizeSelect.value = box.size;
+            editor.querySelectorAll('[data-slide-title-align]').forEach(button => {
+                button.classList.toggle('is-active', (button.dataset.slideTitleAlign === '1') === state.titleCentered);
+            });
+            editor.querySelectorAll('[data-slide-fill]').forEach(button => {
+                button.classList.toggle('is-active', kind === 'image' && (button.dataset.slideFill === '1') === box.fill);
+            });
+        };
+
+        const showWhatCanBeAdded = () => {
+            const missing = {
+                image: state.layout.images.length < Number(editor.dataset.maxImages),
+                title: !state.layout.title,
+                text: !state.layout.text,
+            };
+            editor.querySelectorAll('[data-slide-add]').forEach(button => {
+                button.hidden = !missing[button.dataset.slideAdd];
+            });
+            editor.querySelectorAll('[data-slide-preset]').forEach(button => {
+                button.setAttribute('aria-pressed', String(sameArrangement(presets[button.dataset.slidePreset].layout, state.layout)));
+            });
+        };
+
+        const show = () => {
+            layoutField.value = savableLayout(state.layout);
+            titleCenteredField.value = state.titleCentered ? '1' : '0';
+            drawSlideBoxes(overlay, state.layout, raster, selectedKey, editor.dataset.chooseImageLabel);
+            showTools();
+            showWhatCanBeAdded();
+            editor.querySelector('[data-slide-undo]').disabled = earlier.length === 0;
+            editor.querySelector('[data-slide-redo]').disabled = later.length === 0;
+            render();
+        };
+
+        const change = (changed, said) => {
+            earlier.push(state);
+            later.length = 0;
+            state = {...state, ...changed};
+            showProblem('');
+            show();
+            say(said);
+        };
+
+        const stepThroughHistory = (from, to, said) => {
+            if (from.length === 0) return;
+
+            to.push(state);
+            state = from.pop();
+            selectedKey = null;
+            show();
+            say(said);
+        };
+
+        const select = (key) => {
+            selectedKey = key;
+            show();
+            say(key ? `${boxLabel(key)} ausgewählt` : '');
+        };
+
+        const changeSelectedBox = (changes, said) => {
+            const box = {...boxWithKey(state.layout, selectedKey), ...changes};
+            change({layout: layoutWithBox(state.layout, selectedKey, box)}, said);
+        };
+
+        const add = (kind) => {
+            const place = largestFreePlace(state.layout, raster, smallest[kind]);
+            if (!place) {
+                showProblem('Auf der Seite ist kein Platz mehr. Entfernen Sie zuerst ein Element oder wählen Sie eine andere Aufteilung.');
+                return;
+            }
+
+            const box = kind === 'image' ? {...place, id: null, fill: true, focusX: 50, focusY: 50} : {...place, size: 'm'};
+            const key = kind === 'image' ? `image-${state.layout.images.length}` : kind;
+            selectedKey = key;
+            change({layout: layoutWithBox(state.layout, key, box)}, `${boxLabel(key)} hinzugefügt`);
+        };
+
+        const removeSelected = () => {
+            const key = selectedKey;
+            selectedKey = null;
+            change({layout: layoutWithBox(state.layout, key, null)}, `${boxLabel(key)} entfernt`);
+        };
+
+        const chooseImageFor = (key) => {
+            if (isUploading) return;
+
+            keyAwaitingImage = key;
+            imageInput.click();
+        };
+
+        // Resolves when the image is in its place or the failure is shown.
+        const waitForImage = async (key, isDocument, upload) => {
+            const element = overlay.querySelector(`[data-box="${key}"]`);
+            isUploading = true;
+            editor.classList.add('is-uploading');
+            element.classList.add('is-empty');
+            element.textContent = isDocument ? 'Das Dokument wird in ein Bild umgewandelt…' : 'Wird hochgeladen…';
+            showProblem('');
+
+            try {
+                const id = await upload();
+                selectedKey = key;
+                change({layout: layoutWithBox(state.layout, key, {...boxWithKey(state.layout, key), id})}, `${boxLabel(key)} eingefügt`);
+            } catch (failure) {
+                showProblem(failure.message);
+                show();
+            } finally {
+                isUploading = false;
+                editor.classList.remove('is-uploading');
+            }
+        };
+
+        const uploadChosenImage = () => {
+            const file = imageInput.files[0];
+            imageInput.value = '';
+            if (!file) return;
+
+            const body = new FormData();
+            body.append('_token', editor.dataset.imageUploadToken);
+            body.append('image', file);
+            if (editor.dataset.articleId) body.append('article', editor.dataset.articleId);
+
+            waitForImage(keyAwaitingImage, DOCUMENT_NAME.test(file.name), () => postForImageId(editor.dataset.imageUploadUrl, body));
+        };
+
+        // An article shown beside its image so far brings that image along.
+        const takeOverTheArticlesImage = () => {
+            if (!editor.dataset.adoptUrl || state.layout.images.length === 0) return;
+
+            const body = new FormData();
+            body.append('_token', editor.dataset.imageUploadToken);
+            waitForImage('image-0', false, () => postForImageId(editor.dataset.adoptUrl, body)).then(() => {
+                // The article comes with its image: that is no step to take back.
+                earlier.length = 0;
+                selectedKey = null;
+                show();
+            });
+        };
+
+        overlay.addEventListener('click', (event) => {
+            const element = event.target.closest('[data-box]');
+            if (isUploading) return;
+            if (!element) {
+                select(null);
+                return;
+            }
+
+            select(element.dataset.box);
+            if (boxWithKey(state.layout, selectedKey).id === null) {
+                chooseImageFor(selectedKey);
+            }
+        });
+        imageInput.addEventListener('change', uploadChosenImage);
+
+        editor.querySelector('[data-slide-undo]').addEventListener('click', () => stepThroughHistory(earlier, later, 'Rückgängig gemacht'));
+        editor.querySelector('[data-slide-redo]').addEventListener('click', () => stepThroughHistory(later, earlier, 'Wiederholt'));
+        editor.querySelector('[data-slide-remove]').addEventListener('click', removeSelected);
+        editor.querySelector('[data-slide-replace]').addEventListener('click', () => chooseImageFor(selectedKey));
+        sizeSelect.addEventListener('change', () => {
+            changeSelectedBox({size: sizeSelect.value}, `Schriftgröße geändert: ${sizeSelect.selectedOptions[0].textContent}`);
+        });
+        editor.querySelectorAll('[data-slide-title-align]').forEach(button => {
+            button.addEventListener('click', () => change({titleCentered: button.dataset.slideTitleAlign === '1'}, button.title));
+        });
+        editor.querySelectorAll('[data-slide-fill]').forEach(button => {
+            button.addEventListener('click', () => changeSelectedBox({fill: button.dataset.slideFill === '1'}, button.title));
+        });
+        editor.querySelectorAll('[data-slide-add]').forEach(button => {
+            button.addEventListener('click', () => add(button.dataset.slideAdd));
+        });
+        editor.querySelectorAll('[data-slide-preset]').forEach(button => {
+            button.addEventListener('click', () => {
+                selectedKey = null;
+                change({layout: arrangedLike(presets[button.dataset.slidePreset].layout, state.layout)}, `Aufteilung: ${button.textContent.trim()}`);
+            });
+        });
+
+        // The size select and the layout field belong to the form too, but
+        // their changes are shown at once.
+        form.addEventListener('input', (event) => {
+            if (!editor.querySelector('.slide-editor-stage').contains(event.target)) renderSoon();
+        });
+        frame.addEventListener('load', render);
+        fitFrameToItsScreen(frame);
+        show();
+        takeOverTheArticlesImage();
+    };
 
     // Article form: sent after the session has ended, it would arrive at the
     // login page and the article would be lost. The form asks first and
@@ -1314,6 +1717,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initBackgroundChoice();
     initColorSuggestions();
     initSlidePreview();
+    initSlideEditor();
     initSessionCheck();
     initBulkActions();
     initImagePreview();

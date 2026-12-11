@@ -64,6 +64,103 @@ final class ArticleLayoutFormTest extends AppWebTestCase
         self::assertNotNull($this->sliderItemFor($article, $article->getCreator()));
     }
 
+    public function testANewArticleStartsWithItsImageBesideTheTextAndIsOfferedTheOtherArrangements(): void
+    {
+        $this->client->loginUser($this->kita);
+        $editor = $this->client->request('GET', '/management/user/create-article')->filter('[data-slide-editor]');
+
+        $layout = json_decode($editor->attr('data-layout'), true);
+        self::assertSame(['x' => 0, 'y' => 0, 'w' => 24, 'h' => 24, 'id' => null], array_slice($layout['images'][0], 0, 5));
+        self::assertSame('', $editor->attr('data-adopt-url'));
+        self::assertSelectorTextContains('[data-slide-preset="image-left"]', 'Bild links, Text rechts');
+        self::assertSelectorTextContains('[data-slide-preset="text-only"]', 'Nur Text');
+        self::assertSelectorCount(8, '[data-slide-preset]');
+    }
+
+    public function testANewArticleSentAsThePageShowsItIsSavedWithoutThePlaceThatGotNoImage(): void
+    {
+        $this->client->loginUser($this->kita);
+        $crawler = $this->client->request('GET', '/management/user/create-article');
+        $this->client->submit($crawler->selectButton('Speichern')->form([
+            'content[title]' => 'Ohne Skript',
+            'content[content]' => 'Text',
+        ]));
+        self::assertResponseRedirects('/management/user#mein-slider');
+
+        $layout = $this->storedArticle('Ohne Skript')->getLayout();
+        self::assertSame([], $layout->images);
+        self::assertNotNull($layout->text);
+    }
+
+    public function testAnArticleWhoseSlideShowsNoTextNeedsNone(): void
+    {
+        $this->client->loginUser($this->kita);
+        $image = $this->uploadImage('plakat.jpg');
+        $onlyAnImage = ['version' => 1, 'title' => null, 'text' => null, 'images' => [
+            ['x' => 0, 'y' => 0, 'w' => 48, 'h' => 24, 'id' => $image, 'fill' => false, 'focusX' => 50, 'focusY' => 50],
+        ]];
+
+        $this->submitNewArticle('Plakat', $onlyAnImage, ['content[content]' => '']);
+        self::assertResponseRedirects('/management/user#mein-slider');
+
+        self::assertNull($this->storedArticle('Plakat')->getLayout()->text);
+    }
+
+    public function testAnArticleWhoseSlideShowsTextNeedsSome(): void
+    {
+        $this->client->loginUser($this->kita);
+
+        $this->submitNewArticle('Leer', self::TEXT_ONLY, ['content[content]' => '']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.form-errors', 'Bitte geben Sie einen Inhalt an.');
+    }
+
+    public function testAnArticleBesideItsImageKeepsItsOwnFormAndIsOfferedTheLayout(): void
+    {
+        $article = $this->makeArticle($this->kita, 'Sommerfest');
+        $this->client->loginUser($this->kita);
+
+        $crawler = $this->client->request('GET', '/management/user/edit-content/' . $article->getId());
+        self::assertSelectorNotExists('[data-slide-editor]');
+        self::assertSelectorExists('[data-slide-preview]');
+        $link = $crawler->selectLink('Aufteilung frei gestalten')->link();
+
+        $editor = $this->client->click($link)->filter('[data-slide-editor]');
+        $layout = json_decode($editor->attr('data-layout'), true);
+        self::assertSame(['x' => 0, 'y' => 0, 'w' => 24, 'h' => 24], array_slice($layout['images'][0], 0, 4));
+        self::assertSame('/management/user/article-image/of-article/' . $article->getId(), $editor->attr('data-adopt-url'));
+        self::assertStringEndsWith('?article=' . $article->getId(), $editor->attr('data-preview-url'));
+
+        self::assertNull($this->storedArticle('Sommerfest')->getLayout());
+    }
+
+    public function testAnArticleOnAColourIsOfferedTheLayoutWithNothingButText(): void
+    {
+        $article = $this->makeArticle($this->kita, 'Elternbrief');
+        $article->setImageUrl(null)->setBackgroundColor('#ffd400');
+        $this->em->flush();
+        $this->client->loginUser($this->kita);
+
+        $editor = $this->client->request('GET', sprintf('/management/user/edit-content/%d?layout=1', $article->getId()))
+            ->filter('[data-slide-editor]');
+
+        self::assertSame([], json_decode($editor->attr('data-layout'), true)['images']);
+        self::assertSame('', $editor->attr('data-adopt-url'));
+        self::assertSame('#ffd400', $this->client->getCrawler()->filter('input[name="content[backgroundColor]"]')->attr('value'));
+    }
+
+    public function testAnArticleWithALayoutIsEditedOnTheSlideWithTheLayoutItHas(): void
+    {
+        $article = $this->publishLayoutArticle($this->kita, 'Ausflug');
+        $this->client->loginUser($this->kita);
+
+        $editor = $this->client->request('GET', '/management/user/edit-content/' . $article->getId())->filter('[data-slide-editor]');
+
+        self::assertSame($article->getLayout()->toArray(), json_decode($editor->attr('data-layout'), true));
+        self::assertSame((string) $article->getId(), $editor->attr('data-article-id'));
+    }
+
     public function testAnArticleWithALayoutNeedsNoImage(): void
     {
         $this->client->loginUser($this->kita);
@@ -346,12 +443,13 @@ final class ArticleLayoutFormTest extends AppWebTestCase
     }
 
     /**
-     * @param array<mixed> $layout
+     * @param array<mixed>          $layout
+     * @param array<string, string> $fields
      */
-    private function submitNewArticle(string $title, array $layout): void
+    private function submitNewArticle(string $title, array $layout, array $fields = []): void
     {
         $crawler = $this->client->request('GET', '/management/user/create-article');
-        $form = $crawler->selectButton('Speichern')->form([
+        $form = $crawler->selectButton('Speichern')->form($fields + [
             'content[title]' => $title,
             'content[content]' => 'Artikeltext',
             'content[backgroundColor]' => '#ffd400',
