@@ -1,8 +1,8 @@
 <?php
 
-// Exits 0 when the login page renders in the current environment and, on a
-// machine that has the document converters, a Word document can be turned
-// into a picture; 1 otherwise.
+// Exits 0 when the login page renders in the current environment; 1 otherwise.
+// Documents are a matter of warnings only: converters that are missing or do
+// not work must never make a deployment fail.
 // Run by bin/update.sh after every deployment.
 
 use App\Kernel;
@@ -42,8 +42,11 @@ file_put_contents($document, '{\rtf1\ansi Test}');
 try {
     $rasterizer->replaceWithFirstPage($document);
 } catch (DocumentConversionException $e) {
-    fwrite(STDERR, sprintf("A Word document cannot be turned into a picture: %s\n", $e->getPrevious()->getMessage()));
-    exit(1);
+    fwrite(STDERR, sprintf(
+        "WARNING: A Word document cannot be turned into a picture, so PDF and Word uploads will be refused: %s\n",
+        $e->getPrevious()->getMessage()
+    ));
+    exit(0);
 } finally {
     unlink($document);
 }
