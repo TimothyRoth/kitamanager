@@ -303,6 +303,86 @@ input[type="file"]::file-selector-button {
     text-decoration: underline;
 }
 
+/* Messages that lie over the page, below the app bar and out of the way
+   of an on-screen keyboard. */
+.toasts {
+    position: fixed;
+    top: 4.75rem;
+    left: 50%;
+    z-index: 30;
+    display: grid;
+    gap: var(--space-2);
+    width: min(32rem, calc(100vw - 2rem));
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.toast {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+    font-weight: 500;
+    color: var(--text);
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--border-strong);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    pointer-events: auto;
+}
+
+.toast > span {
+    flex: 1;
+    min-width: 0;
+}
+
+.toast-success {
+    border-left-color: var(--success);
+}
+
+.toast-danger {
+    border-left-color: var(--danger);
+}
+
+.toast-warning {
+    border-left-color: var(--warning);
+}
+
+.toast-close {
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: calc(var(--space-2) * -1) 0;
+    padding: 0;
+    font: inherit;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: var(--text-muted);
+    background: none;
+    border: 0;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+}
+
+.toast-close:hover {
+    color: var(--text);
+    background-color: var(--surface-sunken);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .toast {
+        animation: toast-arrives 0.2s ease-out;
+    }
+}
+
+@keyframes toast-arrives {
+    from {
+        opacity: 0;
+        transform: translateY(-0.5rem);
+    }
+}
+
 .badge {
     display: inline-flex;
     align-items: center;

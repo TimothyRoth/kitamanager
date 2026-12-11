@@ -80,30 +80,88 @@ Gut zu wissen:
 
 ## 5. Artikel schreiben
 
-Ein Artikel ist eine Textseite, zum Beispiel ein Elternbrief oder ein Termin. Neben
-dem Text steht ein Bild – oder der Text steht ohne Bild auf einer Hintergrundfarbe.
+Ein Artikel ist eine Seite, die Sie selbst gestalten, zum Beispiel ein Elternbrief, ein
+Termin oder ein Rückblick mit Fotos. Auf der Seite stehen ein Titel, ein Text und bis
+zu vier Bilder; jedes davon ist ein **Element**. Wo die Elemente stehen und wie groß
+sie sind, bestimmen Sie.
+
+Sie sehen den Artikel so, wie ihn der Fernseher zeigt, und arbeiten direkt darin.
 
 1. Tippen Sie auf **Artikel schreiben**.
-2. Geben Sie einen **Titel** ein und wählen Sie darunter, ob er linksbündig oder
-   zentriert steht.
-3. Schreiben Sie den **Inhalt**. Die Leiste über dem Text bietet Überschriften,
-   Fettdruck, Kursiv, Unterstreichen, Aufzählungen und zentrierten Text; die Pfeile
-   nehmen den letzten Schritt zurück, der Radierer entfernt die Formatierung. Aus
-   anderen Programmen eingefügter Text verliert Schriftarten, Farben, Links und
-   Bilder – der Text selbst bleibt erhalten.
-4. Wählen Sie den **Hintergrund**. Bei **Bild** wählen Sie ein Foto oder ein Dokument
-   aus; von einem Dokument steht die erste Seite als Bild neben dem Text, die Vorschau
-   zeigt sie nach kurzer Zeit. Bei **Farbe** tippen Sie auf eine der vorgeschlagenen
-   Farben oder wählen im Farbfeld eine eigene; die Schrift wird automatisch hell oder
-   dunkel.
-5. Die **Vorschau** zeigt den Artikel so, wie ihn der Fernseher zeigt. Erscheint
-   dort der Hinweis, dass der Text nicht vollständig auf den Fernseher passt, kürzen
-   Sie ihn.
-6. Legen Sie bei Bedarf fest, welche Kitas den Artikel sehen sollen, und tippen Sie
-   auf **Speichern**.
+2. Tippen Sie auf **Aufteilung** und wählen Sie, wie die Seite aufgebaut ist, zum
+   Beispiel **Bild links, Text rechts**, **Nur Text** oder **Zwei Bilder**. Sie können
+   die Aufteilung jederzeit wechseln; Titel, Text und Bilder bleiben erhalten. Nur
+   Bilder, für die die neue Aufteilung keinen Platz hat, entfallen.
+3. Tippen Sie den **Titel** an und dann noch einmal: Jetzt schreiben Sie direkt auf der
+   Seite. Genauso schreiben Sie den **Text**. Statt des zweiten Tippens können Sie auch
+   **Schreiben** in der Leiste wählen. Mit **Fertig** beenden Sie das Schreiben.
+4. Tippen Sie auf ein dunkles Feld mit der Aufschrift **Foto oder Dokument auswählen**
+   und wählen Sie ein Foto oder ein Dokument aus. Von einem Dokument erscheint die
+   erste Seite als Bild. Ein Feld, das kein Bild bekommt, bleibt auf dem Fernseher leer.
+5. Tippen Sie auf **Hintergrund** und wählen Sie eine der vorgeschlagenen Farben oder
+   im Farbfeld eine eigene. Die Schrift wird automatisch hell oder dunkel, solange Sie
+   ihr keine eigene Farbe geben.
+6. Legen Sie bei Bedarf unter der Seite fest, welche Kitas den Artikel sehen sollen,
+   und tippen Sie auf **Speichern**.
 
-Beim Bearbeiten können Sie den Hintergrund wechseln. Stellen Sie von **Bild** auf
-**Farbe** um, wird das bisherige Bild gelöscht.
+Ein Artikel braucht einen Titel; der Text darf leer bleiben.
+
+### Elemente ändern
+
+Tippen Sie ein Element an. Es bekommt einen Rahmen, und die Leiste über der Seite
+zeigt, was Sie damit tun können. Tippen Sie neben die Seite, ist kein Element mehr
+ausgewählt.
+
+| Element | Möglichkeiten |
+|---|---|
+| **Titel** | Schreiben, Schriftgröße (klein, normal, groß, sehr groß), Schriftfarbe, linksbündig, zentriert oder rechtsbündig, entfernen |
+| **Text** | Schreiben, Schriftgröße, Schriftfarbe, entfernen; beim Schreiben außerdem Überschriften, Fettdruck, Kursiv, Unterstreichen, Aufzählungen und die Ausrichtung des markierten Textes |
+| **Bild** | **Ganz zeigen** oder **Feld füllen**, **Ausschnitt wählen**, **Ersetzen**, entfernen |
+
+- **Verschieben:** Ziehen Sie das angetippte Element mit dem Finger an eine freie
+  Stelle. Ziehen Sie es mitten auf ein anderes Element, tauschen die beiden die Plätze.
+- **Größe ändern:** Ziehen Sie an der Ecke unten rechts oder oben links am
+  angetippten Element. Kleiner als seine Mindestgröße wird ein Element nicht.
+- Elemente rasten beim Loslassen ein und überlappen sich nie. Ist an der Stelle kein
+  Platz, bleibt das Element, wo es war, und eine Meldung sagt es Ihnen.
+- Die fertigen Aufteilungen füllen die Seite ganz aus. Um ein Element an eine andere
+  Stelle zu ziehen, machen Sie deshalb zuerst ein Element kleiner – oder Sie tauschen
+  zwei Elemente: Beim Ziehen sehen Sie vor dem Loslassen, wohin das andere wandert.
+- Verlassen Sie die Seite, ohne zu speichern, fragt die Seite nach.
+- **Ganz zeigen** zeigt das ganze Bild, auch wenn im Feld Ränder frei bleiben. **Feld
+  füllen** füllt das Feld; dabei wird das Bild am Rand beschnitten. Mit **Ausschnitt
+  wählen** schieben Sie das Bild in seinem Feld zurecht und tippen dann auf **Fertig**.
+- Die **Schriftfarbe** wählen Sie über den farbigen Punkt in der Leiste; **Auto** gibt
+  die Farbe wieder frei, die Schrift ist dann hell oder dunkel, passend zum Hintergrund.
+  Eine Farbe gilt für den ganzen Titel oder den ganzen Text.
+- Ist kein Element ausgewählt und auf der Seite noch Platz, bietet die Leiste
+  **+ Bild**, **+ Titel** und **+ Text** an. Entfernen Sie den Titel von der Seite,
+  fragt die Seite oben neben **Hintergrund** nach einem **Namen des Artikels**,
+  unter dem Sie ihn in **Meine Inhalte** finden.
+- Die beiden Pfeile links in der Leiste nehmen den letzten Schritt zurück oder
+  wiederholen ihn – auch die Hintergrundfarbe und das, was Sie zuletzt geschrieben haben.
+- Aus anderen Programmen eingefügter Text verliert Schriftarten, Farben, Links und
+  Bilder – der Text selbst bleibt erhalten.
+- Passt die Leiste nicht ganz auf den Bildschirm, wischen Sie sie zur Seite. Beim
+  Schreiben eines Textes zeigt sie alle Formate in mehreren Zeilen.
+- Ein Dokument wird zunächst ganz gezeigt, damit nichts von der Seite abgeschnitten wird.
+- Wählen Sie eine Schriftfarbe, die auf dem Hintergrund kaum zu lesen ist, weist eine
+  Meldung darauf hin.
+
+Auf einem Smartphone ist die Seite zu klein zum Ziehen. Dort gestalten Sie den Artikel
+mit den Aufteilungen und den Schaltflächen.
+
+Wird ein Element farbig umrandet und erscheint oben die Meldung, dass der Text nicht
+vollständig in sein Element passt, kürzen Sie den Text, wählen Sie eine kleinere Schrift
+oder geben Sie dem Text mehr Platz. Speichern können Sie trotzdem.
+
+### Artikel, die vor der freien Aufteilung entstanden sind
+
+Ältere Artikel bleiben, wie sie sind. Beim Bearbeiten sehen Sie das bisherige Formular
+mit **Hintergrund** (Bild oder Farbe). Möchten Sie einen solchen Artikel frei gestalten,
+tippen Sie dort auf **Aufteilung frei gestalten**: Die Seite beginnt mit der Aufteilung,
+die dem bisherigen Aussehen entspricht, und übernimmt das Bild. Erst wenn Sie
+speichern, wird der Artikel umgestellt.
 
 Halten Sie Artikel kurz: Der Fernseher zeigt jede Seite nur einige Sekunden und wird
 aus einigen Metern Entfernung gelesen.

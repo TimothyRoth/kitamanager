@@ -1,7 +1,9 @@
 {# The fields of an article beside a live preview of its slide.
    Expects: form, submit_label, current_image (address of the stored image or null) #}
 
-<div class="article-editor" data-session-url="{{ path('app_management_article_session') }}">
+<div class="article-editor" data-session-url="{{ path('app_management_article_session') }}"
+     data-image-upload-url="{{ path('app_management_upload_article_image') }}"
+     data-image-upload-token="{{ csrf_token('upload-article-image') }}">
     <div class="article-editor-text">
         {{ form_row(form.title) }}
         {{ form_row(form.titleCentered) }}
@@ -20,16 +22,7 @@
             {{ form_row(form.imageFile) }}
         </div>
         <div class="form-row" data-background-panel="color">
-            {{ form_label(form.backgroundColor) }}
-            {{ form_errors(form.backgroundColor) }}
-            <div class="color-choice">
-                {{ form_widget(form.backgroundColor) }}
-                {% for color in ['#002d55', '#e60005', '#1a1a1a', '#2e7d32', '#2f80ed', '#ffd400', '#fff4d6', '#ffffff'] %}
-                    <button type="button" class="color-suggestion" style="background-color: {{ color }}"
-                            data-color-suggestion="{{ color }}" aria-label="Farbe {{ color }} übernehmen"></button>
-                {% endfor %}
-            </div>
-            <p class="help-text">Die Schrift wird automatisch hell oder dunkel, damit sie lesbar bleibt.</p>
+            {{ include('management/_color_field.html.twig') }}
         </div>
     </div>
 
@@ -48,14 +41,9 @@
     </aside>
 
     <div class="article-editor-rest">
+        {{ form_errors(form) }}
         {{ form_rest(form) }}
-        <div class="form-row" data-session-ended hidden>
-            <p class="alert alert-danger" role="alert">
-                Sie sind nicht mehr angemeldet. Ihre Eingaben sind noch nicht gespeichert.
-                Bitte <a href="{{ path('app_login') }}" target="_blank" rel="noopener">melden Sie sich in einem neuen Tab an</a>,
-                kehren Sie dann zu diesem Tab zurück und klicken Sie erneut auf „{{ submit_label }}“.
-            </p>
-        </div>
+        {{ include('management/_session_ended_note.html.twig') }}
         <button type="submit" class="btn btn-primary btn-large">{{ submit_label }}</button>
     </div>
 </div>

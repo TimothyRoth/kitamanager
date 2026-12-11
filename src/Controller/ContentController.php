@@ -5,10 +5,12 @@ namespace App\Controller;
 use App\Entity\Content;
 use App\Entity\User;
 use App\Form\ContentType as ContentFormType;
+use App\Layout\LayoutPresets;
 use App\Enum\ContentType as eContentType;
 use App\Repository\ContentRepository;
 use App\Repository\SliderItemRepository;
 use App\Security\Dashboard;
+use App\Service\ArticleImageStore;
 use App\Service\AudienceSynchronizer;
 use App\Service\ContentPublisher;
 use App\Service\DocumentConversionException;
@@ -37,6 +39,7 @@ final class ContentController extends ManagementController
         EntityManagerInterface $entityManager,
         private readonly TvImagePreparer $tvImagePreparer,
         private readonly ContentPublisher $contentPublisher,
+        private readonly ArticleImageStore $articleImageStore,
         private readonly AudienceSynchronizer $audienceSynchronizer,
         private readonly LoggerInterface $logger,
     ) {
@@ -124,38 +127,10 @@ final class ContentController extends ManagementController
     #[IsGranted('ROLE_USER')]
     public function uploadImage(Request $request): JsonResponse
     {
-        // Body exceeded post_max_size: PHP dropped the whole request payload.
-        if ($this->isTruncatedUpload($request)) {
-            return $this->uploadError('Die Datei ist zu groß. Erlaubt sind maximal 25 MB pro Datei.');
-        }
-
-        if (!$this->isCsrfTokenValid('upload-image', $request->request->getString('_token'))) {
-            return $this->uploadError('Ungültiger CSRF-Token. Bitte laden Sie die Seite neu.');
-        }
-
         $file = $request->files->get('image');
-        if (!$file instanceof UploadedFile) {
-            return $this->uploadError('Die Datei konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.');
-        }
-
-        if (!$file->isValid()) {
-            // PHP rejected the file before our app code ran (e.g. upload_max_filesize).
-            if (in_array($file->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
-                return $this->uploadError('Die Datei ist zu groß. Erlaubt sind maximal 25 MB pro Datei.');
-            }
-
-            return $this->uploadError('Die Datei konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.');
-        }
-
-        if ($file->getSize() > ImageDownscaler::MAX_ORIGINAL_BYTES) {
-            return $this->uploadError(sprintf(
-                'Die Datei ist zu groß (%.1f MB). Erlaubt sind maximal 25 MB pro Datei.',
-                $file->getSize() / 1_000_000
-            ));
-        }
-
-        if (!in_array($file->getMimeType(), $this->tvImagePreparer->acceptedMimeTypes(), true)) {
-            return $this->uploadError($this->tvImagePreparer->unacceptedTypeMessage());
+        $refusal = $this->reasonToRefuseUpload($request, 'upload-image', $file);
+        if (null !== $refusal) {
+            return $this->uploadError($refusal);
         }
 
         try {
@@ -182,6 +157,151 @@ final class ContentController extends ManagementController
         $this->rememberUploadedImage();
 
         return $this->json(['ok' => true, 'downscaled' => $downscaled]);
+    }
+
+    /**
+     * Takes one image for an article that arranges its slide itself, the
+     * moment it is chosen: several originals do not fit the one request that
+     * saves the article. The article's layout then names the image by its id.
+     */
+    #[Route('/user/article-image', name: 'app_management_upload_article_image', methods: ['POST'])]
+    public function uploadArticleImage(Request $request): JsonResponse
+    {
+        $file = $request->files->get('image');
+        $refusal = $this->reasonToRefuseUpload($request, 'upload-article-image', $file);
+        if (null !== $refusal) {
+            return $this->uploadError($refusal);
+        }
+
+        $owner = $this->ownerOfArticleImages($request);
+        // A document takes long to convert. The session stays locked while it
+        // is open, and every other request of this login would wait for it.
+        $request->getSession()->save();
+
+        try {
+            $image = $this->articleImageStore->store($file, $owner);
+        } catch (DocumentConversionException | ImageDownscaleException $e) {
+            return $this->uploadError($e->getMessage());
+        } catch (\Exception $e) {
+            $this->logger->error('Storing an uploaded image failed.', ['exception' => $e]);
+
+            return $this->uploadError(self::IMAGE_NOT_STORED, Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+
+        return $this->json(['ok' => true, 'id' => $image->getId()]);
+    }
+
+    /**
+     * Makes the image an article shows beside its text available to a layout
+     * of that article.
+     */
+    #[Route('/user/article-image/of-article/{id}', name: 'app_management_adopt_article_image', methods: ['POST'])]
+    public function adoptArticleImage(Request $request, Content $content): JsonResponse
+    {
+        $this->denyAccessUnlessGranted('EDIT', $content);
+
+        if (!$this->isCsrfTokenValid('upload-article-image', $request->request->getString('_token'))) {
+            return $this->uploadError('Ungültiger CSRF-Token. Bitte laden Sie die Seite neu.');
+        }
+
+        if (null === $content->getImageUrl()) {
+            return $this->uploadError('Dieser Artikel hat kein Bild.');
+        }
+
+        try {
+            $image = $this->articleImageStore->storeCopyOf($content->getImageUrl(), $content->getCreator());
+        } catch (\Exception $e) {
+            $this->logger->error('Storing an uploaded image failed.', ['exception' => $e]);
+
+            return $this->uploadError(self::IMAGE_NOT_STORED, Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+
+        return $this->json(['ok' => true, 'id' => $image->getId()]);
+    }
+
+    /**
+     * What the form of an article with a layout starts from. The form's own
+     * field gets the part of it that could be saved as it is, so a form sent
+     * without its script still carries a layout.
+     *
+     * @return array{layout: array<string, mixed>, presets: array<string, mixed>, article_id: int|null, adopt_url: string|null}
+     */
+    private function slideEditorFor(Content $article, FormInterface $form): array
+    {
+        $layout = LayoutPresets::startingLayoutOf($article);
+        $form->get('layout')->setData(json_encode(LayoutPresets::withoutEmptyPlaces($layout)));
+
+        $hasAnImageToTakeOver = null === $article->getLayout() && null !== $article->getImageUrl();
+
+        return [
+            'layout' => $layout,
+            'presets' => LayoutPresets::all(),
+            'article_id' => $article->getId(),
+            'adopt_url' => $hasAnImageToTakeOver
+                ? $this->generateUrl('app_management_adopt_article_image', ['id' => $article->getId()])
+                : null,
+        ];
+    }
+
+    /**
+     * Images belong to the creator of their article, also when the admin
+     * edits the article of a Kita.
+     */
+    private function ownerOfArticleImages(Request $request): User
+    {
+        $articleId = $request->request->getInt('article');
+        if (0 === $articleId) {
+            /** @var User $user */
+            $user = $this->getUser();
+
+            return $user;
+        }
+
+        $article = $this->entityManager->find(Content::class, $articleId) ?? throw $this->createNotFoundException();
+        $this->denyAccessUnlessGranted('EDIT', $article);
+
+        return $article->getCreator();
+    }
+
+    /**
+     * @return string|null what to tell the user when the file cannot be taken, or null when it can
+     */
+    private function reasonToRefuseUpload(Request $request, string $csrfTokenId, mixed $file): ?string
+    {
+        // Body exceeded post_max_size: PHP dropped the whole request payload.
+        if ($this->isTruncatedUpload($request)) {
+            return 'Die Datei ist zu groß. Erlaubt sind maximal 25 MB pro Datei.';
+        }
+
+        if (!$this->isCsrfTokenValid($csrfTokenId, $request->request->getString('_token'))) {
+            return 'Ungültiger CSRF-Token. Bitte laden Sie die Seite neu.';
+        }
+
+        if (!$file instanceof UploadedFile) {
+            return 'Die Datei konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.';
+        }
+
+        if (!$file->isValid()) {
+            // PHP rejected the file before our app code ran (e.g. upload_max_filesize).
+            if (in_array($file->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+                return 'Die Datei ist zu groß. Erlaubt sind maximal 25 MB pro Datei.';
+            }
+
+            return 'Die Datei konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.';
+        }
+
+        if ($file->getSize() > ImageDownscaler::MAX_ORIGINAL_BYTES) {
+            return sprintf(
+                'Die Datei ist zu groß (%.1f MB). Erlaubt sind maximal 25 MB pro Datei.',
+                $file->getSize() / 1_000_000
+            );
+        }
+
+        if (!in_array($file->getMimeType(), $this->tvImagePreparer->acceptedMimeTypes(), true)) {
+            return $this->tvImagePreparer->unacceptedTypeMessage();
+        }
+
+        return null;
     }
 
     /**
@@ -229,12 +349,13 @@ final class ContentController extends ManagementController
         $creator = $this->getUser();
         $allowed = $this->audienceSynchronizer->allowedTargetUsers($creator);
 
-        $content = new Content();
+        $content = (new Content())->setType(eContentType::ARTICLE)->setCreator($creator);
         $form = $this->createForm(ContentFormType::class, $content, [
             'is_article' => true,
             'audience_choices' => $allowed,
             'audience_all_default' => true,
         ]);
+        $slideEditor = $this->slideEditorFor($content, $form);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -244,8 +365,6 @@ final class ContentController extends ManagementController
 
             if (null === $imageFile || $this->downscaleOrAddError($imageFile, $form)) {
                 try {
-                    $content->setType(eContentType::ARTICLE);
-                    $content->setCreator($creator);
                     $content->setBackgroundColor($backgroundColor);
                     ['ids' => $audienceIds, 'all' => $audienceAll] = $this->extractAudience($form);
                     $this->contentPublisher->publish($content, $imageFile, $audienceIds, $audienceAll);
@@ -264,6 +383,7 @@ final class ContentController extends ManagementController
             'form' => $form->createView(),
             'page_title' => 'Neuen Artikel erstellen',
             'submit_label' => 'Speichern',
+            'slide_editor' => $slideEditor,
         ], new Response(null, $this->statusFor($form)));
     }
 
@@ -299,6 +419,9 @@ final class ContentController extends ManagementController
             'audience_selected' => $selected,
             'audience_all_default' => $content->isAudienceAll(),
         ]);
+        // An article beside its image or on its colour keeps its own form until its owner asks for a layout.
+        $arrangesItsSlide = $isArticle && (null !== $content->getLayout() || $request->query->getBoolean('layout'));
+        $slideEditor = $arrangesItsSlide ? $this->slideEditorFor($content, $form) : null;
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -338,6 +461,7 @@ final class ContentController extends ManagementController
             'form' => $form->createView(),
             'page_title' => $isArticle ? 'Artikel bearbeiten' : 'Bild bearbeiten',
             'content' => $content,
+            'slide_editor' => $slideEditor,
         ], new Response(null, $this->statusFor($form)));
     }
 

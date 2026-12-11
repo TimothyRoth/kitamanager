@@ -427,6 +427,553 @@
     }
 }
 
+/* Article with a layout: a bar for whatever is selected, the slide, and beside
+   or below it what belongs to the whole slide. */
+.slide-editor > * + * {
+    margin-top: var(--space-3);
+}
+
+.slide-editor-stage > * + * {
+    margin-top: var(--space-2);
+}
+
+.slide-editor-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.slide-editor.is-uploading .slide-editor-head,
+.slide-editor.is-uploading .slide-editor-bar {
+    opacity: 0.5;
+}
+
+.slide-editor-name {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
+.slide-editor-save {
+    margin-left: auto;
+}
+
+.slide-editor-work {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+}
+
+/* The slide takes the width it gets, but never more height than the window
+   has left below page head and bar: it is in sight whole without wiping. */
+.slide-editor-screen {
+    width: 100%;
+    max-width: max(30rem, calc((100vh - 23rem) * 16 / 9));
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.slide-editor-dot {
+    display: inline-block;
+    width: 1.25rem;
+    height: 1.25rem;
+    vertical-align: -0.25rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+}
+
+/* A dialog over the page; the padding sits inside, so a tap on the dimmed
+   page around it hits the dialog element itself and closes it. */
+.sheet {
+    width: min(46rem, calc(100vw - 2rem));
+    max-height: calc(100vh - 2rem);
+    margin: auto;
+    padding: 0;
+    color: var(--text);
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+}
+
+.sheet::backdrop {
+    background-color: rgba(20, 27, 43, 0.55);
+}
+
+.sheet-body {
+    padding: var(--space-5);
+}
+
+.sheet-body > * + * {
+    margin-top: var(--space-4);
+}
+
+.sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.sheet-head h2 {
+    font-size: 1.25rem;
+}
+
+.sheet-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--control-height);
+    height: var(--control-height);
+    padding: 0;
+    color: var(--text);
+    background-color: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+}
+
+.sheet-close:hover {
+    border-color: var(--accent);
+}
+
+/* The dialog grows out of the middle and its arrangements follow one after
+   the other, clockwise. Only opacity moves on an entry: its transform is its
+   place in the circle. */
+@media (prefers-reduced-motion: no-preference) {
+    .sheet[open] {
+        animation: sheet-opens 0.18s ease-out;
+    }
+
+    .sheet[open]::backdrop {
+        animation: sheet-appears 0.18s ease-out;
+    }
+
+    .sheet-wheel[open] .preset {
+        animation: sheet-appears 0.2s ease-out backwards;
+        animation-delay: calc(0.08s + var(--place) * 0.03s);
+    }
+}
+
+@keyframes sheet-opens {
+    from {
+        opacity: 0;
+        transform: scale(0.92);
+    }
+}
+
+@keyframes sheet-appears {
+    from {
+        opacity: 0;
+    }
+}
+
+/* On a phone the arrangements are a list from top to bottom. */
+@media (max-width: 47.99rem) {
+    .sheet-wheel {
+        width: min(24rem, calc(100vw - 2rem));
+    }
+
+    .sheet-wheel .preset-list {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-2);
+    }
+
+    .sheet-wheel .preset {
+        grid-template-columns: 6rem minmax(0, 1fr);
+        align-items: center;
+        text-align: left;
+    }
+}
+
+/* From the size of an iPad on they float in a circle over the dimmed page,
+   around the button that closes the dialog: each entry is pushed from the
+   middle to its place, counted from the top. The dialog itself shows
+   nothing and takes no tap, so a tap between the entries closes it like a
+   tap beside it. */
+@media (min-width: 48rem) and (min-height: 43rem) {
+    .sheet-wheel {
+        width: 41rem;
+        height: 41rem;
+        overflow: visible;
+        background-color: transparent;
+        border: 0;
+        box-shadow: none;
+    }
+
+    .sheet-wheel::backdrop {
+        background-color: rgba(20, 27, 43, 0.72);
+        -webkit-backdrop-filter: blur(6px);
+        backdrop-filter: blur(6px);
+    }
+
+    .sheet-wheel .sheet-body {
+        position: relative;
+        height: 100%;
+        padding: 0;
+        pointer-events: none;
+    }
+
+    .sheet-wheel .sheet-head {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        margin: 0;
+        transform: translate(-50%, -50%);
+    }
+
+    .sheet-wheel .sheet-head h2 {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    /* Glass over the dimmed page, the same in both themes. */
+    .sheet-wheel .sheet-close {
+        width: 4.5rem;
+        height: 4.5rem;
+        pointer-events: auto;
+        color: #fff;
+        background-color: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
+        transition: background-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .sheet-wheel .sheet-close:hover,
+    .sheet-wheel .sheet-close:focus-visible {
+        background-color: rgba(255, 255, 255, 0.28);
+        border-color: rgba(255, 255, 255, 0.6);
+        transform: rotate(90deg);
+    }
+
+    .sheet-wheel .sheet-close svg {
+        width: 1.75rem;
+        height: 1.75rem;
+        stroke-width: 1.5;
+    }
+
+    .sheet-wheel .preset-list {
+        display: block;
+        margin: 0;
+    }
+
+    .sheet-wheel .preset {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 8rem;
+        height: 8.5rem;
+        align-content: center;
+        text-align: center;
+        pointer-events: auto;
+        border-color: transparent;
+        box-shadow: var(--shadow-lg);
+        transform:
+            translate(-50%, -50%)
+            rotate(calc(var(--place) * 360deg / var(--count) - 90deg))
+            translate(14.75rem)
+            rotate(calc(90deg - var(--place) * 360deg / var(--count)));
+    }
+}
+
+/* While a title or text is written, the finger goes through the overlay to
+   the frame, where the text is; every other box still takes a tap. */
+.slide-editor.is-writing .slide-editor-screen iframe {
+    pointer-events: auto;
+}
+
+.slide-editor.is-writing .slide-editor-overlay {
+    pointer-events: none;
+}
+
+.slide-editor.is-writing .slide-box {
+    pointer-events: auto;
+}
+
+.slide-editor.is-writing .slide-box.is-written {
+    pointer-events: none;
+}
+
+.slide-box.is-written .slide-box-grip {
+    display: none;
+}
+
+.slide-box[data-blank]:not([data-blank=""]):not(.is-written)::before {
+    content: attr(data-blank);
+    opacity: 0.75;
+}
+
+.slide-editor-notes > * + * {
+    margin-top: var(--space-2);
+}
+
+.slide-editor-bar {
+    align-items: center;
+    min-height: 3.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.slide-editor-formats {
+    display: contents;
+}
+
+.slide-editor-formats[hidden] {
+    display: none;
+}
+
+/* The bar keeps one row whatever is selected, so the slide below it never
+   jumps; tools that do not fit are reached by wiping the bar sideways. */
+.slide-editor-bar,
+.slide-editor-bar .wysiwyg-toolbar {
+    flex-wrap: nowrap;
+}
+
+.slide-editor-bar {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+}
+
+.slide-editor-bar > *,
+.slide-editor-bar .wysiwyg-group,
+.slide-editor-bar .wysiwyg-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.slide-editor-bar .wysiwyg-toolbar {
+    padding: 0;
+    background: none;
+    border: 0;
+}
+
+/* One pair of arrows in the bar: they take back steps on the slide. Typing
+   is taken back with the keyboard's own undo. */
+.slide-editor-bar [data-editor-command="undo"],
+.slide-editor-bar [data-editor-command="redo"] {
+    display: none;
+}
+
+.slide-editor-hint {
+    padding: 0 var(--space-2);
+    color: var(--text-muted);
+}
+
+.slide-editor-size {
+    width: auto;
+    min-height: var(--control-height);
+    padding: 0 var(--space-3);
+    font: inherit;
+    color: var(--text);
+    background-color: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+}
+
+/* A round dot of the colour, as large as a finger needs but drawn small. */
+.slide-editor-bar .slide-editor-color {
+    width: var(--control-height);
+    height: var(--control-height);
+    padding: var(--space-2);
+    background: none;
+    border: 0;
+    border-radius: var(--radius-pill);
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.slide-editor-color::-webkit-color-swatch-wrapper {
+    padding: 0;
+}
+
+/* Two rules: a browser drops a whole rule over a pseudo-element it does not know. */
+.slide-editor-color::-webkit-color-swatch {
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+}
+
+.slide-editor-color::-moz-color-swatch {
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+}
+
+.slide-editor-overlay {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+}
+
+/* Two outlines, a light and a dark one, so a box is visible on every
+   background colour and on every image. */
+.slide-box {
+    position: absolute;
+    padding: var(--space-2);
+    font: inherit;
+    font-weight: 600;
+    color: #ffffff;
+    background: none;
+    border: 0;
+    outline: 1px dashed rgba(255, 255, 255, 0.9);
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55);
+    cursor: pointer;
+}
+
+.slide-box.is-selected {
+    outline: 3px solid #ffffff;
+    outline-offset: -6px;
+    box-shadow: inset 0 0 0 3px var(--accent);
+}
+
+/* Only the selected box takes the finger: everywhere else on the slide a
+   swipe still scrolls the page. */
+.slide-box.is-selected {
+    touch-action: none;
+    cursor: move;
+}
+
+.slide-box.is-refused {
+    box-shadow: inset 0 0 0 3px var(--danger);
+}
+
+.slide-box.is-changing-places {
+    box-shadow: inset 0 0 0 3px var(--accent);
+}
+
+.slide-editor-overlay.is-cropping .slide-box.is-selected {
+    cursor: grab;
+}
+
+/* The corner that changes the size: as large as a finger needs. */
+.slide-box-grip {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: var(--control-height);
+    height: var(--control-height);
+    cursor: nwse-resize;
+    background:
+        linear-gradient(135deg, transparent 50%, #ffffff 50%, #ffffff 58%, var(--accent) 58%);
+    border-top-left-radius: var(--radius-sm);
+}
+
+.slide-box-grip-nw {
+    top: 0;
+    right: auto;
+    bottom: auto;
+    left: 0;
+    background:
+        linear-gradient(315deg, transparent 50%, #ffffff 50%, #ffffff 58%, var(--accent) 58%);
+    border-radius: 0 0 var(--radius-sm);
+}
+
+/* While a text is written its formats take as many rows as they need:
+   a bar wiped sideways would hide most of them. */
+.slide-editor.is-writing .slide-editor-bar,
+.slide-editor.is-writing .slide-editor-bar .wysiwyg-toolbar {
+    flex-wrap: wrap;
+    overflow-x: visible;
+}
+
+.slide-editor.is-writing .slide-editor-bar .wysiwyg-toolbar {
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.slide-editor-overlay.is-cropping .slide-box-grip {
+    display: none;
+}
+
+@media (max-width: 39.99rem) {
+    .slide-box.is-selected {
+        touch-action: auto;
+        cursor: pointer;
+    }
+
+    .slide-box-grip {
+        display: none;
+    }
+}
+
+.slide-box.is-empty {
+    background-color: rgba(0, 0, 0, 0.55);
+}
+
+.slide-box.is-overflowing {
+    box-shadow: inset 0 0 0 3px var(--warning);
+}
+
+.slide-editor.is-uploading .slide-box {
+    cursor: progress;
+}
+
+.preset-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: var(--space-3);
+}
+
+.preset {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: var(--space-2);
+    font: inherit;
+    font-size: 0.875rem;
+    color: var(--text);
+    background-color: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+}
+
+.preset:hover {
+    background-color: var(--surface-hover);
+}
+
+.preset[aria-pressed="true"] {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+    background-color: var(--accent-soft);
+}
+
+.preset-screen {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 9;
+    background-color: var(--surface-sunken);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+}
+
+.preset-box {
+    position: absolute;
+    border: 2px solid var(--surface-sunken);
+    border-radius: 4px;
+}
+
+.preset-box-image {
+    background-color: var(--accent);
+}
+
+.preset-box-title {
+    background-color: var(--text);
+}
+
+.preset-box-text {
+    background-color: var(--text-muted);
+}
+
+.slide-editor-fields {
+    max-width: 48rem;
+}
+
 .current-image {
     margin: 0;
 }

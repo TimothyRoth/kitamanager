@@ -2,10 +2,16 @@
 
 namespace App\Tests;
 
+use App\Entity\ArticleImage;
 use App\Entity\Content;
 use App\Entity\SliderItem;
 use App\Entity\User;
 use App\Enum\ContentType;
+use App\Enum\TextSize;
+use App\Layout\Area;
+use App\Layout\ImageBox;
+use App\Layout\SlideLayout;
+use App\Layout\TextBox;
 use App\Service\AudienceSynchronizer;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -83,6 +89,33 @@ trait DatabaseFixturesTrait
 
         $content = $this->makeArticle($creator, $title);
         $this->audience->syncContentAudience($content, $audienceIds, $audienceAll);
+        $this->em->flush();
+
+        return $content;
+    }
+
+    /**
+     * An article on dark blue that arranges its slide itself: the title over
+     * the whole width, below it the image on the left, filling its half, and
+     * the text on the right. Delivered to its creator.
+     */
+    protected function publishLayoutArticle(User $creator, string $title, string $imageUrl = '/uploads/test.jpg'): Content
+    {
+        $creator = $this->em->find(User::class, $creator->getId());
+        self::assertNotNull($creator);
+
+        $content = $this->makeArticle($creator, $title);
+        $content->setImageUrl(null)->setBackgroundColor(Content::DEFAULT_BACKGROUND_COLOR);
+        $image = new ArticleImage($creator, $imageUrl, 1600, 1200);
+        $content->addImage($image);
+        $this->em->flush();
+
+        $content->setLayout(new SlideLayout(
+            new TextBox(new Area(0, 0, 48, 3), TextSize::LARGE),
+            new TextBox(new Area(24, 3, 24, 21), TextSize::NORMAL),
+            [new ImageBox(new Area(0, 3, 24, 21), $image->getId(), true, 50, 50)],
+        ));
+        $this->audience->syncContentAudience($content, [], false);
         $this->em->flush();
 
         return $content;

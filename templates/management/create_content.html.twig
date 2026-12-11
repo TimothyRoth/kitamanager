@@ -25,7 +25,7 @@
                 'data-upload-success-url': path('app_management_user') ~ '#mein-slider'
             }}) }}
             {% if is_article %}
-                {{ include('management/_article_form.html.twig', {current_image: null}) }}
+                {{ include('management/_article_layout_form.html.twig') }}
             {% else %}
                 {{ form_widget(form) }}
                 <button type="submit" class="btn btn-primary btn-large">

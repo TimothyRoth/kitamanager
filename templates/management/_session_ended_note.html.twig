@@ -1,0 +1,9 @@
+{# Shown by script.js (initSessionCheck) when an article is sent after the session ended.
+   Expects: submit_label #}
+<div class="form-row" data-session-ended hidden>
+    <p class="alert alert-danger" role="alert">
+        Sie sind nicht mehr angemeldet. Ihre Eingaben sind noch nicht gespeichert.
+        Bitte <a href="{{ path('app_login') }}" target="_blank" rel="noopener">melden Sie sich in einem neuen Tab an</a>,
+        kehren Sie dann zu diesem Tab zurück und klicken Sie erneut auf „{{ submit_label }}“.
+    </p>
+</div>

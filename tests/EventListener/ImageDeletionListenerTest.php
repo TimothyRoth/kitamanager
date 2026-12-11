@@ -2,6 +2,7 @@
 
 namespace App\Tests\EventListener;
 
+use App\Entity\ArticleImage;
 use App\Entity\Content;
 use App\Entity\User;
 use App\Enum\ContentType;
@@ -77,5 +78,62 @@ final class ImageDeletionListenerTest extends AppKernelTestCase
         $this->em->flush();
 
         self::assertDirectoryDoesNotExist($userDir);
+    }
+
+    public function testRemovingAnArticleDeletesTheFilesOfItsImages(): void
+    {
+        $absolute = $this->storeFile('ausflug.jpg');
+        $article = $this->makeArticle($this->user, 'Ausflug');
+        $article->addImage(new ArticleImage($this->user, $this->urlOf('ausflug.jpg'), 1600, 1200));
+        $this->em->flush();
+
+        $this->em->remove($article);
+        $this->em->flush();
+
+        self::assertFileDoesNotExist($absolute);
+        self::assertSame(0, $this->em->getRepository(ArticleImage::class)->count([]));
+    }
+
+    public function testRemovingAnImageOfAnArticleDeletesItsFile(): void
+    {
+        $absolute = $this->storeFile('ausflug.jpg');
+        $image = new ArticleImage($this->user, $this->urlOf('ausflug.jpg'), 1600, 1200);
+        $this->em->persist($image);
+        $this->em->flush();
+
+        $this->em->remove($image);
+        $this->em->flush();
+
+        self::assertFileDoesNotExist($absolute);
+    }
+
+    public function testRemovingAUserRemovesTheImagesOfArticlesNeverSaved(): void
+    {
+        $this->storeFile('nie-gespeichert.jpg');
+        $this->em->persist(new ArticleImage($this->user, $this->urlOf('nie-gespeichert.jpg'), 1600, 1200));
+        $this->em->flush();
+        $this->em->clear();
+
+        $this->em->remove($this->em->find(User::class, $this->user->getId()));
+        $this->em->flush();
+
+        self::assertSame(0, $this->em->getRepository(ArticleImage::class)->count([]));
+        self::assertDirectoryDoesNotExist($this->uploadsDir . '/' . $this->user->getId());
+    }
+
+    private function storeFile(string $name): string
+    {
+        $userDir = $this->uploadsDir . '/' . $this->user->getId();
+        if (!is_dir($userDir)) {
+            mkdir($userDir, 0777, true);
+        }
+        file_put_contents($userDir . '/' . $name, 'jpeg-bytes');
+
+        return $userDir . '/' . $name;
+    }
+
+    private function urlOf(string $name): string
+    {
+        return '/uploads/' . $this->user->getId() . '/' . $name;
     }
 }

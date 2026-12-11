@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Enum\ContentType;
+use App\Layout\SlideLayout;
 use App\Repository\ContentRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -47,6 +48,15 @@ class Content
     #[ORM\Column(name: 'Content', type: Types::TEXT, nullable: true)]
     private ?string $content = null;
 
+    /**
+     * How an article arranges its slide, as SlideLayout::toArray() writes it.
+     * Without one the article is shown beside its image or on its colour.
+     *
+     * @var array<string, mixed>|null
+     */
+    #[ORM\Column(name: 'Layout', type: Types::JSON, nullable: true)]
+    private ?array $layout = null;
+
     #[ORM\Column(name: 'Created_At')]
     private ?\DateTimeImmutable $createdAt = null;
 
@@ -66,11 +76,20 @@ class Content
     #[ORM\OneToMany(targetEntity: SliderItem::class, mappedBy: 'content', cascade: ['persist', 'remove'], orphanRemoval: true, fetch: 'EXTRA_LAZY')]
     private Collection $sliderItems;
 
+    /**
+     * The images its layout places on the slide.
+     *
+     * @var Collection<int, ArticleImage>
+     */
+    #[ORM\OneToMany(targetEntity: ArticleImage::class, mappedBy: 'content', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    private Collection $images;
+
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
         $this->lastUpdatedAt = new \DateTimeImmutable();
         $this->sliderItems = new ArrayCollection();
+        $this->images = new ArrayCollection();
     }
 
     #[ORM\PreUpdate]
@@ -179,6 +198,18 @@ class Content
         return $this;
     }
 
+    public function getLayout(): ?SlideLayout
+    {
+        return null === $this->layout ? null : SlideLayout::fromArray($this->layout);
+    }
+
+    public function setLayout(?SlideLayout $layout): static
+    {
+        $this->layout = $layout?->toArray();
+
+        return $this;
+    }
+
     public function getCreatedAt(): ?\DateTimeImmutable
     {
         return $this->createdAt;
@@ -242,5 +273,41 @@ class Content
         }
 
         return $this;
+    }
+
+    /**
+     * @return Collection<int, ArticleImage>
+     */
+    public function getImages(): Collection
+    {
+        return $this->images;
+    }
+
+    public function addImage(ArticleImage $image): static
+    {
+        if (!$this->images->contains($image)) {
+            $this->images->add($image);
+            $image->setContent($this);
+        }
+
+        return $this;
+    }
+
+    public function removeImage(ArticleImage $image): static
+    {
+        $this->images->removeElement($image);
+
+        return $this;
+    }
+
+    public function imageWithId(int $id): ?ArticleImage
+    {
+        foreach ($this->images as $image) {
+            if ($image->getId() === $id) {
+                return $image;
+            }
+        }
+
+        return null;
     }
 }

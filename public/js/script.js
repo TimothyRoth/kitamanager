@@ -16,6 +16,44 @@ document.addEventListener('DOMContentLoaded', () => {
         ? 'Die Datei ist zu groß (max. 25 MB).'
         : 'Das Foto ist zu groß (max. 25 MB).';
 
+    // A message that lies over the page for a moment. One that reports a
+    // failure stays until it is closed, unless it is given its seconds.
+    const SECONDS_A_SUCCESS_STAYS = 6;
+    const showToast = (text, kind, seconds = kind === 'success' ? SECONDS_A_SUCCESS_STAYS : null) => {
+        let region = document.querySelector('.toasts');
+        if (!region) {
+            region = document.createElement('div');
+            region.className = 'toasts';
+            document.body.append(region);
+        }
+
+        const toast = document.createElement('div');
+        toast.className = `toast toast-${kind}`;
+        toast.setAttribute('role', kind === 'success' ? 'status' : 'alert');
+        const message = document.createElement('span');
+        message.textContent = text;
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'toast-close';
+        close.setAttribute('aria-label', 'Meldung schließen');
+        close.textContent = '×';
+        close.addEventListener('click', () => toast.remove());
+        toast.append(message, close);
+        region.append(toast);
+        if (seconds !== null) setTimeout(() => toast.remove(), seconds * 1000);
+
+        return toast;
+    };
+
+    // The messages a page comes with are boxes in its markup; with this
+    // script they become toasts.
+    const initFlashToasts = () => {
+        document.querySelectorAll('[data-flash]').forEach(flash => {
+            showToast(flash.textContent.replace(/\s+/g, ' ').trim(), flash.dataset.flash);
+            flash.remove();
+        });
+    };
+
     // What the server says to a document before it is uploaded: the picture
     // it makes of the first page, or why it cannot make one of this file.
     // Asked once per file and one file after the other, because a conversion
@@ -299,8 +337,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const ALIGNABLE_BLOCKS = 'p, div, h2, h3';
 
+    // The editor may stand in another document than the page: the article
+    // with a layout is written in the frame of its slide.
     const blocksInSelection = (editor) => {
-        const selection = window.getSelection();
+        const selection = editor.ownerDocument.getSelection();
         if (selection.rangeCount === 0) return [];
 
         const range = selection.getRangeAt(0);
@@ -312,7 +352,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // execCommand('justifyCenter') writes.
     const alignSelection = (editor, alignment) => {
         if (blocksInSelection(editor).length === 0) {
-            document.execCommand('formatBlock', false, 'p');
+            editor.ownerDocument.execCommand('formatBlock', false, 'p');
         }
 
         blocksInSelection(editor).forEach(block => {
@@ -325,16 +365,16 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const clearFormatting = (editor) => {
-        document.execCommand('removeFormat');
-        document.execCommand('formatBlock', false, 'p');
+        editor.ownerDocument.execCommand('removeFormat');
+        editor.ownerDocument.execCommand('formatBlock', false, 'p');
         alignSelection(editor, '');
     };
 
     const runEditorButton = (editor, button) => {
         if ('editorCommand' in button.dataset) {
-            document.execCommand(button.dataset.editorCommand);
+            editor.ownerDocument.execCommand(button.dataset.editorCommand);
         } else if ('editorBlock' in button.dataset) {
-            document.execCommand('formatBlock', false, button.dataset.editorBlock);
+            editor.ownerDocument.execCommand('formatBlock', false, button.dataset.editorBlock);
         } else if ('editorAlign' in button.dataset) {
             alignSelection(editor, button.dataset.editorAlign);
         } else {
@@ -344,10 +384,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const isEditorButtonActive = (editor, button) => {
         if ('editorCommand' in button.dataset) {
-            return document.queryCommandState(button.dataset.editorCommand);
+            return editor.ownerDocument.queryCommandState(button.dataset.editorCommand);
         }
         if ('editorBlock' in button.dataset) {
-            return document.queryCommandValue('formatBlock').toLowerCase() === button.dataset.editorBlock;
+            return editor.ownerDocument.queryCommandValue('formatBlock').toLowerCase() === button.dataset.editorBlock;
         }
         if ('editorAlign' in button.dataset) {
             const blocks = blocksInSelection(editor);
@@ -365,10 +405,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const pasteCleaned = async (cleanUrl, event) => {
         const html = event.clipboardData.getData('text/html');
         const text = event.clipboardData.getData('text/plain');
+        const page = event.target.ownerDocument;
         event.preventDefault();
 
         if (!html) {
-            document.execCommand('insertText', false, text);
+            page.execCommand('insertText', false, text);
             return;
         }
 
@@ -378,18 +419,49 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const response = await fetch(cleanUrl, {method: 'POST', body, headers: {'X-Requested-With': 'XMLHttpRequest'}});
             if (response.status !== 200) throw new Error(String(response.status));
-            document.execCommand('insertHTML', false, await response.text());
+            page.execCommand('insertHTML', false, await response.text());
         } catch {
-            document.execCommand('insertText', false, text);
+            page.execCommand('insertText', false, text);
         }
+    };
+
+    // The buttons of form/_editor_toolbar.html.twig act on the editor that is
+    // being written in, if there is one. Answers with the function that
+    // marks the formats at the cursor.
+    const bindEditorToolbar = (toolbar, editorInUse) => {
+        const buttons = Array.from(toolbar.querySelectorAll('button'));
+
+        const refreshToolbar = () => {
+            const editor = editorInUse();
+            buttons.forEach(button => {
+                const active = editor !== null && isEditorButtonActive(editor, button);
+                button.classList.toggle('is-active', active);
+                button.setAttribute('aria-pressed', String(active));
+            });
+        };
+
+        // A pressed button must not take the selection out of the editor.
+        toolbar.addEventListener('mousedown', (event) => event.preventDefault());
+        toolbar.addEventListener('click', (event) => {
+            const button = event.target.closest('button');
+            const editor = editorInUse();
+            if (!button || !editor) return;
+
+            editor.focus();
+            runEditorButton(editor, button);
+            editor.dispatchEvent(new Event('input', {bubbles: true}));
+            refreshToolbar();
+        });
+        toolbar.hidden = false;
+
+        return refreshToolbar;
     };
 
     // The article editor: an editable copy of the textarea under the toolbar
     // of form/_editor_toolbar.html.twig.
     const initWysiwyg = () => {
         document.querySelectorAll('.wysiwyg').forEach(textarea => {
-            const toolbar = textarea.parentNode.querySelector('[data-editor-toolbar]');
-            const buttons = Array.from(toolbar.querySelectorAll('button'));
+            const toolbar = textarea.form.querySelector('[data-editor-toolbar]');
 
             const editor = document.createElement('div');
             editor.className = 'wysiwyg-editor form-control';
@@ -397,32 +469,12 @@ document.addEventListener('DOMContentLoaded', () => {
             editor.innerHTML = textarea.value;
             textarea.parentNode.insertBefore(editor, textarea);
             textarea.style.display = 'none';
-            toolbar.hidden = false;
             document.execCommand('defaultParagraphSeparator', false, 'p');
 
             const updateTextarea = () => {
                 textarea.value = editor.innerHTML;
             };
-
-            const refreshToolbar = () => {
-                buttons.forEach(button => {
-                    const active = isEditorButtonActive(editor, button);
-                    button.classList.toggle('is-active', active);
-                    button.setAttribute('aria-pressed', String(active));
-                });
-            };
-
-            // A pressed button must not take the selection out of the editor.
-            toolbar.addEventListener('mousedown', (event) => event.preventDefault());
-            toolbar.addEventListener('click', (event) => {
-                const button = event.target.closest('button');
-                if (!button) return;
-
-                editor.focus();
-                runEditorButton(editor, button);
-                editor.dispatchEvent(new Event('input', {bubbles: true}));
-                refreshToolbar();
-            });
+            const refreshToolbar = bindEditorToolbar(toolbar, () => editor);
 
             editor.addEventListener('paste', (event) => pasteCleaned(toolbar.dataset.cleanUrl, event));
             editor.addEventListener('input', updateTextarea);
@@ -444,7 +496,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const form = choice.closest('form');
         const fileInput = form.querySelector('input[type="file"]');
-        const colorInput = form.querySelector('input[type="color"]');
         const hasStoredImage = form.querySelector('[data-slide-preview]').dataset.currentImage !== '';
 
         const apply = () => {
@@ -458,13 +509,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
         choice.addEventListener('change', apply);
         apply();
+    };
 
-        form.querySelectorAll('[data-color-suggestion]').forEach(button => {
+    // The colours suggested beside a colour field.
+    const initColorSuggestions = () => {
+        document.querySelectorAll('[data-color-suggestion]').forEach(button => {
+            const colorInput = button.closest('.color-choice').querySelector('input[type="color"]');
+
             button.addEventListener('click', () => {
                 colorInput.value = button.dataset.colorSuggestion;
                 colorInput.dispatchEvent(new Event('input', {bubbles: true}));
             });
         });
+    };
+
+    // The frame has the size of a TV picture (see .slide-preview-screen) and
+    // is scaled down to the box around it.
+    const fitFrameToItsScreen = (frame) => {
+        new ResizeObserver(() => {
+            frame.style.transform = `scale(${frame.parentNode.clientWidth / frame.offsetWidth})`;
+        }).observe(frame.parentNode);
     };
 
     // Article form: the slide as the TV will show it. The frame holds the TV
@@ -483,10 +547,7 @@ document.addEventListener('DOMContentLoaded', () => {
         let latestRequest = 0;
         let renderTimer = null;
 
-        // The frame has the size of a TV picture (see .slide-preview-screen).
-        new ResizeObserver(() => {
-            frame.style.transform = `scale(${frame.parentNode.clientWidth / frame.offsetWidth})`;
-        }).observe(frame.parentNode);
+        fitFrameToItsScreen(frame);
 
         const showImage = (viewport) => {
             const media = viewport.querySelector('.tv-article-media');
@@ -558,6 +619,970 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // NOTE: The TV slider and PIN entry logic lives in tv.js (strictly ES5 for
     // embedded TV browsers); the /slider/... pages load tv.js instead of this file.
+    // ---- Article with a layout -------------------------------------------
+    // The form of such an article keeps the arrangement of its slide in a
+    // hidden field: title, text and images are boxes counted in cells of the
+    // slide's raster. What is allowed is decided on the server (SlideLayout);
+    // the page only arranges, and asks the server for the slide after every
+    // change. Boxes are placed in steps of SNAP cells, large enough for a finger.
+    const SNAP = {x: 4, y: 3};
+    // Below this width a cell is too small for a finger: boxes are arranged with the buttons only.
+    const NARROWEST_WINDOW_FOR_DRAGGING = 640;
+    const UPLOAD_FAILED = 'Die Datei konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.';
+
+    const boxEntries = (layout) => {
+        const entries = [];
+        if (layout.title) entries.push({key: 'title', kind: 'title', box: layout.title});
+        if (layout.text) entries.push({key: 'text', kind: 'text', box: layout.text});
+        layout.images.forEach((box, index) => entries.push({key: `image-${index}`, kind: 'image', box}));
+
+        return entries;
+    };
+
+    const boxWithKey = (layout, key) => {
+        const entry = boxEntries(layout).find(candidate => candidate.key === key);
+
+        return entry ? entry.box : null;
+    };
+
+    const kindOf = (key) => key.split('-')[0];
+
+    const boxLabel = (key) => {
+        if (key === 'title') return 'Titel';
+        if (key === 'text') return 'Text';
+
+        return `Bild ${Number(key.split('-')[1]) + 1}`;
+    };
+
+    // The same layout with one box replaced, or removed when no box is given.
+    const layoutWithBox = (layout, key, box) => {
+        const changed = {...layout, images: layout.images.slice()};
+        if (kindOf(key) !== 'image') {
+            changed[key] = box;
+        } else if (box) {
+            changed.images[Number(key.split('-')[1])] = box;
+        } else {
+            changed.images.splice(Number(key.split('-')[1]), 1);
+        }
+
+        return changed;
+    };
+
+    const boxesOverlap = (one, other) => one.x < other.x + other.w && other.x < one.x + one.w
+        && one.y < other.y + other.h && other.y < one.y + one.h;
+
+    const sameArea = (one, other) => Boolean(one) === Boolean(other)
+        && (!one || (one.x === other.x && one.y === other.y && one.w === other.w && one.h === other.h));
+
+    const sameArrangement = (one, other) => sameArea(one.title, other.title) && sameArea(one.text, other.text)
+        && one.images.length === other.images.length
+        && one.images.every((image, index) => sameArea(image, other.images[index]));
+
+    // Every rectangle of whole snap steps on the slide.
+    const snapPlaces = (raster) => {
+        const places = [];
+        for (let x = 0; x < raster.columns; x += SNAP.x) {
+            for (let y = 0; y < raster.rows; y += SNAP.y) {
+                for (let w = SNAP.x; x + w <= raster.columns; w += SNAP.x) {
+                    for (let h = SNAP.y; y + h <= raster.rows; h += SNAP.y) {
+                        places.push({x, y, w, h});
+                    }
+                }
+            }
+        }
+
+        return places;
+    };
+
+    const largestFreePlace = (layout, raster, [smallestWidth, smallestHeight]) => {
+        const taken = boxEntries(layout).map(entry => entry.box);
+
+        return snapPlaces(raster)
+            .filter(place => place.w >= smallestWidth && place.h >= smallestHeight)
+            .filter(place => !taken.some(box => boxesOverlap(place, box)))
+            .reduce((largest, place) => (!largest || place.w * place.h > largest.w * largest.h ? place : largest), null);
+    };
+
+    const areaOf = (box) => ({x: box.x, y: box.y, w: box.w, h: box.h});
+
+    const lookOf = (textBox) => ({size: textBox.size, align: textBox.align, color: textBox.color});
+
+    // A ready-made arrangement filled with what the slide has: the images
+    // from the top left on, title and text in the size, on the side and in the colour
+    // they were written in.
+    const arrangedLike = (preset, layout) => {
+        const images = layout.images.filter(image => image.id !== null).sort((one, other) => one.y - other.y || one.x - other.x);
+
+        return {
+            ...preset,
+            title: preset.title && {...preset.title, ...lookOf(layout.title || preset.title)},
+            text: preset.text && {...preset.text, ...lookOf(layout.text || preset.text)},
+            images: preset.images.map((place, index) => (images[index] ? {...images[index], ...areaOf(place)} : place)),
+        };
+    };
+
+    const savableLayout = (layout) => JSON.stringify({...layout, images: layout.images.filter(image => image.id !== null)});
+
+    const SESSION_ENDED = 'Sie sind nicht mehr angemeldet. Bitte melden Sie sich in einem neuen Tab an und versuchen Sie es dann erneut.';
+
+    // Answers with the id of the stored image, or fails with the text to show.
+    const postForImageId = async (url, body) => {
+        let answer = null;
+        try {
+            const response = await fetch(url, {method: 'POST', body, headers: {'X-Requested-With': 'XMLHttpRequest'}});
+            if (response.headers.has('X-Redirect-To')) answer = {ok: false, error: SESSION_ENDED};
+            answer = answer || await response.json();
+        } catch {
+            // No answer the page can read: the connection is gone or the session has ended.
+        }
+
+        if (!answer || !answer.ok) {
+            throw new Error((answer && answer.error) || UPLOAD_FAILED);
+        }
+
+        return answer.id;
+    };
+
+    const positionOf = (box) => `Spalte ${box.x / SNAP.x + 1} bis ${(box.x + box.w) / SNAP.x}, Zeile ${box.y / SNAP.y + 1} bis ${(box.y + box.h) / SNAP.y}`;
+
+    const fitsOnSlide = (area, raster, [smallestWidth, smallestHeight]) => area.x >= 0 && area.y >= 0
+        && area.x + area.w <= raster.columns && area.y + area.h <= raster.rows
+        && area.w >= smallestWidth && area.h >= smallestHeight;
+
+    const liesMostlyOn = (area, box) => {
+        const shared = Math.max(0, Math.min(area.x + area.w, box.x + box.w) - Math.max(area.x, box.x))
+            * Math.max(0, Math.min(area.y + area.h, box.y + box.h) - Math.max(area.y, box.y));
+
+        return shared > area.w * area.h / 2;
+    };
+
+    // The layout with a box at another area, or null where the box may not be.
+    // A box moved with its middle and more than half of itself onto another
+    // changes places with it, so one step too far changes nothing.
+    const layoutWithBoxAt = (layout, key, area, raster, smallest) => {
+        const box = boxWithKey(layout, key);
+        if (!fitsOnSlide(area, raster, smallest[kindOf(key)])) return null;
+
+        const inTheWay = boxEntries(layout).filter(entry => entry.key !== key && boxesOverlap(area, entry.box));
+        if (inTheWay.length === 0) return layoutWithBox(layout, key, {...box, ...area});
+
+        const isMoved = area.w === box.w && area.h === box.h;
+        const middle = {x: area.x + area.w / 2, y: area.y + area.h / 2};
+        const other = inTheWay.find(entry => middle.x >= entry.box.x && middle.x < entry.box.x + entry.box.w
+            && middle.y >= entry.box.y && middle.y < entry.box.y + entry.box.h);
+        if (!isMoved || !other || !liesMostlyOn(area, other.box)) return null;
+
+        if (!fitsOnSlide(areaOf(box), raster, smallest[other.kind]) || !fitsOnSlide(areaOf(other.box), raster, smallest[kindOf(key)])) {
+            return null;
+        }
+
+        return layoutWithBox(layoutWithBox(layout, key, {...box, ...areaOf(other.box)}), other.key, {...other.box, ...areaOf(box)});
+    };
+
+    const between = (lowest, value, highest) => Math.min(Math.max(value, lowest), highest);
+
+    // The area of a box moved, or made larger or smaller at its lower right
+    // ('se') or upper left ('nw') corner, by so many cells: it stays on the
+    // slide and above its smallest size.
+    const movedArea = (area, columns, rows, raster) => ({
+        ...area,
+        x: between(0, area.x + columns, raster.columns - area.w),
+        y: between(0, area.y + rows, raster.rows - area.h),
+    });
+
+    const resizedArea = (area, columns, rows, raster, [smallestWidth, smallestHeight], corner = 'se') => {
+        if (corner === 'se') {
+            return {
+                ...area,
+                w: between(smallestWidth, area.w + columns, raster.columns - area.x),
+                h: between(smallestHeight, area.h + rows, raster.rows - area.y),
+            };
+        }
+
+        const right = area.x + area.w;
+        const bottom = area.y + area.h;
+        const x = between(0, area.x + columns, right - smallestWidth);
+        const y = between(0, area.y + rows, bottom - smallestHeight);
+
+        return {...area, x, y, w: right - x, h: bottom - y};
+    };
+
+    const placeOnSlide = (element, area, raster) => {
+        element.style.left = `${area.x / raster.columns * 100}%`;
+        element.style.top = `${area.y / raster.rows * 100}%`;
+        element.style.width = `${area.w / raster.columns * 100}%`;
+        element.style.height = `${area.h / raster.rows * 100}%`;
+    };
+
+    const drawSlideBoxes = (overlay, layout, raster, selectedKey, chooseImageLabel) => {
+        overlay.replaceChildren(...boxEntries(layout).map(({key, kind, box}) => {
+            const element = document.createElement('button');
+            element.type = 'button';
+            element.className = 'slide-box';
+            element.dataset.box = key;
+            placeOnSlide(element, box, raster);
+            element.classList.toggle('is-selected', key === selectedKey);
+            element.setAttribute('aria-pressed', String(key === selectedKey));
+            element.setAttribute('aria-label', `${boxLabel(key)}, ${positionOf(box)}`);
+            if (kind === 'image' && box.id === null) {
+                element.classList.add('is-empty');
+                element.textContent = chooseImageLabel;
+            }
+            if (key === selectedKey) {
+                element.append(...['se', 'nw'].map(corner => {
+                    const grip = document.createElement('span');
+                    grip.className = `slide-box-grip slide-box-grip-${corner}`;
+                    grip.dataset.slideGrip = corner;
+
+                    return grip;
+                }));
+            }
+
+            return element;
+        }));
+    };
+
+    // Moving the selected box with a finger, the mouse or a pen: the box
+    // itself moves it, the grip at its corner changes its size, and while the
+    // crop of an image is being chosen the image is pushed inside its box.
+    // The element is only placed anew while it is dragged: drawing the overlay
+    // again would end the drag.
+    const bindBoxDragging = (overlay, raster, smallest, slide) => {
+        let drag = null;
+
+        const cellsDragged = (event) => ({
+            columns: Math.round((event.clientX - drag.x) / overlay.clientWidth * raster.columns / SNAP.x) * SNAP.x,
+            rows: Math.round((event.clientY - drag.y) / overlay.clientHeight * raster.rows / SNAP.y) * SNAP.y,
+        });
+
+        // Pushed only along the side on which the image is cut: the other
+        // way nothing would be seen now and the crop would shift later.
+        const cropDragged = (event, box) => layoutWithBox(slide.layout(), drag.key, {
+            ...box,
+            focusX: drag.isCut.sideways ? Math.round(between(0, box.focusX - (event.clientX - drag.x) / drag.element.clientWidth * 100, 100)) : box.focusX,
+            focusY: drag.isCut.upright ? Math.round(between(0, box.focusY - (event.clientY - drag.y) / drag.element.clientHeight * 100, 100)) : box.focusY,
+        });
+
+        // The other boxes stand where letting go now would put them, so a
+        // change of places is seen before it happens.
+        const showWhereTheOthersWouldBe = (layout) => {
+            overlay.querySelectorAll('.slide-box').forEach(element => {
+                if (element === drag.element) return;
+
+                const now = boxWithKey(slide.layout(), element.dataset.box);
+                const then = boxWithKey(layout || slide.layout(), element.dataset.box);
+                placeOnSlide(element, then, raster);
+                element.classList.toggle('is-changing-places', !sameArea(then, now));
+            });
+        };
+
+        const giveUp = () => {
+            if (!drag) return;
+
+            drag = null;
+            slide.cancelDrag();
+        };
+
+        overlay.addEventListener('pointerdown', (event) => {
+            const element = event.target.closest('.slide-box.is-selected');
+            if (!element || !event.isPrimary || window.innerWidth < NARROWEST_WINDOW_FOR_DRAGGING) return;
+
+            const grip = event.target.closest('[data-slide-grip]');
+            drag = {element, key: element.dataset.box, x: event.clientX, y: event.clientY, layout: null, hasMoved: false};
+            drag.action = slide.isCropping() ? 'crop' : grip ? 'resize' : 'move';
+            drag.corner = grip && grip.dataset.slideGrip;
+            drag.isCut = drag.action === 'crop' ? slide.whereTheImageIsCut(drag.key) : null;
+            element.setPointerCapture(event.pointerId);
+        });
+
+        overlay.addEventListener('pointermove', (event) => {
+            if (!drag) return;
+
+            const box = boxWithKey(slide.layout(), drag.key);
+            if (drag.action === 'crop') {
+                drag.layout = cropDragged(event, box);
+                drag.hasMoved = true;
+                slide.previewDrag(drag.layout);
+                return;
+            }
+
+            const {columns, rows} = cellsDragged(event);
+            const area = drag.action === 'resize' ? resizedArea(areaOf(box), columns, rows, raster, smallest[kindOf(drag.key)], drag.corner) : movedArea(areaOf(box), columns, rows, raster);
+            drag.hasMoved = drag.hasMoved || !sameArea(area, box);
+            drag.layout = sameArea(area, box) ? null : layoutWithBoxAt(slide.layout(), drag.key, area, raster, smallest);
+            placeOnSlide(drag.element, area, raster);
+            drag.element.classList.toggle('is-refused', drag.layout === null && !sameArea(area, box));
+            showWhereTheOthersWouldBe(drag.layout);
+        });
+
+        overlay.addEventListener('pointerup', () => {
+            if (!drag) return;
+
+            const {layout, hasMoved} = drag;
+            drag = null;
+            if (hasMoved) slide.endDrag(layout);
+        });
+
+        // The system takes the finger away, for a scroll or a gesture of its own.
+        overlay.addEventListener('pointercancel', giveUp);
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') giveUp();
+        });
+    };
+
+    const initSlideEditor = () => {
+        const editor = document.querySelector('[data-slide-editor]');
+        if (!editor) return;
+
+        const form = editor.closest('form');
+        const frame = editor.querySelector('iframe');
+        const overlay = editor.querySelector('[data-slide-overlay]');
+        const layoutField = form.querySelector('input[name$="[layout]"]');
+        const imageInput = editor.querySelector('[data-slide-image-input]');
+        const sizeSelect = editor.querySelector('[data-slide-size]');
+        const announcement = editor.querySelector('[data-slide-announcement]');
+        const presets = JSON.parse(editor.dataset.presets);
+        const smallest = JSON.parse(editor.dataset.smallest);
+        const raster = {columns: Number(editor.dataset.columns), rows: Number(editor.dataset.rows)};
+
+        const colorInput = editor.querySelector('[data-slide-color]');
+        const titleField = form.querySelector('input[name$="[title]"]');
+        const textField = form.querySelector('textarea[name$="[content]"]');
+        const backgroundInput = form.querySelector('input[name$="[backgroundColor]"]');
+        // Everything the arrows of the bar take back and bring again.
+        let state = {layout: JSON.parse(editor.dataset.layout), background: backgroundInput.value, title: titleField.value, text: textField.value};
+        let selectedKey = null;
+        let writingKey = null;
+        let keyAwaitingImage = null;
+        let isUploading = false;
+        let isCropping = false;
+        let hasJustDragged = false;
+        let hasUnsavedChanges = false;
+        let isAskingForTheTitle = false;
+        let latestRequest = 0;
+        let renderTimer = null;
+        const earlier = [];
+        const later = [];
+
+        const say = (text) => {
+            announcement.textContent = text;
+        };
+
+        let problemToast = null;
+        const showProblem = (text) => {
+            if (problemToast) problemToast.remove();
+            problemToast = text === '' ? null : showToast(text, 'danger');
+        };
+
+        // Told once when text stops fitting; a closed note comes back only
+        // after the text has fitted in between.
+        let overflowToast = null;
+        const tellAboutOverflow = (isOverflowing) => {
+            if (isOverflowing === (overflowToast !== null)) return;
+
+            if (overflowToast) overflowToast.remove();
+            overflowToast = isOverflowing
+                ? showToast('Der Text passt nicht vollständig in sein Element. Kürzen Sie ihn, wählen Sie eine kleinere Schrift oder geben Sie ihm mehr Platz.', 'warning')
+                : null;
+        };
+
+        const markOverflow = (viewport) => {
+            const overflowing = {title: false, text: false};
+            viewport.querySelectorAll('.tv-box').forEach(box => {
+                const key = box.querySelector('.tv-article-title') ? 'title' : box.querySelector('.tv-article-body') ? 'text' : null;
+                if (key) overflowing[key] = box.scrollHeight > box.clientHeight + 1;
+            });
+
+            Object.keys(overflowing).forEach(key => {
+                const element = overlay.querySelector(`[data-box="${key}"]`);
+                if (element) element.classList.toggle('is-overflowing', overflowing[key]);
+            });
+            tellAboutOverflow(overflowing.title || overflowing.text);
+        };
+
+        const render = async () => {
+            const viewport = frame.contentDocument && frame.contentDocument.getElementById('tv-slider');
+            if (!viewport) return;
+
+            const request = ++latestRequest;
+            const response = await fetch(editor.dataset.previewUrl, {method: 'POST', body: new FormData(form), headers: {'X-Requested-With': 'XMLHttpRequest'}});
+            const slide = await response.text();
+            if (response.headers.has('X-Redirect-To')) showProblem(SESSION_ENDED);
+            if (response.status !== 200 || request !== latestRequest) return;
+
+            viewport.innerHTML = slide;
+            keepWhatWasWrittenMeanwhile();
+            markOverflow(viewport);
+            letWrite();
+        };
+
+        const renderSoon = () => {
+            clearTimeout(renderTimer);
+            renderTimer = setTimeout(render, 250);
+        };
+
+        const writtenElement = (key) => frame.contentDocument.querySelector(key === 'title' ? '.tv-box .tv-article-title' : '.tv-box .tv-article-body');
+
+        // Title and text are written on the slide itself: the element in the
+        // frame becomes editable, the box of the overlay above it lets the
+        // finger through, and every key is copied into the form's field. The
+        // slide is not fetched anew for a typed key, that would take the
+        // cursor away; when it is fetched for another reason, writing goes on
+        // at the end of the text.
+        const letWrite = () => {
+            editor.classList.toggle('is-writing', writingKey !== null);
+            overlay.querySelectorAll('.slide-box').forEach(box => {
+                box.classList.toggle('is-written', box.dataset.box === writingKey);
+            });
+            const written = writingKey && writtenElement(writingKey);
+            // An element just added is on the slide only with the next answer.
+            if (!written) return;
+
+            written.contentEditable = 'true';
+            written.style.minHeight = '100%';
+            written.style.outline = 'none';
+            written.focus();
+
+            const end = frame.contentDocument.createRange();
+            end.selectNodeContents(written);
+            end.collapse(false);
+            frame.contentDocument.getSelection().removeAllRanges();
+            frame.contentDocument.getSelection().addRange(end);
+        };
+
+        // The slide that arrives was asked for some keys ago: the fields
+        // know what has been written since.
+        const keepWhatWasWrittenMeanwhile = () => {
+            const written = writingKey && writtenElement(writingKey);
+            if (!written) return;
+
+            if (writingKey === 'title') {
+                written.textContent = titleField.value;
+            } else {
+                written.innerHTML = textField.value;
+            }
+        };
+
+        const copyWhatIsWritten = () => {
+            hasUnsavedChanges = true;
+            const written = writtenElement(writingKey);
+            if (writingKey === 'title') {
+                titleField.value = written.textContent.trim();
+                titleField.dispatchEvent(new Event('input'));
+            } else {
+                const isEmpty = written.textContent.trim() === '' && !written.querySelector('li');
+                textField.value = isEmpty ? '' : written.innerHTML;
+            }
+        };
+
+        // A box without anything written says what it is for.
+        const labelBlankBoxes = () => {
+            [['title', titleField.value, 'Titel'], ['text', textField.value, 'Text']].forEach(([key, written, label]) => {
+                const box = overlay.querySelector(`[data-box="${key}"]`);
+                if (box) box.dataset.blank = written.trim() === '' ? label : '';
+            });
+        };
+
+        const bindWritingOnTheSlide = () => {
+            const page = frame.contentDocument;
+            const refreshFormats = bindEditorToolbar(editor.querySelector('[data-editor-toolbar]'), () => (writingKey === 'text' ? writtenElement('text') : null));
+
+            page.execCommand('defaultParagraphSeparator', false, 'p');
+            page.addEventListener('input', () => {
+                if (!writingKey) return;
+
+                copyWhatIsWritten();
+                labelBlankBoxes();
+                markOverflow(page.getElementById('tv-slider'));
+            });
+            page.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') stopWriting();
+                if (event.key === 'Enter' && writingKey === 'title') event.preventDefault();
+            });
+            page.addEventListener('paste', (event) => {
+                if (writingKey === 'text') {
+                    pasteCleaned(editor.querySelector('[data-editor-toolbar]').dataset.cleanUrl, event);
+                } else if (writingKey === 'title') {
+                    event.preventDefault();
+                    page.execCommand('insertText', false, event.clipboardData.getData('text/plain').replace(/\s+/g, ' '));
+                }
+            });
+            page.addEventListener('selectionchange', refreshFormats);
+        };
+
+        // The colour the server gave a title or text that has none of its own,
+        // read from the slide as "#rrggbb" for the colour field.
+        const colorShownFor = (kind) => {
+            const written = writtenElement(kind);
+            if (!written) return '#ffffff';
+
+            const parts = getComputedStyle(written).color.match(/\d+/g).slice(0, 3);
+
+            return '#' + parts.map(part => Number(part).toString(16).padStart(2, '0')).join('');
+        };
+
+        const showTools = () => {
+            const kind = selectedKey ? kindOf(selectedKey) : 'none';
+            const box = selectedKey ? boxWithKey(state.layout, selectedKey) : null;
+            const shown = {none: ['none'], title: ['text', 'title'], text: ['text'], image: ['image', 'any']}[kind];
+            if (kind === 'title' || kind === 'text') {
+                shown.push(...(writingKey ? ['writing'] : ['write', 'any']));
+            }
+            if (writingKey === 'text') shown.push('text-formats');
+
+            editor.querySelectorAll('[data-slide-tools]').forEach(tools => {
+                tools.hidden = !shown.includes(tools.dataset.slideTools);
+            });
+            if (kind === 'title' || kind === 'text') {
+                sizeSelect.value = box.size;
+                colorInput.value = box.color || colorShownFor(kind);
+                editor.querySelector('[data-slide-color-automatic]').classList.toggle('is-active', box.color === null);
+            }
+            editor.querySelectorAll('[data-slide-title-align]').forEach(button => {
+                button.classList.toggle('is-active', kind === 'title' && button.dataset.slideTitleAlign === box.align);
+            });
+            editor.querySelectorAll('[data-slide-fill]').forEach(button => {
+                button.classList.toggle('is-active', kind === 'image' && (button.dataset.slideFill === '1') === box.fill);
+            });
+
+            const crop = editor.querySelector('[data-slide-crop]');
+            crop.hidden = !(kind === 'image' && box.fill && box.id !== null);
+            crop.textContent = isCropping ? 'Fertig' : 'Ausschnitt wählen';
+            crop.classList.toggle('is-active', isCropping);
+            overlay.classList.toggle('is-cropping', isCropping);
+        };
+
+        const showWhatCanBeAdded = () => {
+            const missing = {
+                image: state.layout.images.length < Number(editor.dataset.maxImages),
+                title: !state.layout.title,
+                text: !state.layout.text,
+            };
+            // Offered only while the slide has a free place large enough for it.
+            editor.querySelectorAll('[data-slide-add]').forEach(button => {
+                const kind = button.dataset.slideAdd;
+                button.hidden = !missing[kind] || largestFreePlace(state.layout, raster, smallest[kind]) === null;
+            });
+            // The title names the article in lists as well: a slide without one still asks for it.
+            editor.querySelector('[data-slide-name]').hidden = Boolean(state.layout.title);
+            editor.querySelectorAll('[data-slide-preset]').forEach(button => {
+                button.setAttribute('aria-pressed', String(sameArrangement(presets[button.dataset.slidePreset].layout, state.layout)));
+            });
+        };
+
+        const showControls = () => {
+            if (writingKey !== selectedKey) writingKey = null;
+
+            layoutField.value = savableLayout(state.layout);
+            drawSlideBoxes(overlay, state.layout, raster, selectedKey, editor.dataset.chooseImageLabel);
+            labelBlankBoxes();
+            showTools();
+            showWhatCanBeAdded();
+            editor.querySelector('[data-slide-undo]').disabled = earlier.length === 0;
+            editor.querySelector('[data-slide-redo]').disabled = later.length === 0;
+        };
+
+        const show = () => {
+            showControls();
+            render();
+        };
+
+        // The cursor is set at once, without waiting for the server: a
+        // touch keyboard only comes up for a focus that follows the finger.
+        const startWriting = (key) => {
+            selectedKey = key;
+            writingKey = key;
+            isCropping = false;
+            showControls();
+            letWrite();
+            say(`${boxLabel(key)} schreiben`);
+        };
+
+        const stopWriting = () => {
+            if (!writingKey) return;
+
+            writingKey = null;
+            takeWhatWasWritten();
+            show();
+            say('Fertig geschrieben');
+        };
+
+        const BARELY_READABLE = 1.6;
+        const brightnessOf = (color) => {
+            const [red, green, blue] = [1, 3, 5].map(at => parseInt(color.slice(at, at + 2), 16) / 255)
+                .map(part => (part <= 0.03928 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4));
+
+            return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+        };
+        const contrastBetween = (one, other) => {
+            const [darker, lighter] = [brightnessOf(one), brightnessOf(other)].sort((a, b) => a - b);
+
+            return (lighter + 0.05) / (darker + 0.05);
+        };
+
+        // A colour chosen for a title or text is the user's; said once when
+        // it nearly disappears on the background.
+        let unreadableToast = null;
+        const warnAboutTextThatCannotBeRead = () => {
+            const isUnreadable = [state.layout.title, state.layout.text]
+                .some(box => box && box.color && contrastBetween(box.color, state.background) < BARELY_READABLE);
+            if (isUnreadable === (unreadableToast !== null)) return;
+
+            if (unreadableToast) unreadableToast.remove();
+            unreadableToast = isUnreadable ? showToast('Die Schrift ist auf diesem Hintergrund kaum zu lesen. Wählen Sie eine andere Schriftfarbe oder „Auto“.', 'warning') : null;
+        };
+
+        // Title and text are written into their fields; before anything
+        // else happens, what was written becomes a step of its own.
+        const takeWhatWasWritten = () => {
+            if (titleField.value === state.title && textField.value === state.text) return;
+
+            earlier.push(state);
+            later.length = 0;
+            state = {...state, title: titleField.value, text: textField.value};
+        };
+
+        const change = (changed, said) => {
+            takeWhatWasWritten();
+            hasUnsavedChanges = true;
+            earlier.push(state);
+            later.length = 0;
+            state = {...state, ...changed};
+            showProblem('');
+            show();
+            say(said);
+            warnAboutTextThatCannotBeRead();
+        };
+
+        const stepThroughHistory = (from, to, said) => {
+            takeWhatWasWritten();
+            if (from.length === 0) return;
+
+            to.push(state);
+            state = from.pop();
+            titleField.value = state.title;
+            textField.value = state.text;
+            backgroundInput.value = state.background;
+            showBackground();
+            hasUnsavedChanges = true;
+            selectedKey = null;
+            show();
+            say(said);
+        };
+
+        const select = (key) => {
+            takeWhatWasWritten();
+            isCropping = isCropping && key === selectedKey;
+            selectedKey = key;
+            show();
+            const selected = key && overlay.querySelector(`[data-box="${key}"]`);
+            if (selected) selected.focus({preventScroll: true});
+            say(key ? `${boxLabel(key)} ausgewählt` : '');
+        };
+
+        const changeSelectedBox = (changes, said) => {
+            const box = {...boxWithKey(state.layout, selectedKey), ...changes};
+            change({layout: layoutWithBox(state.layout, selectedKey, box)}, said);
+        };
+
+        const add = (kind) => {
+            const place = largestFreePlace(state.layout, raster, smallest[kind]);
+            const box = kind === 'image' ? {...place, id: null, fill: true, focusX: 50, focusY: 50} : {...place, size: 'm', align: 'left', color: null};
+            const key = kind === 'image' ? `image-${state.layout.images.length}` : kind;
+            selectedKey = key;
+            change({layout: layoutWithBox(state.layout, key, box)}, `${boxLabel(key)} hinzugefügt`);
+        };
+
+        const removeSelected = () => {
+            const key = selectedKey;
+            selectedKey = null;
+            change({layout: layoutWithBox(state.layout, key, null)}, `${boxLabel(key)} entfernt`);
+        };
+
+        const chooseImageFor = (key) => {
+            if (isUploading) return;
+
+            keyAwaitingImage = key;
+            imageInput.click();
+        };
+
+        // Until the image is in its place nothing else may change the slide
+        // or save it: the article would be stored without that image.
+        const holdTheSlide = (isHeld) => {
+            isUploading = isHeld;
+            editor.classList.toggle('is-uploading', isHeld);
+            editor.querySelectorAll('.slide-editor-head, .slide-editor-bar').forEach(part => { part.inert = isHeld; });
+        };
+
+        // Resolves when the image is in its place or the failure is shown.
+        const waitForImage = async (key, isDocument, upload) => {
+            const element = overlay.querySelector(`[data-box="${key}"]`);
+            holdTheSlide(true);
+            element.classList.add('is-empty');
+            element.textContent = isDocument ? 'Das Dokument wird in ein Bild umgewandelt…' : 'Wird hochgeladen…';
+            showProblem('');
+
+            try {
+                const id = await upload();
+                selectedKey = key;
+                const box = boxWithKey(state.layout, key);
+                // A page cut to fill its place would lose its text.
+                change({layout: layoutWithBox(state.layout, key, {...box, id, fill: isDocument ? false : box.fill})}, `${boxLabel(key)} eingefügt`);
+            } catch (failure) {
+                showProblem(failure.message);
+                show();
+            } finally {
+                holdTheSlide(false);
+            }
+        };
+
+        const uploadChosenImage = () => {
+            const file = imageInput.files[0];
+            imageInput.value = '';
+            if (!file) return;
+
+            const body = new FormData();
+            body.append('_token', editor.dataset.imageUploadToken);
+            body.append('image', file);
+            if (editor.dataset.articleId) body.append('article', editor.dataset.articleId);
+
+            waitForImage(keyAwaitingImage, DOCUMENT_NAME.test(file.name), () => postForImageId(editor.dataset.imageUploadUrl, body));
+        };
+
+        // An article shown beside its image so far brings that image along.
+        const takeOverTheArticlesImage = () => {
+            if (!editor.dataset.adoptUrl || state.layout.images.length === 0) return;
+
+            const body = new FormData();
+            body.append('_token', editor.dataset.imageUploadToken);
+            waitForImage('image-0', false, () => postForImageId(editor.dataset.adoptUrl, body)).then(() => {
+                // The article comes with its image: that is no step to take back
+                // and nothing to save yet.
+                hasUnsavedChanges = false;
+                earlier.length = 0;
+                selectedKey = null;
+                show();
+            });
+        };
+
+        const SECONDS_A_REFUSAL_STAYS = 6;
+
+        // A drag ends with a click on the box as well; that click must not
+        // select anew or ask for an image.
+        const ignoreTheClickOfTheDrag = () => {
+            hasJustDragged = true;
+            setTimeout(() => {
+                hasJustDragged = false;
+            }, 0);
+        };
+
+        const cancelDrag = () => {
+            ignoreTheClickOfTheDrag();
+            show();
+        };
+
+        const endDrag = (layout) => {
+            ignoreTheClickOfTheDrag();
+            if (!layout) {
+                show();
+                showToast('Dort ist kein Platz. Verkleinern Sie zuerst ein Element, oder ziehen Sie es mitten auf ein anderes, um die Plätze zu tauschen.', 'danger', SECONDS_A_REFUSAL_STAYS);
+                return;
+            }
+
+            const key = selectedKey;
+            change({layout}, `${boxLabel(key)}: ${positionOf(boxWithKey(layout, key))}`);
+        };
+
+        const moveWithTheKeyboard = (event) => {
+            const step = {ArrowLeft: [-SNAP.x, 0], ArrowRight: [SNAP.x, 0], ArrowUp: [0, -SNAP.y], ArrowDown: [0, SNAP.y]}[event.key];
+            if (!step || !selectedKey || event.target.dataset.box !== selectedKey) return;
+
+            event.preventDefault();
+            const box = boxWithKey(state.layout, selectedKey);
+            const area = event.shiftKey ? resizedArea(areaOf(box), ...step, raster, smallest[kindOf(selectedKey)]) : movedArea(areaOf(box), ...step, raster);
+            // A key has no way to say "onto the neighbour": where a step is
+            // in the way, a whole length of the box is tried.
+            const onTheNeighbour = movedArea(areaOf(box), Math.sign(step[0]) * box.w, Math.sign(step[1]) * box.h, raster);
+            const layout = sameArea(area, box) ? null
+                : layoutWithBoxAt(state.layout, selectedKey, area, raster, smallest)
+                    || (event.shiftKey ? null : layoutWithBoxAt(state.layout, selectedKey, onTheNeighbour, raster, smallest));
+            if (!layout) {
+                showToast('Dort ist kein Platz.', 'danger', SECONDS_A_REFUSAL_STAYS);
+                return;
+            }
+
+            change({layout}, `${boxLabel(selectedKey)}: ${positionOf(boxWithKey(layout, selectedKey))}`);
+            overlay.querySelector(`[data-box="${selectedKey}"]`).focus();
+        };
+
+        bindBoxDragging(overlay, raster, smallest, {
+            layout: () => state.layout,
+            isCropping: () => isCropping,
+            previewDrag: (layout) => {
+                layoutField.value = savableLayout(layout);
+                renderSoon();
+            },
+            endDrag,
+            cancelDrag,
+            whereTheImageIsCut: (key) => {
+                // The slide shows only the places that have an image.
+                const shownBefore = state.layout.images.slice(0, Number(key.split('-')[1])).filter(place => place.id !== null).length;
+                const image = frame.contentDocument.querySelectorAll('.tv-box img')[shownBefore];
+                // The slide with this image has not arrived yet.
+                if (!image) return {sideways: true, upright: true};
+
+                const picture = image.getBoundingClientRect();
+                const place = image.parentNode.getBoundingClientRect();
+
+                return {sideways: picture.width > place.width + 1, upright: picture.height > place.height + 1};
+            },
+        });
+        overlay.addEventListener('keydown', moveWithTheKeyboard);
+        editor.querySelector('[data-slide-crop]').addEventListener('click', () => {
+            isCropping = !isCropping;
+            show();
+            say(isCropping ? 'Ziehen Sie das Bild in seinem Feld, bis der Ausschnitt passt.' : 'Ausschnitt gewählt');
+        });
+
+        // The boxes mostly fill the slide, so there is nothing free on it to
+        // tap: a tap beside bar and slide lets go of the selected element.
+        // The path is asked, not the target's parents: a tapped box is
+        // drawn anew by its own handler and has left the page by now.
+        const stage = editor.querySelector('.slide-editor-stage');
+        document.addEventListener('click', (event) => {
+            const isTheChoosersOwnClick = event.target === imageInput;
+            if (selectedKey && !isUploading && !isTheChoosersOwnClick && !event.composedPath().includes(stage)) select(null);
+        });
+
+        overlay.addEventListener('click', (event) => {
+            const element = event.target.closest('[data-box]');
+            if (isUploading || hasJustDragged) return;
+            if (!element) {
+                select(null);
+                return;
+            }
+
+            const key = element.dataset.box;
+            if (key === selectedKey && kindOf(key) !== 'image') {
+                startWriting(key);
+                return;
+            }
+
+            select(key);
+            if (boxWithKey(state.layout, key).id === null) {
+                chooseImageFor(key);
+            }
+        });
+        imageInput.addEventListener('change', uploadChosenImage);
+
+        editor.querySelector('[data-slide-undo]').addEventListener('click', () => stepThroughHistory(earlier, later, 'Rückgängig gemacht'));
+        editor.querySelector('[data-slide-redo]').addEventListener('click', () => stepThroughHistory(later, earlier, 'Wiederholt'));
+        editor.querySelector('[data-slide-remove]').addEventListener('click', removeSelected);
+        const showBackground = () => {
+            editor.querySelector('[data-slide-background-dot]').style.backgroundColor = backgroundInput.value;
+        };
+        editor.querySelectorAll('[data-slide-open]').forEach(button => {
+            button.addEventListener('click', () => editor.querySelector(`[data-slide-dialog="${button.dataset.slideOpen}"]`).showModal());
+        });
+        // A dialog closes with a choice, with its button and with a tap beside it.
+        editor.querySelectorAll('[data-slide-dialog]').forEach(dialog => {
+            dialog.addEventListener('click', (event) => {
+                if (event.target === dialog || event.target.closest('[data-slide-dialog-close], [data-slide-preset], [data-color-suggestion]')) {
+                    dialog.close();
+                }
+            });
+        });
+        backgroundInput.addEventListener('change', () => editor.querySelector('[data-slide-dialog="background"]').close());
+        // A colour field reports every colour its picker passes: the one it
+        // rests on is the step.
+        let backgroundTimer = null;
+        backgroundInput.addEventListener('input', () => {
+            showBackground();
+            clearTimeout(backgroundTimer);
+            backgroundTimer = setTimeout(() => {
+                if (backgroundInput.value !== state.background) change({background: backgroundInput.value}, 'Hintergrund geändert');
+            }, 400);
+        });
+        showBackground();
+        editor.querySelector('[data-slide-write]').addEventListener('click', () => startWriting(selectedKey));
+        editor.querySelector('[data-slide-write-done]').addEventListener('click', stopWriting);
+        const LEAVE_QUESTION = 'Der Artikel ist noch nicht gespeichert. Möchten Sie die Seite wirklich verlassen?';
+        ['input', 'change'].forEach(type => form.addEventListener(type, () => {
+            hasUnsavedChanges = true;
+        }));
+        const stopAskingForTheTitle = () => {
+            if (!isAskingForTheTitle || titleField.value.trim() === '') return;
+
+            isAskingForTheTitle = false;
+            showProblem('');
+        };
+        titleField.addEventListener('input', stopAskingForTheTitle);
+        window.addEventListener('beforeunload', (event) => {
+            if (hasUnsavedChanges) event.preventDefault();
+        });
+        // iPadOS asks nothing when a page is left, so the links ask themselves.
+        document.addEventListener('click', (event) => {
+            const link = event.target.closest('a[href]');
+            if (!link || !hasUnsavedChanges || link.target === '_blank' || link.hasAttribute('download')) return;
+
+            if (confirm(LEAVE_QUESTION)) {
+                hasUnsavedChanges = false;
+            } else {
+                event.preventDefault();
+            }
+        });
+        form.addEventListener('submit', (event) => {
+            if (!isUploading && titleField.value.trim() !== '') {
+                hasUnsavedChanges = false;
+                return;
+            }
+
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            if (isUploading) {
+                showProblem('Bitte warten Sie, bis das Bild eingefügt ist, und speichern Sie dann.');
+                return;
+            }
+
+            showProblem('Bitte geben Sie einen Titel an.');
+            isAskingForTheTitle = true;
+            if (state.layout.title) startWriting('title');
+        });
+        editor.querySelector('[data-slide-replace]').addEventListener('click', () => chooseImageFor(selectedKey));
+        sizeSelect.addEventListener('change', () => {
+            changeSelectedBox({size: sizeSelect.value}, `Schriftgröße geändert: ${sizeSelect.selectedOptions[0].textContent}`);
+        });
+        editor.querySelectorAll('[data-slide-title-align]').forEach(button => {
+            button.addEventListener('click', () => changeSelectedBox({align: button.dataset.slideTitleAlign}, button.title));
+        });
+        // "change" comes once when the colour is chosen, "input" for every colour passed on the way.
+        colorInput.addEventListener('change', () => changeSelectedBox({color: colorInput.value}, `Schriftfarbe ${colorInput.value}`));
+        editor.querySelector('[data-slide-color-automatic]').addEventListener('click', () => changeSelectedBox({color: null}, 'Schriftfarbe automatisch'));
+        editor.querySelectorAll('[data-slide-fill]').forEach(button => {
+            button.addEventListener('click', () => changeSelectedBox({fill: button.dataset.slideFill === '1'}, button.title));
+        });
+        editor.querySelectorAll('[data-slide-add]').forEach(button => {
+            button.addEventListener('click', () => add(button.dataset.slideAdd));
+        });
+        editor.querySelectorAll('[data-slide-preset]').forEach(button => {
+            button.addEventListener('click', () => {
+                selectedKey = null;
+                change({layout: arrangedLike(presets[button.dataset.slidePreset].layout, state.layout)}, `Aufteilung: ${button.textContent.trim()}`);
+            });
+        });
+
+        // Size and colour of a text are shown by their own change at once.
+        form.addEventListener('input', (event) => {
+            if (event.target !== sizeSelect && event.target !== colorInput) renderSoon();
+        });
+        frame.addEventListener('load', () => {
+            bindWritingOnTheSlide();
+            render();
+        });
+        fitFrameToItsScreen(frame);
+        show();
+        takeOverTheArticlesImage();
+    };
 
     // Article form: sent after the session has ended, it would arrive at the
     // login page and the article would be lost. The form asks first and
@@ -1297,13 +2322,16 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     initThemeToggle();
+    initFlashToasts();
     initSortableList();
     initListFilters();
     initScrollCues();
     initConfirmForms();
     initWysiwyg();
     initBackgroundChoice();
+    initColorSuggestions();
     initSlidePreview();
+    initSlideEditor();
     initSessionCheck();
     initBulkActions();
     initImagePreview();

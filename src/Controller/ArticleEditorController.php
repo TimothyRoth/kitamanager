@@ -7,6 +7,7 @@ use App\Entity\SliderItem;
 use App\Entity\User;
 use App\Enum\ContentType as eContentType;
 use App\Form\ContentType as ContentFormType;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
@@ -20,6 +21,10 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/management/user/article')]
 final class ArticleEditorController extends AbstractController
 {
+    public function __construct(private readonly EntityManagerInterface $entityManager)
+    {
+    }
+
     /**
      * The empty TV page the article form shows in its preview frame.
      */
@@ -41,7 +46,7 @@ final class ArticleEditorController extends AbstractController
     #[Route('/preview', name: 'app_management_article_preview_slide', methods: ['POST'])]
     public function previewSlide(Request $request): Response
     {
-        $article = (new Content())->setType(eContentType::ARTICLE);
+        $article = $this->articleBeingEdited($request);
         $form = $this->createForm(ContentFormType::class, $article, ['is_article' => true]);
         $form->submit($request->request->all($form->getName()), false);
         $article->setBackgroundColor(ContentFormType::chosenBackgroundColor($form));
@@ -50,6 +55,26 @@ final class ArticleEditorController extends AbstractController
             'items' => [(new SliderItem())->setContent($article)],
             'lazy_images' => false,
         ]);
+    }
+
+    /**
+     * The form of a stored article names it, so that its layout can show the
+     * images the article already has. It is changed here and never saved.
+     */
+    private function articleBeingEdited(Request $request): Content
+    {
+        $articleId = $request->query->getInt('article');
+        if (0 === $articleId) {
+            /** @var User $user */
+            $user = $this->getUser();
+
+            return (new Content())->setType(eContentType::ARTICLE)->setCreator($user);
+        }
+
+        $article = $this->entityManager->find(Content::class, $articleId) ?? throw $this->createNotFoundException();
+        $this->denyAccessUnlessGranted('EDIT', $article);
+
+        return $article;
     }
 
     /**

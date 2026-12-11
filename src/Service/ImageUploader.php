@@ -52,11 +52,19 @@ class ImageUploader
             return;
         }
 
-        $fullPath = $this->targetDirectory . substr($filePath, strlen(self::PUBLIC_PREFIX));
+        $fullPath = $this->pathOf($filePath);
 
         if ($this->filesystem->exists($fullPath)) {
             $this->filesystem->remove($fullPath);
         }
+    }
+
+    /**
+     * Where the file behind an address returned by upload() lies.
+     */
+    public function pathOf(string $imageUrl): string
+    {
+        return $this->targetDirectory . substr($imageUrl, strlen(self::PUBLIC_PREFIX));
     }
 
     public function deleteUserDirectory(int $userId): void
