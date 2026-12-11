@@ -299,8 +299,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const ALIGNABLE_BLOCKS = 'p, div, h2, h3';
 
+    // The editor may stand in another document than the page: the article
+    // with a layout is written in the frame of its slide.
     const blocksInSelection = (editor) => {
-        const selection = window.getSelection();
+        const selection = editor.ownerDocument.getSelection();
         if (selection.rangeCount === 0) return [];
 
         const range = selection.getRangeAt(0);
@@ -312,7 +314,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // execCommand('justifyCenter') writes.
     const alignSelection = (editor, alignment) => {
         if (blocksInSelection(editor).length === 0) {
-            document.execCommand('formatBlock', false, 'p');
+            editor.ownerDocument.execCommand('formatBlock', false, 'p');
         }
 
         blocksInSelection(editor).forEach(block => {
@@ -325,16 +327,16 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const clearFormatting = (editor) => {
-        document.execCommand('removeFormat');
-        document.execCommand('formatBlock', false, 'p');
+        editor.ownerDocument.execCommand('removeFormat');
+        editor.ownerDocument.execCommand('formatBlock', false, 'p');
         alignSelection(editor, '');
     };
 
     const runEditorButton = (editor, button) => {
         if ('editorCommand' in button.dataset) {
-            document.execCommand(button.dataset.editorCommand);
+            editor.ownerDocument.execCommand(button.dataset.editorCommand);
         } else if ('editorBlock' in button.dataset) {
-            document.execCommand('formatBlock', false, button.dataset.editorBlock);
+            editor.ownerDocument.execCommand('formatBlock', false, button.dataset.editorBlock);
         } else if ('editorAlign' in button.dataset) {
             alignSelection(editor, button.dataset.editorAlign);
         } else {
@@ -344,10 +346,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const isEditorButtonActive = (editor, button) => {
         if ('editorCommand' in button.dataset) {
-            return document.queryCommandState(button.dataset.editorCommand);
+            return editor.ownerDocument.queryCommandState(button.dataset.editorCommand);
         }
         if ('editorBlock' in button.dataset) {
-            return document.queryCommandValue('formatBlock').toLowerCase() === button.dataset.editorBlock;
+            return editor.ownerDocument.queryCommandValue('formatBlock').toLowerCase() === button.dataset.editorBlock;
         }
         if ('editorAlign' in button.dataset) {
             const blocks = blocksInSelection(editor);
@@ -365,10 +367,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const pasteCleaned = async (cleanUrl, event) => {
         const html = event.clipboardData.getData('text/html');
         const text = event.clipboardData.getData('text/plain');
+        const page = event.target.ownerDocument;
         event.preventDefault();
 
         if (!html) {
-            document.execCommand('insertText', false, text);
+            page.execCommand('insertText', false, text);
             return;
         }
 
@@ -378,10 +381,42 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const response = await fetch(cleanUrl, {method: 'POST', body, headers: {'X-Requested-With': 'XMLHttpRequest'}});
             if (response.status !== 200) throw new Error(String(response.status));
-            document.execCommand('insertHTML', false, await response.text());
+            page.execCommand('insertHTML', false, await response.text());
         } catch {
-            document.execCommand('insertText', false, text);
+            page.execCommand('insertText', false, text);
         }
+    };
+
+    // The buttons of form/_editor_toolbar.html.twig act on the editor that is
+    // being written in, if there is one. Answers with the function that
+    // marks the formats at the cursor.
+    const bindEditorToolbar = (toolbar, editorInUse) => {
+        const buttons = Array.from(toolbar.querySelectorAll('button'));
+
+        const refreshToolbar = () => {
+            const editor = editorInUse();
+            buttons.forEach(button => {
+                const active = editor !== null && isEditorButtonActive(editor, button);
+                button.classList.toggle('is-active', active);
+                button.setAttribute('aria-pressed', String(active));
+            });
+        };
+
+        // A pressed button must not take the selection out of the editor.
+        toolbar.addEventListener('mousedown', (event) => event.preventDefault());
+        toolbar.addEventListener('click', (event) => {
+            const button = event.target.closest('button');
+            const editor = editorInUse();
+            if (!button || !editor) return;
+
+            editor.focus();
+            runEditorButton(editor, button);
+            editor.dispatchEvent(new Event('input', {bubbles: true}));
+            refreshToolbar();
+        });
+        toolbar.hidden = false;
+
+        return refreshToolbar;
     };
 
     // The article editor: an editable copy of the textarea under the toolbar
@@ -389,7 +424,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const initWysiwyg = () => {
         document.querySelectorAll('.wysiwyg').forEach(textarea => {
             const toolbar = textarea.form.querySelector('[data-editor-toolbar]');
-            const buttons = Array.from(toolbar.querySelectorAll('button'));
 
             const editor = document.createElement('div');
             editor.className = 'wysiwyg-editor form-control';
@@ -397,32 +431,12 @@ document.addEventListener('DOMContentLoaded', () => {
             editor.innerHTML = textarea.value;
             textarea.parentNode.insertBefore(editor, textarea);
             textarea.style.display = 'none';
-            toolbar.hidden = false;
             document.execCommand('defaultParagraphSeparator', false, 'p');
 
             const updateTextarea = () => {
                 textarea.value = editor.innerHTML;
             };
-
-            const refreshToolbar = () => {
-                buttons.forEach(button => {
-                    const active = isEditorButtonActive(editor, button);
-                    button.classList.toggle('is-active', active);
-                    button.setAttribute('aria-pressed', String(active));
-                });
-            };
-
-            // A pressed button must not take the selection out of the editor.
-            toolbar.addEventListener('mousedown', (event) => event.preventDefault());
-            toolbar.addEventListener('click', (event) => {
-                const button = event.target.closest('button');
-                if (!button) return;
-
-                editor.focus();
-                runEditorButton(editor, button);
-                editor.dispatchEvent(new Event('input', {bubbles: true}));
-                refreshToolbar();
-            });
+            const refreshToolbar = bindEditorToolbar(toolbar, () => editor);
 
             editor.addEventListener('paste', (event) => pasteCleaned(toolbar.dataset.cleanUrl, event));
             editor.addEventListener('input', updateTextarea);
