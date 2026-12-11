@@ -80,30 +80,73 @@ Gut zu wissen:
 
 ## 5. Artikel schreiben
 
-Ein Artikel ist eine Textseite, zum Beispiel ein Elternbrief oder ein Termin. Neben
-dem Text steht ein Bild – oder der Text steht ohne Bild auf einer Hintergrundfarbe.
+Ein Artikel ist eine Seite, die Sie selbst gestalten, zum Beispiel ein Elternbrief, ein
+Termin oder ein Rückblick mit Fotos. Auf der Seite stehen ein Titel, ein Text und bis
+zu vier Bilder; jedes davon ist ein **Element**. Wo die Elemente stehen und wie groß
+sie sind, bestimmen Sie.
+
+Oben auf der Seite sehen Sie den Artikel so, wie ihn der Fernseher zeigt. Alles, was
+Sie ändern, erscheint dort sofort.
 
 1. Tippen Sie auf **Artikel schreiben**.
-2. Geben Sie einen **Titel** ein und wählen Sie darunter, ob er linksbündig oder
-   zentriert steht.
-3. Schreiben Sie den **Inhalt**. Die Leiste über dem Text bietet Überschriften,
-   Fettdruck, Kursiv, Unterstreichen, Aufzählungen und zentrierten Text; die Pfeile
-   nehmen den letzten Schritt zurück, der Radierer entfernt die Formatierung. Aus
-   anderen Programmen eingefügter Text verliert Schriftarten, Farben, Links und
-   Bilder – der Text selbst bleibt erhalten.
-4. Wählen Sie den **Hintergrund**. Bei **Bild** wählen Sie ein Foto oder ein Dokument
-   aus; von einem Dokument steht die erste Seite als Bild neben dem Text, die Vorschau
-   zeigt sie nach kurzer Zeit. Bei **Farbe** tippen Sie auf eine der vorgeschlagenen
-   Farben oder wählen im Farbfeld eine eigene; die Schrift wird automatisch hell oder
+2. Wählen Sie unter **Aufteilung** aus, wie die Seite aufgebaut ist, zum Beispiel
+   **Bild links, Text rechts**, **Nur Text** oder **Zwei Bilder**. Sie können die
+   Aufteilung jederzeit wechseln; Titel, Text und Bilder bleiben erhalten.
+3. Geben Sie darunter den **Titel** ein und schreiben Sie den **Inhalt**. Die Leiste
+   über dem Text bietet Überschriften, Fettdruck, Kursiv, Unterstreichen, Aufzählungen
+   und zentrierten Text; die Pfeile nehmen den letzten Schritt zurück, der Radierer
+   entfernt die Formatierung. Aus anderen Programmen eingefügter Text verliert
+   Schriftarten, Farben, Links und Bilder – der Text selbst bleibt erhalten.
+4. Tippen Sie auf der Seite auf ein dunkles Feld mit der Aufschrift **Foto oder
+   Dokument auswählen** und wählen Sie ein Foto oder ein Dokument aus. Von einem
+   Dokument erscheint die erste Seite als Bild. Ein Feld, das kein Bild bekommt, bleibt
+   auf dem Fernseher leer.
+5. Wählen Sie die **Hintergrundfarbe**: Tippen Sie auf eine der vorgeschlagenen Farben
+   oder wählen Sie im Farbfeld eine eigene. Die Schrift wird automatisch hell oder
    dunkel.
-5. Die **Vorschau** zeigt den Artikel so, wie ihn der Fernseher zeigt. Erscheint
-   dort der Hinweis, dass der Text nicht vollständig auf den Fernseher passt, kürzen
-   Sie ihn.
 6. Legen Sie bei Bedarf fest, welche Kitas den Artikel sehen sollen, und tippen Sie
    auf **Speichern**.
 
-Beim Bearbeiten können Sie den Hintergrund wechseln. Stellen Sie von **Bild** auf
-**Farbe** um, wird das bisherige Bild gelöscht.
+### Elemente ändern
+
+Tippen Sie auf der Seite ein Element an. Es bekommt einen Rahmen, und die Leiste über
+der Seite zeigt, was Sie damit tun können:
+
+| Element | Möglichkeiten |
+|---|---|
+| **Titel** | Schriftgröße (klein, normal, groß, sehr groß), linksbündig oder zentriert, entfernen |
+| **Text** | Schriftgröße, entfernen |
+| **Bild** | **Ganz zeigen** oder **Feld füllen**, **Ausschnitt wählen**, **Ersetzen**, entfernen |
+
+- **Verschieben:** Ziehen Sie das angetippte Element mit dem Finger an eine freie
+  Stelle. Ziehen Sie es auf ein anderes Element, tauschen die beiden die Plätze.
+- **Größe ändern:** Ziehen Sie an der Ecke unten rechts am angetippten Element.
+- Elemente rasten beim Loslassen ein und überlappen sich nie. Ist an der Stelle kein
+  Platz, bleibt das Element, wo es war.
+- **Ganz zeigen** zeigt das ganze Bild, auch wenn im Feld Ränder frei bleiben. **Feld
+  füllen** füllt das Feld; dabei wird das Bild am Rand beschnitten. Mit **Ausschnitt
+  wählen** schieben Sie das Bild in seinem Feld zurecht und tippen dann auf **Fertig**.
+- Mit **Bild hinzufügen**, **Titel hinzufügen** und **Text hinzufügen** unter der Seite
+  kommen weitere Elemente dazu, solange Platz ist. Ein Artikel kann auch nur aus einem
+  Bild bestehen; einen Titel braucht er trotzdem, unter ihm finden Sie den Artikel in
+  **Meine Inhalte**.
+- Die beiden Pfeile links in der Leiste nehmen den letzten Schritt zurück oder
+  wiederholen ihn.
+
+Auf einem Smartphone ist die Seite zu klein zum Ziehen. Dort gestalten Sie den Artikel
+mit den Aufteilungen und den Schaltflächen.
+
+Wird ein Element farbig umrandet und erscheint der Hinweis, dass der Text nicht
+vollständig in sein Element passt, kürzen Sie den Text, wählen Sie eine kleinere Schrift
+oder geben Sie dem Text mehr Platz. Speichern können Sie trotzdem.
+
+### Artikel, die vor der freien Aufteilung entstanden sind
+
+Ältere Artikel bleiben, wie sie sind. Beim Bearbeiten sehen Sie das bisherige Formular
+mit **Hintergrund** (Bild oder Farbe). Möchten Sie einen solchen Artikel frei gestalten,
+tippen Sie dort auf **Aufteilung frei gestalten**: Die Seite beginnt mit der Aufteilung,
+die dem bisherigen Aussehen entspricht, und übernimmt das Bild. Erst wenn Sie
+speichern, wird der Artikel umgestellt.
 
 Halten Sie Artikel kurz: Der Fernseher zeigt jede Seite nur einige Sekunden und wird
 aus einigen Metern Entfernung gelesen.
