@@ -146,7 +146,7 @@ ausgewählt.
 Auf einem Smartphone ist die Seite zu klein zum Ziehen. Dort gestalten Sie den Artikel
 mit den Aufteilungen und den Schaltflächen.
 
-Wird ein Element farbig umrandet und erscheint der Hinweis, dass der Text nicht
+Wird ein Element farbig umrandet und erscheint oben die Meldung, dass der Text nicht
 vollständig in sein Element passt, kürzen Sie den Text, wählen Sie eine kleinere Schrift
 oder geben Sie dem Text mehr Platz. Speichern können Sie trotzdem.
 

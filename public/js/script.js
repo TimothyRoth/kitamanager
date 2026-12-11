@@ -939,6 +939,18 @@ document.addEventListener('DOMContentLoaded', () => {
             problemToast = text === '' ? null : showToast(text, 'danger');
         };
 
+        // Told once when text stops fitting; a closed note comes back only
+        // after the text has fitted in between.
+        let overflowToast = null;
+        const tellAboutOverflow = (isOverflowing) => {
+            if (isOverflowing === (overflowToast !== null)) return;
+
+            if (overflowToast) overflowToast.remove();
+            overflowToast = isOverflowing
+                ? showToast('Der Text passt nicht vollständig in sein Element. Kürzen Sie ihn, wählen Sie eine kleinere Schrift oder geben Sie ihm mehr Platz.', 'warning')
+                : null;
+        };
+
         const markOverflow = (viewport) => {
             const overflowing = {title: false, text: false};
             viewport.querySelectorAll('.tv-box').forEach(box => {
@@ -950,9 +962,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const element = overlay.querySelector(`[data-box="${key}"]`);
                 if (element) element.classList.toggle('is-overflowing', overflowing[key]);
             });
-            editor.querySelectorAll('[data-slide-overflow]').forEach(note => {
-                note.hidden = !overflowing.title && !overflowing.text;
-            });
+            tellAboutOverflow(overflowing.title || overflowing.text);
         };
 
         const render = async () => {
