@@ -444,7 +444,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const form = choice.closest('form');
         const fileInput = form.querySelector('input[type="file"]');
-        const colorInput = form.querySelector('input[type="color"]');
         const hasStoredImage = form.querySelector('[data-slide-preview]').dataset.currentImage !== '';
 
         const apply = () => {
@@ -458,8 +457,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         choice.addEventListener('change', apply);
         apply();
+    };
 
-        form.querySelectorAll('[data-color-suggestion]').forEach(button => {
+    // The colours suggested beside a colour field.
+    const initColorSuggestions = () => {
+        document.querySelectorAll('[data-color-suggestion]').forEach(button => {
+            const colorInput = button.closest('.color-choice').querySelector('input[type="color"]');
+
             button.addEventListener('click', () => {
                 colorInput.value = button.dataset.colorSuggestion;
                 colorInput.dispatchEvent(new Event('input', {bubbles: true}));
@@ -1308,6 +1312,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initConfirmForms();
     initWysiwyg();
     initBackgroundChoice();
+    initColorSuggestions();
     initSlidePreview();
     initSessionCheck();
     initBulkActions();
