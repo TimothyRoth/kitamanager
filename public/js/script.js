@@ -467,6 +467,14 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     };
 
+    // The frame has the size of a TV picture (see .slide-preview-screen) and
+    // is scaled down to the box around it.
+    const fitFrameToItsScreen = (frame) => {
+        new ResizeObserver(() => {
+            frame.style.transform = `scale(${frame.parentNode.clientWidth / frame.offsetWidth})`;
+        }).observe(frame.parentNode);
+    };
+
     // Article form: the slide as the TV will show it. The frame holds the TV
     // page; the server renders the slide from the form as it is filled in
     // right now, so layout, text colour and cleaning of the text have one home.
@@ -483,10 +491,7 @@ document.addEventListener('DOMContentLoaded', () => {
         let latestRequest = 0;
         let renderTimer = null;
 
-        // The frame has the size of a TV picture (see .slide-preview-screen).
-        new ResizeObserver(() => {
-            frame.style.transform = `scale(${frame.parentNode.clientWidth / frame.offsetWidth})`;
-        }).observe(frame.parentNode);
+        fitFrameToItsScreen(frame);
 
         const showImage = (viewport) => {
             const media = viewport.querySelector('.tv-article-media');
