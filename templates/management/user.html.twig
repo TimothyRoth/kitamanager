@@ -56,10 +56,8 @@
                                         title="Ziehen, um die Reihenfolge zu ändern"{{ sliderItems|length < 2 ? ' disabled' }}>
                                     {{ icons.icon('grip') }}
                                 </button>
-                                <div class="slide-thumb"{% if content.backgroundColor %} style="background-color: {{ content.backgroundColor }}"{% endif %}>
-                                    {% if content.imageUrl %}
-                                        <img src="{{ asset(content.imageUrl) }}" alt="" loading="lazy">
-                                    {% endif %}
+                                <div class="slide-thumb content-thumb{{ content.backgroundColor and not content.hasLightBackground ? ' is-on-dark' }}"{% if content.backgroundColor %} style="background-color: {{ content.backgroundColor }}"{% endif %}>
+                                    {{ include('management/_content_thumb.html.twig') }}
                                     <span class="slide-position" data-slide-position>{{ loop.index }}</span>
                                 </div>
                                 <div class="slide-text">
