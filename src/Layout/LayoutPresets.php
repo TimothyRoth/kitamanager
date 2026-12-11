@@ -65,7 +65,6 @@ final class LayoutPresets
                 self::image(24, 12, 12, 12),
                 self::image(36, 12, 12, 12),
             )],
-            'image-only' => ['label' => 'Nur ein Bild', 'layout' => self::layout(null, null, self::image(0, 0, 48, 24))],
         ];
     }
 

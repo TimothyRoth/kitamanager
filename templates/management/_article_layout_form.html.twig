@@ -106,13 +106,12 @@
     <div hidden>{{ form_widget(form.content, {attr: {}}) }}</div>
 
     {# From the width of an iPad on the arrangements stand in a circle around the
-       heading (management.css); every entry knows its place in it. #}
+       button that closes it (management.css); every entry knows its place in it. #}
     <dialog class="sheet sheet-wheel" data-slide-dialog="presets" aria-labelledby="slide-presets-title">
         <div class="sheet-body">
-            <div class="sheet-intro">
+            <div class="sheet-head">
                 <h2 id="slide-presets-title">Aufteilung wählen</h2>
-                <p class="help-text">Titel, Text und Bilder bleiben erhalten. Nur Bilder, für die die neue Aufteilung keinen Platz hat, entfallen.</p>
-                <button type="button" class="btn btn-secondary" data-slide-dialog-close>Schließen</button>
+                <button type="button" class="sheet-close" data-slide-dialog-close title="Schließen" aria-label="Schließen">{{ icons.icon('close') }}</button>
             </div>
             <div class="preset-list" style="--count: {{ slide_editor.presets|length }}">
                 {% for key, preset in slide_editor.presets %}

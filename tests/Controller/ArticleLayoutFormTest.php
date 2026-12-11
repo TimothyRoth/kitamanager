@@ -74,7 +74,7 @@ final class ArticleLayoutFormTest extends AppWebTestCase
         self::assertSame('', $editor->attr('data-adopt-url'));
         self::assertSelectorTextContains('[data-slide-preset="image-left"]', 'Bild links, Text rechts');
         self::assertSelectorTextContains('[data-slide-preset="text-only"]', 'Nur Text');
-        self::assertSelectorCount(8, '[data-slide-preset]');
+        self::assertSelectorCount(7, '[data-slide-preset]');
     }
 
     public function testANewArticleSentAsThePageShowsItIsSavedWithoutThePlaceThatGotNoImage(): void
