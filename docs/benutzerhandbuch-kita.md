@@ -86,17 +86,20 @@ zu vier Bilder; jedes davon ist ein **Element**. Wo die Elemente stehen und wie 
 sie sind, bestimmen Sie.
 
 Oben auf der Seite sehen Sie den Artikel so, wie ihn der Fernseher zeigt. Alles, was
-Sie ändern, erscheint dort sofort.
+Sie ändern, erscheint dort sofort. Auf einem iPad bleibt diese Ansicht stehen, während
+Sie die Seite nach unten wischen.
 
 1. Tippen Sie auf **Artikel schreiben**.
 2. Wählen Sie unter **Aufteilung** aus, wie die Seite aufgebaut ist, zum Beispiel
    **Bild links, Text rechts**, **Nur Text** oder **Zwei Bilder**. Sie können die
    Aufteilung jederzeit wechseln; Titel, Text und Bilder bleiben erhalten.
-3. Geben Sie darunter den **Titel** ein und schreiben Sie den **Inhalt**. Die Leiste
-   über dem Text bietet Überschriften, Fettdruck, Kursiv, Unterstreichen, Aufzählungen
-   und zentrierten Text; die Pfeile nehmen den letzten Schritt zurück, der Radierer
-   entfernt die Formatierung. Aus anderen Programmen eingefügter Text verliert
-   Schriftarten, Farben, Links und Bilder – der Text selbst bleibt erhalten.
+3. Tippen Sie auf der Seite den **Titel** an und geben Sie ihn in das Feld ein, das an
+   der Seite erscheint (hochkant darunter, quer daneben). Tippen Sie dann den **Text**
+   an und schreiben Sie den **Inhalt**. Die Leiste über der Seite bietet dafür
+   Überschriften, Fettdruck, Kursiv, Unterstreichen, Aufzählungen und zentrierten Text;
+   der Radierer entfernt die Formatierung. Passt die Leiste nicht ganz auf den
+   Bildschirm, wischen Sie sie zur Seite. Aus anderen Programmen eingefügter Text
+   verliert Schriftarten, Farben, Links und Bilder – der Text selbst bleibt erhalten.
 4. Tippen Sie auf der Seite auf ein dunkles Feld mit der Aufschrift **Foto oder
    Dokument auswählen** und wählen Sie ein Foto oder ein Dokument aus. Von einem
    Dokument erscheint die erste Seite als Bild. Ein Feld, das kein Bild bekommt, bleibt
@@ -115,7 +118,7 @@ der Seite zeigt, was Sie damit tun können:
 | Element | Möglichkeiten |
 |---|---|
 | **Titel** | Schriftgröße (klein, normal, groß, sehr groß), linksbündig oder zentriert, entfernen |
-| **Text** | Schriftgröße, entfernen |
+| **Text** | Schriftgröße, Formatierung des markierten Textes, entfernen |
 | **Bild** | **Ganz zeigen** oder **Feld füllen**, **Ausschnitt wählen**, **Ersetzen**, entfernen |
 
 - **Verschieben:** Ziehen Sie das angetippte Element mit dem Finger an eine freie
@@ -130,8 +133,8 @@ der Seite zeigt, was Sie damit tun können:
   kommen weitere Elemente dazu, solange Platz ist. Ein Artikel kann auch nur aus einem
   Bild bestehen; einen Titel braucht er trotzdem, unter ihm finden Sie den Artikel in
   **Meine Inhalte**.
-- Die beiden Pfeile links in der Leiste nehmen den letzten Schritt zurück oder
-  wiederholen ihn.
+- Die beiden Pfeile links in der Leiste nehmen den letzten Schritt auf der Seite zurück
+  oder wiederholen ihn. Getippten Text nehmen Sie mit der Tastatur zurück.
 
 Auf einem Smartphone ist die Seite zu klein zum Ziehen. Dort gestalten Sie den Artikel
 mit den Aufteilungen und den Schaltflächen.

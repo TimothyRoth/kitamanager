@@ -388,7 +388,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // of form/_editor_toolbar.html.twig.
     const initWysiwyg = () => {
         document.querySelectorAll('.wysiwyg').forEach(textarea => {
-            const toolbar = textarea.parentNode.querySelector('[data-editor-toolbar]');
+            const toolbar = textarea.form.querySelector('[data-editor-toolbar]');
             const buttons = Array.from(toolbar.querySelectorAll('button'));
 
             const editor = document.createElement('div');
@@ -904,7 +904,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const showTools = () => {
             const kind = selectedKey ? kindOf(selectedKey) : 'none';
             const box = selectedKey ? boxWithKey(state.layout, selectedKey) : null;
-            const shown = {none: ['none'], title: ['text', 'title', 'any'], text: ['text', 'any'], image: ['image', 'any']}[kind];
+            const shown = {none: ['none'], title: ['text', 'title', 'any'], text: ['text', 'text-formats', 'any'], image: ['image', 'any']}[kind];
 
             editor.querySelectorAll('[data-slide-tools]').forEach(tools => {
                 tools.hidden = !shown.includes(tools.dataset.slideTools);
@@ -917,11 +917,30 @@ document.addEventListener('DOMContentLoaded', () => {
                 button.classList.toggle('is-active', kind === 'image' && (button.dataset.slideFill === '1') === box.fill);
             });
 
+            showWritingFields(kind);
+
             const crop = editor.querySelector('[data-slide-crop]');
             crop.hidden = !(kind === 'image' && box.fill && box.id !== null);
             crop.textContent = isCropping ? 'Fertig' : 'Ausschnitt wählen';
             crop.classList.toggle('is-active', isCropping);
             overlay.classList.toggle('is-cropping', isCropping);
+        };
+
+        // At the slide stands the field of the selected title or text only. The
+        // title names the article in lists as well, so a slide without one
+        // still asks for it, and a field the server refused stays in sight.
+        const showWritingFields = (kind) => {
+            const isRefused = (name) => editor.querySelector(`[data-slide-writing="${name}"] .form-errors`) !== null;
+            const shown = {
+                title: kind === 'title' || isRefused('title') || (!state.layout.title && kind !== 'text'),
+                text: kind === 'text' || isRefused('text'),
+            };
+            shown.none = !shown.title && !shown.text;
+
+            editor.querySelectorAll('[data-slide-writing]').forEach(field => {
+                field.hidden = !shown[field.dataset.slideWriting];
+            });
+            editor.querySelector('[data-slide-title-not-shown]').hidden = Boolean(state.layout.title);
         };
 
         const showWhatCanBeAdded = () => {
@@ -1144,10 +1163,9 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
 
-        // The size select and the layout field belong to the form too, but
-        // their changes are shown at once.
+        // The size select is shown by its own change at once.
         form.addEventListener('input', (event) => {
-            if (!editor.querySelector('.slide-editor-stage').contains(event.target)) renderSoon();
+            if (event.target !== sizeSelect) renderSoon();
         });
         frame.addEventListener('load', render);
         fitFrameToItsScreen(frame);

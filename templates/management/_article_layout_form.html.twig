@@ -1,5 +1,8 @@
-{# The form of an article that arranges its slide itself: the slide on top with
-   one element of the overlay per box, the ready-made arrangements, then the fields.
+{# The form of an article that arranges its slide itself: one bar for whatever is
+   selected, the slide with one element of the overlay per box, and at the slide the
+   field to write the selected title or text in; bar, slide and field stay in sight
+   while the rest of the page scrolls. Then the ready-made arrangements and the
+   remaining fields.
    script.js (initSlideEditor) keeps the layout in the hidden field and asks the
    server for the slide after every change.
    Expects: form, submit_label, slide_editor (layout, presets, article_id, adopt_url) #}
@@ -38,6 +41,9 @@
                     <option value="xl">Schrift sehr groß</option>
                 </select>
             </span>
+            <span class="slide-editor-formats" data-slide-tools="text-formats" hidden>
+                {{ include('form/_editor_toolbar.html.twig') }}
+            </span>
             <span class="wysiwyg-group" data-slide-tools="title" hidden>
                 <button type="button" class="wysiwyg-btn" data-slide-title-align="0" title="Titel linksbündig" aria-label="Titel linksbündig">{{ icons.icon('align-left') }}</button>
                 <button type="button" class="wysiwyg-btn" data-slide-title-align="1" title="Titel zentriert" aria-label="Titel zentriert">{{ icons.icon('align-center') }}</button>
@@ -53,11 +59,31 @@
             </span>
         </div>
 
-        <div class="slide-preview-screen slide-editor-screen">
-            <iframe src="{{ path('app_management_article_preview') }}" title="Vorschau des Artikels auf dem Fernseher" tabindex="-1"></iframe>
-            <div class="slide-editor-overlay" data-slide-overlay></div>
+        <div class="slide-editor-work">
+            <div class="slide-preview-screen slide-editor-screen">
+                <iframe src="{{ path('app_management_article_preview') }}" title="Vorschau des Artikels auf dem Fernseher" tabindex="-1"></iframe>
+                <div class="slide-editor-overlay" data-slide-overlay></div>
+            </div>
+
+            <div class="slide-editor-writing">
+                <p class="help-text" data-slide-writing="none" hidden>Tippen Sie auf der Seite den Titel oder den Text an, um ihn zu schreiben.</p>
+                <div data-slide-writing="title">
+                    {{ form_row(form.title) }}
+                    <p class="help-text" data-slide-title-not-shown hidden>Die Seite zeigt keinen Titel. Unter diesem Namen finden Sie den Artikel in „Meine Inhalte“.</p>
+                </div>
+                <div class="form-row" data-slide-writing="text">
+                    {{ form_label(form.content) }}
+                    {{ form_errors(form.content) }}
+                    <div class="wysiwyg-wrapper">
+                        {{ form_widget(form.content) }}
+                    </div>
+                </div>
+            </div>
         </div>
-        <p class="help-text">So zeigt der Fernseher den Artikel.</p>
+    </div>
+
+    <div class="slide-editor-notes">
+        <p class="help-text">Oben sehen Sie den Artikel so, wie ihn der Fernseher zeigt.</p>
         <p class="visually-hidden" role="status" aria-live="polite" data-slide-announcement></p>
         <p class="alert alert-danger" role="alert" data-slide-problem hidden></p>
         <p class="alert alert-warning" data-slide-overflow hidden>
@@ -92,20 +118,6 @@
     </fieldset>
 
     <div class="slide-editor-fields">
-        {{ form_row(form.title) }}
-
-        <div class="form-row">
-            {{ form_label(form.content) }}
-            {{ form_errors(form.content) }}
-            <div class="wysiwyg-wrapper">
-                {{ include('form/_editor_toolbar.html.twig') }}
-                {{ form_widget(form.content) }}
-            </div>
-            <p class="alert alert-warning" data-slide-overflow hidden>
-                Der Text passt nicht vollständig in sein Element auf der Seite.
-            </p>
-        </div>
-
         <div class="form-row">
             {{ include('management/_color_field.html.twig') }}
         </div>

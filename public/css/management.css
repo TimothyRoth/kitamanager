@@ -427,8 +427,8 @@
     }
 }
 
-/* Article with a layout: the slide on top over the whole width, because that
-   is what the user arranges; the fields follow below. */
+/* Article with a layout: bar, slide and the field of the selected text form
+   the stage; everything else follows below. */
 .slide-editor > * + * {
     margin-top: var(--space-5);
 }
@@ -437,12 +437,62 @@
     margin-top: var(--space-2);
 }
 
-/* The slide never takes more than about half of the window, so the fields
-   below stay within reach on an iPad held upright. */
+.slide-editor-work {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+}
+
+/* The slide never takes more than about half of the window: the field to
+   write in stays in sight below it on an iPad held upright. */
 .slide-editor-screen {
-    max-width: calc(55vh * 16 / 9);
+    width: 100%;
+    max-width: calc(50vh * 16 / 9);
     margin-left: auto;
     margin-right: auto;
+}
+
+.slide-editor-writing .form-row {
+    margin: 0;
+}
+
+.slide-editor-writing .wysiwyg-editor {
+    min-height: 6rem;
+    max-height: 30vh;
+    overflow-y: auto;
+}
+
+.slide-editor-notes > * + * {
+    margin-top: var(--space-2);
+}
+
+/* On a window large enough the stage stays in sight while the page scrolls:
+   whoever writes or picks a colour sees the slide change without wiping back. */
+@media (min-width: 40rem) and (min-height: 43.75rem) {
+    .slide-editor-stage {
+        position: sticky;
+        top: var(--app-bar-height);
+        z-index: 5;
+        padding: var(--space-2) 0 var(--space-3);
+        background-color: var(--surface);
+        border-bottom: 1px solid var(--border);
+    }
+}
+
+/* Held sideways there is room beside the slide and little below it. */
+@media (min-width: 64rem) and (orientation: landscape) {
+    .slide-editor-work {
+        grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
+        align-items: start;
+    }
+
+    .slide-editor-screen {
+        max-width: none;
+    }
+
+    .slide-editor-writing .wysiwyg-editor {
+        max-height: 40vh;
+    }
 }
 
 .slide-editor-bar {
@@ -450,6 +500,46 @@
     min-height: 3.75rem;
     border: 1px solid var(--border);
     border-radius: var(--radius);
+}
+
+.slide-editor-formats {
+    display: contents;
+}
+
+.slide-editor-formats[hidden] {
+    display: none;
+}
+
+/* The bar keeps one row whatever is selected, so the slide below it never
+   jumps; tools that do not fit are reached by wiping the bar sideways. */
+.slide-editor-bar,
+.slide-editor-bar .wysiwyg-toolbar {
+    flex-wrap: nowrap;
+}
+
+.slide-editor-bar {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+}
+
+.slide-editor-bar > *,
+.slide-editor-bar .wysiwyg-group,
+.slide-editor-bar .wysiwyg-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.slide-editor-bar .wysiwyg-toolbar {
+    padding: 0;
+    background: none;
+    border: 0;
+}
+
+/* One pair of arrows in the bar: they take back steps on the slide. Typing
+   is taken back with the keyboard's own undo. */
+.slide-editor-bar [data-editor-command="undo"],
+.slide-editor-bar [data-editor-command="redo"] {
+    display: none;
 }
 
 .slide-editor-hint {
