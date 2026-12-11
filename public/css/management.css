@@ -468,7 +468,7 @@
    has left below page head and bar: it is in sight whole without wiping. */
 .slide-editor-screen {
     width: 100%;
-    max-width: max(30rem, calc((100vh - 24rem) * 16 / 9));
+    max-width: max(30rem, calc((100vh - 23rem) * 16 / 9));
     margin-left: auto;
     margin-right: auto;
 }
@@ -534,7 +534,7 @@
 }
 
 .sheet-close:hover {
-    border-color: var(--primary);
+    border-color: var(--accent);
 }
 
 /* The dialog grows out of the middle and its arrangements follow one after
@@ -840,6 +840,10 @@
 
 .slide-box.is-refused {
     box-shadow: inset 0 0 0 3px var(--danger);
+}
+
+.slide-box.is-changing-places {
+    box-shadow: inset 0 0 0 3px var(--accent);
 }
 
 .slide-editor-overlay.is-cropping .slide-box.is-selected {

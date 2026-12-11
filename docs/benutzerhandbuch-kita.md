@@ -122,7 +122,11 @@ ausgewählt.
   Stelle. Ziehen Sie es auf ein anderes Element, tauschen die beiden die Plätze.
 - **Größe ändern:** Ziehen Sie an der Ecke unten rechts am angetippten Element.
 - Elemente rasten beim Loslassen ein und überlappen sich nie. Ist an der Stelle kein
-  Platz, bleibt das Element, wo es war.
+  Platz, bleibt das Element, wo es war, und eine Meldung sagt es Ihnen.
+- Die fertigen Aufteilungen füllen die Seite ganz aus. Um ein Element an eine andere
+  Stelle zu ziehen, machen Sie deshalb zuerst ein Element kleiner – oder Sie tauschen
+  zwei Elemente: Beim Ziehen sehen Sie vor dem Loslassen, wohin das andere wandert.
+- Verlassen Sie die Seite, ohne zu speichern, fragt die Seite nach.
 - **Ganz zeigen** zeigt das ganze Bild, auch wenn im Feld Ränder frei bleiben. **Feld
   füllen** füllt das Feld; dabei wird das Bild am Rand beschnitten. Mit **Ausschnitt
   wählen** schieben Sie das Bild in seinem Feld zurecht und tippen dann auf **Fertig**.

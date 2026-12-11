@@ -16,6 +16,44 @@ document.addEventListener('DOMContentLoaded', () => {
         ? 'Die Datei ist zu groß (max. 25 MB).'
         : 'Das Foto ist zu groß (max. 25 MB).';
 
+    // A message that lies over the page for a moment. One that reports a
+    // failure stays until it is closed, unless it is given its seconds.
+    const SECONDS_A_SUCCESS_STAYS = 6;
+    const showToast = (text, kind, seconds = kind === 'success' ? SECONDS_A_SUCCESS_STAYS : null) => {
+        let region = document.querySelector('.toasts');
+        if (!region) {
+            region = document.createElement('div');
+            region.className = 'toasts';
+            document.body.append(region);
+        }
+
+        const toast = document.createElement('div');
+        toast.className = `toast toast-${kind}`;
+        toast.setAttribute('role', kind === 'success' ? 'status' : 'alert');
+        const message = document.createElement('span');
+        message.textContent = text;
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'toast-close';
+        close.setAttribute('aria-label', 'Meldung schließen');
+        close.textContent = '×';
+        close.addEventListener('click', () => toast.remove());
+        toast.append(message, close);
+        region.append(toast);
+        if (seconds !== null) setTimeout(() => toast.remove(), seconds * 1000);
+
+        return toast;
+    };
+
+    // The messages a page comes with are boxes in its markup; with this
+    // script they become toasts.
+    const initFlashToasts = () => {
+        document.querySelectorAll('[data-flash]').forEach(flash => {
+            showToast(flash.textContent.replace(/\s+/g, ' ').trim(), flash.dataset.flash);
+            flash.remove();
+        });
+    };
+
     // What the server says to a document before it is uploaded: the picture
     // it makes of the first page, or why it cannot make one of this file.
     // Asked once per file and one file after the other, because a conversion
@@ -731,17 +769,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const between = (lowest, value, highest) => Math.min(Math.max(value, lowest), highest);
 
     // The area of a box moved, or made larger or smaller at its lower right
-    // corner, by so many cells: it stays on the slide.
+    // corner, by so many cells: it stays on the slide and above its smallest size.
     const movedArea = (area, columns, rows, raster) => ({
         ...area,
         x: between(0, area.x + columns, raster.columns - area.w),
         y: between(0, area.y + rows, raster.rows - area.h),
     });
 
-    const resizedArea = (area, columns, rows, raster) => ({
+    const resizedArea = (area, columns, rows, raster, [smallestWidth, smallestHeight]) => ({
         ...area,
-        w: between(SNAP.x, area.w + columns, raster.columns - area.x),
-        h: between(SNAP.y, area.h + rows, raster.rows - area.y),
+        w: between(smallestWidth, area.w + columns, raster.columns - area.x),
+        h: between(smallestHeight, area.h + rows, raster.rows - area.y),
     });
 
     const placeOnSlide = (element, area, raster) => {
@@ -795,11 +833,24 @@ document.addEventListener('DOMContentLoaded', () => {
             focusY: Math.round(between(0, box.focusY - (event.clientY - drag.y) / drag.element.clientHeight * 100, 100)),
         });
 
+        // The other boxes stand where letting go now would put them, so a
+        // change of places is seen before it happens.
+        const showWhereTheOthersWouldBe = (layout) => {
+            overlay.querySelectorAll('.slide-box').forEach(element => {
+                if (element === drag.element) return;
+
+                const now = boxWithKey(slide.layout(), element.dataset.box);
+                const then = boxWithKey(layout || slide.layout(), element.dataset.box);
+                placeOnSlide(element, then, raster);
+                element.classList.toggle('is-changing-places', !sameArea(then, now));
+            });
+        };
+
         const giveUp = () => {
             if (!drag) return;
 
             drag = null;
-            slide.endDrag(null);
+            slide.cancelDrag();
         };
 
         overlay.addEventListener('pointerdown', (event) => {
@@ -824,11 +875,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             const {columns, rows} = cellsDragged(event);
-            const area = drag.action === 'resize' ? resizedArea(areaOf(box), columns, rows, raster) : movedArea(areaOf(box), columns, rows, raster);
+            const area = drag.action === 'resize' ? resizedArea(areaOf(box), columns, rows, raster, smallest[kindOf(drag.key)]) : movedArea(areaOf(box), columns, rows, raster);
             drag.hasMoved = drag.hasMoved || !sameArea(area, box);
             drag.layout = sameArea(area, box) ? null : layoutWithBoxAt(slide.layout(), drag.key, area, raster, smallest);
             placeOnSlide(drag.element, area, raster);
             drag.element.classList.toggle('is-refused', drag.layout === null && !sameArea(area, box));
+            showWhereTheOthersWouldBe(drag.layout);
         });
 
         overlay.addEventListener('pointerup', () => {
@@ -856,7 +908,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const layoutField = form.querySelector('input[name$="[layout]"]');
         const imageInput = editor.querySelector('[data-slide-image-input]');
         const sizeSelect = editor.querySelector('[data-slide-size]');
-        const problem = editor.querySelector('[data-slide-problem]');
         const announcement = editor.querySelector('[data-slide-announcement]');
         const presets = JSON.parse(editor.dataset.presets);
         const smallest = JSON.parse(editor.dataset.smallest);
@@ -872,6 +923,7 @@ document.addEventListener('DOMContentLoaded', () => {
         let isUploading = false;
         let isCropping = false;
         let hasJustDragged = false;
+        let hasUnsavedChanges = false;
         let latestRequest = 0;
         let renderTimer = null;
         const earlier = [];
@@ -881,9 +933,10 @@ document.addEventListener('DOMContentLoaded', () => {
             announcement.textContent = text;
         };
 
+        let problemToast = null;
         const showProblem = (text) => {
-            problem.textContent = text;
-            problem.hidden = text === '';
+            if (problemToast) problemToast.remove();
+            problemToast = text === '' ? null : showToast(text, 'danger');
         };
 
         const markOverflow = (viewport) => {
@@ -912,6 +965,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (response.status !== 200 || request !== latestRequest) return;
 
             viewport.innerHTML = slide;
+            keepWhatWasWrittenMeanwhile();
             markOverflow(viewport);
             letWrite();
         };
@@ -934,9 +988,10 @@ document.addEventListener('DOMContentLoaded', () => {
             overlay.querySelectorAll('.slide-box').forEach(box => {
                 box.classList.toggle('is-written', box.dataset.box === writingKey);
             });
-            if (!writingKey) return;
+            const written = writingKey && writtenElement(writingKey);
+            // An element just added is on the slide only with the next answer.
+            if (!written) return;
 
-            const written = writtenElement(writingKey);
             written.contentEditable = 'true';
             written.style.minHeight = '100%';
             written.style.outline = 'none';
@@ -949,7 +1004,21 @@ document.addEventListener('DOMContentLoaded', () => {
             frame.contentDocument.getSelection().addRange(end);
         };
 
+        // The slide that arrives was asked for some keys ago: the fields
+        // know what has been written since.
+        const keepWhatWasWrittenMeanwhile = () => {
+            const written = writingKey && writtenElement(writingKey);
+            if (!written) return;
+
+            if (writingKey === 'title') {
+                written.textContent = titleField.value;
+            } else {
+                written.innerHTML = textField.value;
+            }
+        };
+
         const copyWhatIsWritten = () => {
+            hasUnsavedChanges = true;
             const written = writtenElement(writingKey);
             if (writingKey === 'title') {
                 titleField.value = written.textContent.trim();
@@ -1091,6 +1160,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const change = (changed, said) => {
+            hasUnsavedChanges = true;
             earlier.push(state);
             later.length = 0;
             state = {...state, ...changed};
@@ -1190,24 +1260,36 @@ document.addEventListener('DOMContentLoaded', () => {
             const body = new FormData();
             body.append('_token', editor.dataset.imageUploadToken);
             waitForImage('image-0', false, () => postForImageId(editor.dataset.adoptUrl, body)).then(() => {
-                // The article comes with its image: that is no step to take back.
+                // The article comes with its image: that is no step to take back
+                // and nothing to save yet.
+                hasUnsavedChanges = false;
                 earlier.length = 0;
                 selectedKey = null;
                 show();
             });
         };
 
+        const SECONDS_A_REFUSAL_STAYS = 6;
+
         // A drag ends with a click on the box as well; that click must not
         // select anew or ask for an image.
-        const endDrag = (layout) => {
+        const ignoreTheClickOfTheDrag = () => {
             hasJustDragged = true;
             setTimeout(() => {
                 hasJustDragged = false;
             }, 0);
+        };
 
+        const cancelDrag = () => {
+            ignoreTheClickOfTheDrag();
+            show();
+        };
+
+        const endDrag = (layout) => {
+            ignoreTheClickOfTheDrag();
             if (!layout) {
                 show();
-                say('Dort ist kein Platz. Das Element bleibt, wo es war.');
+                showToast('Dort ist kein Platz. Verkleinern Sie zuerst ein Element, oder ziehen Sie genau auf ein anderes, um die Plätze zu tauschen.', 'danger', SECONDS_A_REFUSAL_STAYS);
                 return;
             }
 
@@ -1221,10 +1303,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             event.preventDefault();
             const box = boxWithKey(state.layout, selectedKey);
-            const area = event.shiftKey ? resizedArea(areaOf(box), ...step, raster) : movedArea(areaOf(box), ...step, raster);
+            const area = event.shiftKey ? resizedArea(areaOf(box), ...step, raster, smallest[kindOf(selectedKey)]) : movedArea(areaOf(box), ...step, raster);
             const layout = sameArea(area, box) ? null : layoutWithBoxAt(state.layout, selectedKey, area, raster, smallest);
             if (!layout) {
-                say('Dort ist kein Platz.');
+                showToast('Dort ist kein Platz.', 'danger', SECONDS_A_REFUSAL_STAYS);
                 return;
             }
 
@@ -1240,6 +1322,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 renderSoon();
             },
             endDrag,
+            cancelDrag,
         });
         overlay.addEventListener('keydown', moveWithTheKeyboard);
         editor.querySelector('[data-slide-crop]').addEventListener('click', () => {
@@ -1254,7 +1337,8 @@ document.addEventListener('DOMContentLoaded', () => {
         // drawn anew by its own handler and has left the page by now.
         const stage = editor.querySelector('.slide-editor-stage');
         document.addEventListener('click', (event) => {
-            if (selectedKey && !isUploading && !event.composedPath().includes(stage)) select(null);
+            const isTheChoosersOwnClick = event.target === imageInput;
+            if (selectedKey && !isUploading && !isTheChoosersOwnClick && !event.composedPath().includes(stage)) select(null);
         });
 
         overlay.addEventListener('click', (event) => {
@@ -1301,8 +1385,29 @@ document.addEventListener('DOMContentLoaded', () => {
         showBackground();
         editor.querySelector('[data-slide-write]').addEventListener('click', () => startWriting(selectedKey));
         editor.querySelector('[data-slide-write-done]').addEventListener('click', stopWriting);
+        const LEAVE_QUESTION = 'Der Artikel ist noch nicht gespeichert. Möchten Sie die Seite wirklich verlassen?';
+        ['input', 'change'].forEach(type => form.addEventListener(type, () => {
+            hasUnsavedChanges = true;
+        }));
+        window.addEventListener('beforeunload', (event) => {
+            if (hasUnsavedChanges) event.preventDefault();
+        });
+        // iPadOS asks nothing when a page is left, so the links ask themselves.
+        document.addEventListener('click', (event) => {
+            const link = event.target.closest('a[href]');
+            if (!link || !hasUnsavedChanges || link.target === '_blank' || link.hasAttribute('download')) return;
+
+            if (confirm(LEAVE_QUESTION)) {
+                hasUnsavedChanges = false;
+            } else {
+                event.preventDefault();
+            }
+        });
         form.addEventListener('submit', (event) => {
-            if (!isUploading && titleField.value.trim() !== '') return;
+            if (!isUploading && titleField.value.trim() !== '') {
+                hasUnsavedChanges = false;
+                return;
+            }
 
             event.preventDefault();
             event.stopImmediatePropagation();
@@ -2088,6 +2193,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     initThemeToggle();
+    initFlashToasts();
     initSortableList();
     initListFilters();
     initScrollCues();
