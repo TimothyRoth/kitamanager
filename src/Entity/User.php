@@ -79,12 +79,21 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\OneToMany(targetEntity: SliderItem::class, mappedBy: 'consumer', orphanRemoval: true)]
     private Collection $sliderItems;
 
+    /**
+     * Images of this user's articles, also those of articles not saved yet.
+     *
+     * @var Collection<int, ArticleImage>
+     */
+    #[ORM\OneToMany(targetEntity: ArticleImage::class, mappedBy: 'owner', orphanRemoval: true)]
+    private Collection $articleImages;
+
     public function __construct()
     {
         $this->roles = ['ROLE_USER'];
         $this->content = new ArrayCollection();
         $this->publishTargets = new ArrayCollection();
         $this->sliderItems = new ArrayCollection();
+        $this->articleImages = new ArrayCollection();
     }
 
     #[ORM\PrePersist]
@@ -259,5 +268,13 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function eraseCredentials(): void
     {
         // @deprecated, to be removed when upgrading to Symfony 8
+    }
+
+    /**
+     * @return Collection<int, ArticleImage>
+     */
+    public function getArticleImages(): Collection
+    {
+        return $this->articleImages;
     }
 }

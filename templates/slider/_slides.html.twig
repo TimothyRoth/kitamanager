@@ -22,6 +22,42 @@
         color: #0f172a;
     }
 </style>
+{# The rules for an article with a layout come only with such an article, for
+   the same reason. Sizes inside the text follow the size chosen for it. #}
+{%- if items|filter(item => item.content.layout)|length %}
+<style>
+    .tv-box {
+        position: absolute;
+        overflow: hidden;
+    }
+
+    .tv-box img {
+        position: absolute;
+    }
+
+    .tv-box .tv-article-title {
+        margin-bottom: 0;
+    }
+
+    .tv-slide-layout .tv-article-body {
+        color: #fff;
+    }
+
+    .tv-slide-layout.tv-slide-on-light .tv-article-body {
+        color: #0f172a;
+    }
+
+    .tv-box .tv-article-body h2 {
+        font-size: 1.35em;
+        margin-top: 0.6em;
+    }
+
+    .tv-box .tv-article-body h3 {
+        font-size: 1.15em;
+        margin-top: 0.6em;
+    }
+</style>
+{% endif %}
 {% for item in items %}
     {% set content = item.content %}
     {% set image_attribute = lazy_images and not loop.first ? 'data-src' : 'src' %}
@@ -30,6 +66,8 @@
              data-slide-key="{{ content.id }}-{{ content.lastUpdatedAt.timestamp }}">
             <img {{ image_attribute }}="{{ asset(content.imageUrl) }}" alt="Slider Image">
         </div>
+    {% elseif content.type.value == 'article' and content.layout %}
+        {{ include('slider/_layout_slide.html.twig', {layout: content.layout, is_first: loop.first}) }}
     {% elseif content.type.value == 'article' %}
         {# An article has an image beside its text, or a background colour behind it. #}
         {% set has_color = content.backgroundColor is not null %}

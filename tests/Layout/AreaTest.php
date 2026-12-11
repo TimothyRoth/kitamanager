@@ -1,0 +1,40 @@
+<?php
+
+namespace App\Tests\Layout;
+
+use App\Layout\Area;
+use PHPUnit\Framework\TestCase;
+
+final class AreaTest extends TestCase
+{
+    public function testTheTvShowsAnAreaWithADistanceToEverySide(): void
+    {
+        $leftHalf = new Area(0, 0, 24, 24);
+
+        self::assertSame(1.0, $leftHalf->left());
+        self::assertSame(48.0, $leftHalf->shownWidth());
+        self::assertEqualsWithDelta(1.7778, $leftHalf->top(), 0.0001);
+        self::assertEqualsWithDelta(96.4444, $leftHalf->shownHeight(), 0.0001);
+    }
+
+    public function testTheDistanceIsTheSameLengthInBothDirections(): void
+    {
+        $lowerRightQuarter = new Area(24, 12, 24, 12);
+
+        self::assertSame(51.0, $lowerRightQuarter->left());
+        self::assertEqualsWithDelta(51.7778, $lowerRightQuarter->top(), 0.0001);
+        self::assertEqualsWithDelta(46.4444, $lowerRightQuarter->shownHeight(), 0.0001);
+        // 48 % of 16 against 46.4444 % of 9
+        self::assertEqualsWithDelta(1.8373, $lowerRightQuarter->shownRatio(), 0.0001);
+    }
+
+    public function testAreasOverlapOnlyWhereTheyShareACell(): void
+    {
+        $area = new Area(10, 10, 10, 5);
+
+        self::assertTrue($area->overlaps(new Area(19, 14, 10, 5)));
+        self::assertTrue($area->overlaps(new Area(12, 11, 2, 2)));
+        self::assertFalse($area->overlaps(new Area(20, 10, 10, 5)));
+        self::assertFalse($area->overlaps(new Area(10, 15, 10, 5)));
+    }
+}

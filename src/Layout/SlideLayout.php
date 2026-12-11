@@ -1,0 +1,174 @@
+<?php
+
+namespace App\Layout;
+
+use App\Enum\TextSize;
+
+/**
+ * How title, text and images of an article are arranged on its slide. The one
+ * place that decides whether an arrangement is allowed.
+ */
+final readonly class SlideLayout
+{
+    public const MAX_IMAGES = 4;
+
+    private const VERSION = 1;
+    private const SMALLEST_TITLE = [16, 3];
+    private const SMALLEST_TEXT = [16, 6];
+    private const SMALLEST_IMAGE = [8, 6];
+
+    /**
+     * @param list<ImageBox> $images
+     *
+     * @throws InvalidLayoutException
+     */
+    public function __construct(
+        public ?TextBox $title,
+        public ?TextBox $text,
+        public array $images,
+    ) {
+        if (count($images) > self::MAX_IMAGES) {
+            throw new InvalidLayoutException(sprintf('A slide takes at most %d images, got %d.', self::MAX_IMAGES, count($images)));
+        }
+
+        $this->requireSize('title', $title?->area, self::SMALLEST_TITLE);
+        $this->requireSize('text', $text?->area, self::SMALLEST_TEXT);
+        foreach ($images as $image) {
+            $this->requireSize('image', $image->area, self::SMALLEST_IMAGE);
+            if ($image->focusX < 0 || $image->focusX > 100 || $image->focusY < 0 || $image->focusY > 100) {
+                throw new InvalidLayoutException(sprintf('The focus of an image lies between 0 and 100, got %d and %d.', $image->focusX, $image->focusY));
+            }
+        }
+
+        $imageIds = $this->imageIds();
+        if (count(array_unique($imageIds)) !== count($imageIds)) {
+            throw new InvalidLayoutException('An image stands on a slide only once.');
+        }
+
+        $this->requireSeparateAreas();
+    }
+
+    /**
+     * @param array<mixed> $stored what toArray() returned, or the same shape sent by the article form
+     *
+     * @throws InvalidLayoutException
+     */
+    public static function fromArray(array $stored): self
+    {
+        if (self::VERSION !== ($stored['version'] ?? null)) {
+            throw new InvalidLayoutException(sprintf('Only layouts of version %d are understood.', self::VERSION));
+        }
+
+        $images = $stored['images'] ?? [];
+        if (!is_array($images)) {
+            throw new InvalidLayoutException('The images of a layout are a list.');
+        }
+
+        return new self(
+            self::textBoxFrom($stored['title'] ?? null),
+            self::textBoxFrom($stored['text'] ?? null),
+            array_map(self::imageBoxFrom(...), array_values($images)),
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(): array
+    {
+        return [
+            'version' => self::VERSION,
+            'title' => $this->title?->toArray(),
+            'text' => $this->text?->toArray(),
+            'images' => array_map(static fn (ImageBox $image) => $image->toArray(), $this->images),
+        ];
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function imageIds(): array
+    {
+        return array_map(static fn (ImageBox $image) => $image->imageId, $this->images);
+    }
+
+    private static function textBoxFrom(mixed $stored): ?TextBox
+    {
+        if (null === $stored) {
+            return null;
+        }
+
+        $size = is_array($stored) && is_string($stored['size'] ?? null) ? TextSize::tryFrom($stored['size']) : null;
+        if (null === $size) {
+            throw new InvalidLayoutException('A title or text needs one of the known sizes.');
+        }
+
+        return new TextBox(self::areaFrom($stored), $size);
+    }
+
+    private static function imageBoxFrom(mixed $stored): ImageBox
+    {
+        if (!is_array($stored) || !is_int($stored['id'] ?? null) || !is_bool($stored['fill'] ?? null)
+            || !is_int($stored['focusX'] ?? null) || !is_int($stored['focusY'] ?? null)) {
+            throw new InvalidLayoutException('An image needs its id, whether it fills its box and its focus.');
+        }
+
+        return new ImageBox(self::areaFrom($stored), $stored['id'], $stored['fill'], $stored['focusX'], $stored['focusY']);
+    }
+
+    /**
+     * @param array<mixed> $stored
+     */
+    private static function areaFrom(array $stored): Area
+    {
+        foreach (['x', 'y', 'w', 'h'] as $key) {
+            if (!is_int($stored[$key] ?? null)) {
+                throw new InvalidLayoutException(sprintf('The area of a box needs the whole number "%s".', $key));
+            }
+        }
+
+        return new Area($stored['x'], $stored['y'], $stored['w'], $stored['h']);
+    }
+
+    /**
+     * @param array{int, int} $smallest width and height
+     */
+    private function requireSize(string $name, ?Area $area, array $smallest): void
+    {
+        if (null === $area) {
+            return;
+        }
+
+        if (!$area->isOnTheScreen()) {
+            throw new InvalidLayoutException(sprintf('The %s reaches beyond the screen.', $name));
+        }
+
+        if (!$area->isAtLeast(...$smallest)) {
+            throw new InvalidLayoutException(sprintf(
+                'The %s is %d × %d cells, the smallest allowed is %d × %d.',
+                $name,
+                $area->width,
+                $area->height,
+                ...$smallest
+            ));
+        }
+    }
+
+    private function requireSeparateAreas(): void
+    {
+        $areas = array_map(static fn (ImageBox $image) => $image->area, $this->images);
+        foreach ([$this->title, $this->text] as $textBox) {
+            if (null !== $textBox) {
+                $areas[] = $textBox->area;
+            }
+        }
+
+        foreach ($areas as $index => $area) {
+            foreach (array_slice($areas, $index + 1) as $other) {
+                if ($area->overlaps($other)) {
+                    throw new InvalidLayoutException('Two boxes of the slide overlap.');
+                }
+            }
+        }
+    }
+}
