@@ -10,6 +10,13 @@ final readonly class TvImagePreparer
 {
     private const IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/gif'];
 
+    /**
+     * A TV keeps four slides loaded, and a slide with a layout holds up to
+     * four images. At half the edge of a photo slide, four of them take the
+     * memory one photo takes, which is what the TVs are known to cope with.
+     */
+    private const LONGEST_EDGE_IN_A_LAYOUT = ImageDownscaler::START_EDGE / 2;
+
     public function __construct(
         private DocumentRasterizer $documentRasterizer,
         private ImageDownscaler $imageDownscaler,
@@ -50,5 +57,16 @@ final readonly class TvImagePreparer
         }
 
         return $this->imageDownscaler->prepareForTvIfNeeded($path);
+    }
+
+    /**
+     * For an image that shares its slide with text and other images.
+     *
+     * @throws DocumentConversionException|ImageDownscaleException with a user-facing German message
+     */
+    public function prepareForLayout(string $path): void
+    {
+        $this->prepareForTv($path);
+        $this->imageDownscaler->limitLongEdge($path, self::LONGEST_EDGE_IN_A_LAYOUT);
     }
 }

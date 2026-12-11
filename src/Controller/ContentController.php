@@ -9,6 +9,7 @@ use App\Enum\ContentType as eContentType;
 use App\Repository\ContentRepository;
 use App\Repository\SliderItemRepository;
 use App\Security\Dashboard;
+use App\Service\ArticleImageStore;
 use App\Service\AudienceSynchronizer;
 use App\Service\ContentPublisher;
 use App\Service\DocumentConversionException;
@@ -37,6 +38,7 @@ final class ContentController extends ManagementController
         EntityManagerInterface $entityManager,
         private readonly TvImagePreparer $tvImagePreparer,
         private readonly ContentPublisher $contentPublisher,
+        private readonly ArticleImageStore $articleImageStore,
         private readonly AudienceSynchronizer $audienceSynchronizer,
         private readonly LoggerInterface $logger,
     ) {
@@ -157,6 +159,86 @@ final class ContentController extends ManagementController
     }
 
     /**
+     * Takes one image for an article that arranges its slide itself, the
+     * moment it is chosen: several originals do not fit the one request that
+     * saves the article. The article's layout then names the image by its id.
+     */
+    #[Route('/user/article-image', name: 'app_management_upload_article_image', methods: ['POST'])]
+    public function uploadArticleImage(Request $request): JsonResponse
+    {
+        $file = $request->files->get('image');
+        $refusal = $this->reasonToRefuseUpload($request, 'upload-article-image', $file);
+        if (null !== $refusal) {
+            return $this->uploadError($refusal);
+        }
+
+        $owner = $this->ownerOfArticleImages($request);
+        // A document takes long to convert. The session stays locked while it
+        // is open, and every other request of this login would wait for it.
+        $request->getSession()->save();
+
+        try {
+            $image = $this->articleImageStore->store($file, $owner);
+        } catch (DocumentConversionException | ImageDownscaleException $e) {
+            return $this->uploadError($e->getMessage());
+        } catch (\Exception $e) {
+            $this->logger->error('Storing an uploaded image failed.', ['exception' => $e]);
+
+            return $this->uploadError(self::IMAGE_NOT_STORED, Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+
+        return $this->json(['ok' => true, 'id' => $image->getId()]);
+    }
+
+    /**
+     * Makes the image an article shows beside its text available to a layout
+     * of that article.
+     */
+    #[Route('/user/article-image/of-article/{id}', name: 'app_management_adopt_article_image', methods: ['POST'])]
+    public function adoptArticleImage(Request $request, Content $content): JsonResponse
+    {
+        $this->denyAccessUnlessGranted('EDIT', $content);
+
+        if (!$this->isCsrfTokenValid('upload-article-image', $request->request->getString('_token'))) {
+            return $this->uploadError('Ungültiger CSRF-Token. Bitte laden Sie die Seite neu.');
+        }
+
+        if (null === $content->getImageUrl()) {
+            return $this->uploadError('Dieser Artikel hat kein Bild.');
+        }
+
+        try {
+            $image = $this->articleImageStore->storeCopyOf($content->getImageUrl(), $content->getCreator());
+        } catch (\Exception $e) {
+            $this->logger->error('Storing an uploaded image failed.', ['exception' => $e]);
+
+            return $this->uploadError(self::IMAGE_NOT_STORED, Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+
+        return $this->json(['ok' => true, 'id' => $image->getId()]);
+    }
+
+    /**
+     * Images belong to the creator of their article, also when the admin
+     * edits the article of a Kita.
+     */
+    private function ownerOfArticleImages(Request $request): User
+    {
+        $articleId = $request->request->getInt('article');
+        if (0 === $articleId) {
+            /** @var User $user */
+            $user = $this->getUser();
+
+            return $user;
+        }
+
+        $article = $this->entityManager->find(Content::class, $articleId) ?? throw $this->createNotFoundException();
+        $this->denyAccessUnlessGranted('EDIT', $article);
+
+        return $article->getCreator();
+    }
+
+    /**
      * @return string|null what to tell the user when the file cannot be taken, or null when it can
      */
     private function reasonToRefuseUpload(Request $request, string $csrfTokenId, mixed $file): ?string
@@ -242,7 +324,7 @@ final class ContentController extends ManagementController
         $creator = $this->getUser();
         $allowed = $this->audienceSynchronizer->allowedTargetUsers($creator);
 
-        $content = new Content();
+        $content = (new Content())->setType(eContentType::ARTICLE)->setCreator($creator);
         $form = $this->createForm(ContentFormType::class, $content, [
             'is_article' => true,
             'audience_choices' => $allowed,
@@ -257,8 +339,6 @@ final class ContentController extends ManagementController
 
             if (null === $imageFile || $this->downscaleOrAddError($imageFile, $form)) {
                 try {
-                    $content->setType(eContentType::ARTICLE);
-                    $content->setCreator($creator);
                     $content->setBackgroundColor($backgroundColor);
                     ['ids' => $audienceIds, 'all' => $audienceAll] = $this->extractAudience($form);
                     $this->contentPublisher->publish($content, $imageFile, $audienceIds, $audienceAll);

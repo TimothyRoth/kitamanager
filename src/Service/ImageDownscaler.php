@@ -80,8 +80,31 @@ class ImageDownscaler
 
         // Keep transparent PNGs as PNG; opaque PNGs become JPEG (much smaller).
         $keepPngAlpha = 'image/png' === $mime && $this->pngHasAlphaChannel($path);
-        $encoded = $this->encodeWithinLimit($source, $keepPngAlpha);
+        $this->replace($path, $this->encodeWithinLimit($source, $keepPngAlpha));
+    }
 
+    /**
+     * Shrinks a JPEG or PNG in place until its longer edge has at most $edge
+     * pixels. A GIF stays as it is: GD would reduce it to its first frame.
+     *
+     * @throws ImageDownscaleException with a user-facing German message
+     */
+    public function limitLongEdge(string $path, int $edge): void
+    {
+        [$width, $height] = $info = getimagesize($path);
+        $mime = $info['mime'];
+        if (!in_array($mime, ['image/jpeg', 'image/png'], true) || max($width, $height) <= $edge) {
+            return;
+        }
+
+        $keepPngAlpha = 'image/png' === $mime && $this->pngHasAlphaChannel($path);
+        $scaled = $this->scaleToEdge($this->decodeUpright($path, $mime), $edge, $keepPngAlpha);
+
+        $this->replace($path, $this->encode($scaled, $keepPngAlpha));
+    }
+
+    private function replace(string $path, string $encoded): void
+    {
         if (false === @file_put_contents($path, $encoded)) {
             throw new ImageDownscaleException('Das verkleinerte Bild konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.');
         }

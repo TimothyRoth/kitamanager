@@ -194,4 +194,33 @@ final class ImageDownscalerTest extends TestCase
 
         return "\x89PNG\r\n\x1a\n" . $ihdr . $iend;
     }
+
+    public function testLongEdgeIsLimitedAndTheProportionsStay(): void
+    {
+        $path = $this->makeJpeg('wide.jpg', 3000, 1000);
+
+        $this->downscaler->limitLongEdge($path, 1920);
+
+        self::assertSame([1920, 640], array_slice(getimagesize($path), 0, 2));
+    }
+
+    public function testAnImageWithinTheLimitIsNotTouched(): void
+    {
+        $path = $this->makeJpeg('small.jpg', 1920, 1080);
+        $bytes = file_get_contents($path);
+
+        $this->downscaler->limitLongEdge($path, 1920);
+
+        self::assertSame($bytes, file_get_contents($path));
+    }
+
+    public function testAGifKeepsItsSizeBecauseScalingWouldEndItsAnimation(): void
+    {
+        $path = $this->tmpDir . '/animation.gif';
+        imagegif(imagecreatetruecolor(2400, 100), $path);
+
+        $this->downscaler->limitLongEdge($path, 1920);
+
+        self::assertSame([2400, 100], array_slice(getimagesize($path), 0, 2));
+    }
 }

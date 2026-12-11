@@ -1,0 +1,464 @@
+<?php
+
+namespace App\Tests\Controller;
+
+use App\Entity\ArticleImage;
+use App\Entity\Content;
+use App\Entity\User;
+use App\Tests\AppWebTestCase;
+use App\Tests\ImageFixturesTrait;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+
+/**
+ * Saving an article with a layout: its images are uploaded one by one while
+ * the form is open, the form then names them in the layout it sends.
+ */
+final class ArticleLayoutFormTest extends AppWebTestCase
+{
+    use ImageFixturesTrait;
+
+    private const TEXT_ONLY = ['version' => 1, 'title' => ['x' => 0, 'y' => 0, 'w' => 48, 'h' => 4, 'size' => 'l'], 'text' => ['x' => 0, 'y' => 4, 'w' => 48, 'h' => 20, 'size' => 'm']];
+
+    private KernelBrowser $client;
+
+    private User $kita;
+    private User $otherKita;
+    private string $uploads;
+
+    protected function setUp(): void
+    {
+        self::ensureKernelShutdown();
+        $this->client = static::createClient();
+
+        $this->openFreshDatabase();
+        $this->kita = $this->makeUser('kita-a', ['ROLE_USER'], '1111');
+        $this->otherKita = $this->makeUser('kita-b', ['ROLE_USER'], '2222');
+        $this->uploads = static::getContainer()->getParameter('uploads_directory');
+        $this->createTempDir();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->removeTempDir();
+
+        parent::tearDown();
+    }
+
+    public function testAnArticleIsSavedWithTheLayoutItsFormSendsAndTheImagesItNames(): void
+    {
+        $this->client->loginUser($this->kita);
+        $first = $this->uploadImage('eins.jpg');
+        $second = $this->uploadImage('zwei.jpg');
+
+        $this->submitNewArticle('Ausflug', self::layoutWithImages($first, $second));
+        self::assertResponseRedirects('/management/user#mein-slider');
+
+        $article = $this->storedArticle('Ausflug');
+        self::assertSame([$first, $second], $article->getLayout()->imageIds());
+        self::assertCount(2, $article->getImages());
+        self::assertNull($article->getImageUrl());
+        self::assertSame('#ffd400', $article->getBackgroundColor());
+        self::assertNotNull($this->sliderItemFor($article, $article->getCreator()));
+    }
+
+    public function testAnArticleWithALayoutNeedsNoImage(): void
+    {
+        $this->client->loginUser($this->kita);
+
+        $this->submitNewArticle('Nur Text', self::TEXT_ONLY);
+        self::assertResponseRedirects('/management/user#mein-slider');
+
+        self::assertCount(0, $this->storedArticle('Nur Text')->getImages());
+    }
+
+    /**
+     * @param callable(self): array<mixed> $layout
+     */
+    #[DataProvider('layoutsAnArticleMayNotHave')]
+    public function testAnArticleIsNotSavedWithALayoutItMayNotHave(callable $layout): void
+    {
+        $this->client->loginUser($this->kita);
+
+        $this->submitNewArticle('Abgelehnt', $layout($this));
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.form-errors', 'Die Aufteilung konnte nicht übernommen werden.');
+        self::assertNull($this->em->getRepository(Content::class)->findOneBy(['title' => 'Abgelehnt']));
+    }
+
+    /**
+     * @return iterable<string, array{callable(self): array<mixed>}>
+     */
+    public static function layoutsAnArticleMayNotHave(): iterable
+    {
+        yield 'title and text overlap' => [static fn () => [...self::TEXT_ONLY, 'text' => ['x' => 0, 'y' => 3, 'w' => 48, 'h' => 21, 'size' => 'm']]];
+        yield 'an image nobody uploaded' => [static fn () => self::layoutWithImages(4711)];
+        yield 'an image another Kita uploaded' => [static fn (self $test) => self::layoutWithImages($test->imageWaitingFor($test->otherKita))];
+        yield 'an image of another article' => [static fn (self $test) => self::layoutWithImages(
+            $test->publishLayoutArticle($test->kita, 'Anderer Artikel')->getImages()->first()->getId()
+        )];
+        yield 'no layout at all' => [static fn () => ['version' => 1, 'title' => 'oben']];
+    }
+
+    public function testALayoutThatIsNoJsonIsRejected(): void
+    {
+        $this->client->loginUser($this->kita);
+        $crawler = $this->client->request('GET', '/management/user/create-article');
+        $form = $crawler->selectButton('Speichern')->form(['content[title]' => 'Abgelehnt', 'content[content]' => 'Text', 'content[background]' => 'color']);
+        $form['content[layout]'] = '{"version": 1,';
+        $this->client->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+    }
+
+    public function testEditingALayoutRemovesTheImagesItNoLongerNames(): void
+    {
+        $article = $this->publishLayoutArticle($this->kita, 'Ausflug', $this->storedFile($this->kita, 'alt.jpg'));
+        $this->client->loginUser($this->kita);
+        $new = $this->uploadImage('neu.jpg', $article);
+
+        $this->submitEditedArticle($article, self::layoutWithImages($new));
+        self::assertResponseRedirects('/management/user#mein-slider');
+
+        $edited = $this->storedArticle('Ausflug');
+        self::assertSame([$new], $edited->getLayout()->imageIds());
+        self::assertSame([$new], array_values($edited->getImages()->map(static fn (ArticleImage $image) => $image->getId())->toArray()));
+        self::assertSame(1, $this->em->getRepository(ArticleImage::class)->count([]));
+        self::assertFileDoesNotExist($this->uploads . '/' . $this->kita->getId() . '/alt.jpg');
+    }
+
+    public function testAnArticleFormSentWithoutALayoutKeepsTheLayoutAndItsColour(): void
+    {
+        $article = $this->publishLayoutArticle($this->kita, 'Ausflug');
+        $layout = $article->getLayout()->toArray();
+        $this->client->loginUser($this->kita);
+
+        $this->submitEditedArticle($article, null, ['content[title]' => 'Ausflug in den Zoo', 'content[backgroundColor]' => '#e60005']);
+        self::assertResponseRedirects('/management/user#mein-slider');
+
+        $edited = $this->storedArticle('Ausflug in den Zoo');
+        self::assertSame($layout, $edited->getLayout()->toArray());
+        self::assertSame('#e60005', $edited->getBackgroundColor());
+        self::assertCount(1, $edited->getImages());
+    }
+
+    public function testAnArticleBesideItsImageStaysAsItIsWhenOnlyItsTextChanges(): void
+    {
+        $article = $this->publishArticle($this->kita, 'Elternabend');
+        $article->setImageUrl($this->storedFile($this->kita, 'elternabend.jpg'));
+        $this->em->flush();
+        $this->client->loginUser($this->kita);
+
+        $this->submitEditedArticle($article, null, ['content[content]' => 'Beginn 19 Uhr']);
+        self::assertResponseRedirects('/management/user#mein-slider');
+
+        $edited = $this->storedArticle('Elternabend');
+        self::assertNull($edited->getLayout());
+        self::assertNull($edited->getBackgroundColor());
+        self::assertFileExists($this->uploads . '/' . $this->kita->getId() . '/elternabend.jpg');
+    }
+
+    public function testAnArticleBesideItsImageTakesThatImageIntoItsLayout(): void
+    {
+        $article = $this->publishArticle($this->kita, 'Elternabend');
+        $article->setImageUrl($this->storedFile($this->kita, 'elternabend.jpg'));
+        $this->em->flush();
+        $this->client->loginUser($this->kita);
+
+        $copy = $this->adoptImageOf($article);
+        self::assertResponseIsSuccessful();
+        $this->submitEditedArticle($article, self::layoutWithImages($copy));
+        self::assertResponseRedirects('/management/user#mein-slider');
+
+        $edited = $this->storedArticle('Elternabend');
+        self::assertNull($edited->getImageUrl());
+        self::assertSame('#ffd400', $edited->getBackgroundColor());
+        self::assertFileDoesNotExist($this->uploads . '/' . $this->kita->getId() . '/elternabend.jpg');
+        $copyPath = $this->uploads . substr($edited->getImages()->first()->getImageUrl(), strlen('/uploads'));
+        self::assertFileExists($copyPath);
+
+        $this->em->remove($edited);
+        $this->em->flush();
+        self::assertFileDoesNotExist($copyPath);
+    }
+
+    public function testAnImageForALayoutIsStoredNoLargerThanASlideSharedByFourNeeds(): void
+    {
+        $this->client->loginUser($this->kita);
+
+        $id = $this->uploadImage('gross.jpg', null, 2400, 1200);
+
+        $image = $this->em->find(ArticleImage::class, $id);
+        self::assertSame([1920, 960], [$image->getWidth(), $image->getHeight()]);
+        self::assertSame([1920, 960], array_slice(getimagesize($this->uploads . substr($image->getImageUrl(), strlen('/uploads'))), 0, 2));
+        self::assertNull($image->getContent());
+    }
+
+    public function testAnImageThatIsNoImageIsRefused(): void
+    {
+        $this->client->loginUser($this->kita);
+        file_put_contents($this->tmpDir . '/notiz.txt', 'kein Bild');
+        $this->client->request('GET', '/management/user/create-article');
+
+        $this->postImage($this->tmpDir . '/notiz.txt', 'notiz.txt');
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertFalse(json_decode($this->client->getResponse()->getContent(), true)['ok']);
+        self::assertSame(0, $this->em->getRepository(ArticleImage::class)->count([]));
+    }
+
+    public function testAnImageIsNotTakenWithoutTheTokenOfTheArticleForm(): void
+    {
+        $this->client->loginUser($this->kita);
+        $this->client->request('GET', '/management/user/create-article');
+
+        $this->postImage($this->makeJpeg('eins.jpg'), 'eins.jpg', ['_token' => 'falsch']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(0, $this->em->getRepository(ArticleImage::class)->count([]));
+    }
+
+    public function testAnImageIsNotTakenWithoutALogin(): void
+    {
+        $this->client->request('POST', '/management/user/article-image');
+
+        self::assertResponseRedirects('/admin');
+    }
+
+    public function testImagesUploadedForAnArticleNeverSavedAreRemovedWithTheNextUpload(): void
+    {
+        $this->client->loginUser($this->kita);
+        $abandoned = $this->uploadImage('vorgestern.jpg');
+        $recent = $this->uploadImage('heute.jpg');
+        $abandonedFile = $this->uploads . substr($this->em->find(ArticleImage::class, $abandoned)->getImageUrl(), strlen('/uploads'));
+        $this->em->getConnection()->executeStatement(
+            'UPDATE article_image SET created_at = :twoDaysAgo WHERE id = :id',
+            ['twoDaysAgo' => (new \DateTimeImmutable('-2 days'))->format('Y-m-d H:i:s'), 'id' => $abandoned]
+        );
+
+        $this->uploadImage('neu.jpg');
+
+        $this->em->clear();
+        self::assertNull($this->em->find(ArticleImage::class, $abandoned));
+        self::assertNotNull($this->em->find(ArticleImage::class, $recent));
+        self::assertFileDoesNotExist($abandonedFile);
+    }
+
+    public function testTheAdminAddsAnImageToTheArticleOfAKitaAsThatKita(): void
+    {
+        $article = $this->publishLayoutArticle($this->kita, 'Ausflug');
+        $this->client->loginUser($this->makeUser('admin', ['ROLE_ADMIN']));
+
+        $id = $this->uploadImage('vom-admin.jpg', $article);
+
+        $image = $this->em->find(ArticleImage::class, $id);
+        self::assertSame($this->kita->getId(), $image->getOwner()->getId());
+        self::assertStringStartsWith('/uploads/' . $this->kita->getId() . '/', $image->getImageUrl());
+    }
+
+    public function testAKitaAddsNoImageToTheArticleOfAnotherKita(): void
+    {
+        $article = $this->publishLayoutArticle($this->kita, 'Ausflug');
+        $this->client->loginUser($this->otherKita);
+        $this->client->request('GET', '/management/user/create-article');
+
+        $this->postImage($this->makeJpeg('fremd.jpg'), 'fremd.jpg', ['article' => $article->getId()]);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame(1, $this->em->getRepository(ArticleImage::class)->count([]));
+    }
+
+    public function testAKitaTakesNoImageFromTheArticleOfAnotherKita(): void
+    {
+        $article = $this->publishArticle($this->kita, 'Elternabend');
+        $this->client->loginUser($this->otherKita);
+
+        $this->adoptImageOf($article);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame(0, $this->em->getRepository(ArticleImage::class)->count([]));
+    }
+
+    public function testPreviewShowsTheLayoutOfAnUnsavedArticleWithItsImages(): void
+    {
+        $this->client->loginUser($this->kita);
+        $image = $this->uploadImage('eins.jpg');
+
+        $slide = $this->previewOf(['content' => [
+            'title' => 'Ausflug',
+            'content' => '<p>Text</p>',
+            'backgroundColor' => '#ffd400',
+            'layout' => json_encode(self::layoutWithImages($image)),
+        ]]);
+
+        self::assertSame('tv-slide tv-slide-layout tv-slide-on-light is-active', trim($slide->filter('.tv-slide')->attr('class')));
+        self::assertCount(3, $slide->filter('.tv-box'));
+        self::assertStringContainsString('/eins', $slide->filter('.tv-box img')->attr('src'));
+        self::assertNull($this->em->getRepository(Content::class)->findOneBy(['title' => 'Ausflug']));
+    }
+
+    public function testPreviewOfAStoredArticleShowsItsImagesAndChangesNothing(): void
+    {
+        $article = $this->publishLayoutArticle($this->kita, 'Ausflug', '/uploads/7/ausflug.jpg');
+        $this->client->loginUser($this->kita);
+
+        $slide = $this->previewOf(
+            ['content' => ['title' => 'Neuer Titel', 'content' => '<p>Text</p>', 'layout' => json_encode(self::TEXT_ONLY)]],
+            '?article=' . $article->getId()
+        );
+
+        self::assertCount(2, $slide->filter('.tv-box'));
+        self::assertCount(0, $slide->filter('.tv-box img'));
+        $stored = $this->storedArticle('Ausflug');
+        self::assertCount(1, $stored->getLayout()->images);
+        self::assertCount(1, $stored->getImages());
+    }
+
+    public function testPreviewOfAnotherKitasArticleIsRefused(): void
+    {
+        $article = $this->publishLayoutArticle($this->kita, 'Ausflug');
+        $this->client->loginUser($this->otherKita);
+
+        $this->client->request('POST', '/management/user/article/preview?article=' . $article->getId(), ['content' => ['title' => 'x']]);
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    /**
+     * @return array<mixed> title on top, text on the left, the images side by side on the right
+     */
+    private static function layoutWithImages(int ...$imageIds): array
+    {
+        $layout = [
+            'version' => 1,
+            'title' => ['x' => 0, 'y' => 0, 'w' => 48, 'h' => 4, 'size' => 'l'],
+            'text' => ['x' => 0, 'y' => 4, 'w' => 16, 'h' => 20, 'size' => 'm'],
+            'images' => [],
+        ];
+        foreach ($imageIds as $index => $id) {
+            $layout['images'][] = ['x' => 16 + 16 * $index, 'y' => 4, 'w' => 16, 'h' => 20, 'id' => $id, 'fill' => true, 'focusX' => 50, 'focusY' => 50];
+        }
+
+        return $layout;
+    }
+
+    /**
+     * @param array<mixed> $layout
+     */
+    private function submitNewArticle(string $title, array $layout): void
+    {
+        $crawler = $this->client->request('GET', '/management/user/create-article');
+        $form = $crawler->selectButton('Speichern')->form([
+            'content[title]' => $title,
+            'content[content]' => 'Artikeltext',
+            'content[backgroundColor]' => '#ffd400',
+            'content[layout]' => json_encode($layout),
+        ]);
+        $this->client->submit($form);
+    }
+
+    /**
+     * @param array<mixed>|null         $layout null leaves the field empty, as a form does whose arrangement was not touched
+     * @param array<string, string> $fields
+     */
+    private function submitEditedArticle(Content $article, ?array $layout, array $fields = []): void
+    {
+        $crawler = $this->client->request('GET', '/management/user/edit-content/' . $article->getId());
+        $form = $crawler->selectButton('Änderungen speichern')->form([
+            'content[backgroundColor]' => '#ffd400',
+            'content[layout]' => null === $layout ? '' : json_encode($layout),
+            ...$fields,
+        ]);
+        $this->client->submit($form);
+    }
+
+    private function storedArticle(string $title): Content
+    {
+        $this->em->clear();
+        $article = $this->em->getRepository(Content::class)->findOneBy(['title' => $title]);
+        self::assertNotNull($article);
+
+        return $article;
+    }
+
+    /**
+     * @return int the id of the stored image
+     */
+    private function uploadImage(string $name, ?Content $article = null, int $width = 120, int $height = 80): int
+    {
+        $this->client->request('GET', '/management/user/create-article');
+        $this->postImage($this->makeJpeg($name, $width, $height), $name, null === $article ? [] : ['article' => $article->getId()]);
+        self::assertResponseIsSuccessful();
+
+        return json_decode($this->client->getResponse()->getContent(), true)['id'];
+    }
+
+    /**
+     * Needs an article form requested before: the token comes from the page last loaded.
+     *
+     * @param array<string, mixed> $fields
+     */
+    private function postImage(string $path, string $name, array $fields = []): void
+    {
+        $token = $this->client->getCrawler()->filter('[data-image-upload-token]')->attr('data-image-upload-token');
+
+        $this->client->request(
+            'POST',
+            '/management/user/article-image',
+            ['_token' => $token, ...$fields],
+            ['image' => new UploadedFile($path, $name, null, null, true)]
+        );
+    }
+
+    /**
+     * @return int the id of the copy, 0 when the request was refused
+     */
+    private function adoptImageOf(Content $article): int
+    {
+        $token = $this->client->request('GET', '/management/user/create-article')
+            ->filter('[data-image-upload-token]')->attr('data-image-upload-token');
+        $this->client->request('POST', '/management/user/article-image/of-article/' . $article->getId(), ['_token' => $token]);
+
+        return json_decode($this->client->getResponse()->getContent(), true)['id'] ?? 0;
+    }
+
+    /**
+     * A pending image of the given Kita, as if that Kita had an article form open.
+     */
+    public function imageWaitingFor(User $owner): int
+    {
+        $image = new ArticleImage($this->em->find(User::class, $owner->getId()), '/uploads/fremd.jpg', 120, 80);
+        $this->em->persist($image);
+        $this->em->flush();
+
+        return $image->getId();
+    }
+
+    /**
+     * @return string the address of a JPEG stored in the Kita's upload folder
+     */
+    private function storedFile(User $owner, string $name): string
+    {
+        $folder = $this->uploads . '/' . $owner->getId();
+        if (!is_dir($folder)) {
+            mkdir($folder, 0777, true);
+        }
+        copy($this->makeJpeg($name), $folder . '/' . $name);
+
+        return '/uploads/' . $owner->getId() . '/' . $name;
+    }
+
+    /**
+     * @param array<string, mixed> $fields
+     */
+    private function previewOf(array $fields, string $query = ''): Crawler
+    {
+        $this->client->request('POST', '/management/user/article/preview' . $query, $fields);
+        self::assertResponseIsSuccessful();
+
+        return new Crawler($this->client->getResponse()->getContent());
+    }
+}

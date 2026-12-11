@@ -1,7 +1,9 @@
 {# The fields of an article beside a live preview of its slide.
    Expects: form, submit_label, current_image (address of the stored image or null) #}
 
-<div class="article-editor" data-session-url="{{ path('app_management_article_session') }}">
+<div class="article-editor" data-session-url="{{ path('app_management_article_session') }}"
+     data-image-upload-url="{{ path('app_management_upload_article_image') }}"
+     data-image-upload-token="{{ csrf_token('upload-article-image') }}">
     <div class="article-editor-text">
         {{ form_row(form.title) }}
         {{ form_row(form.titleCentered) }}
@@ -48,6 +50,7 @@
     </aside>
 
     <div class="article-editor-rest">
+        {{ form_errors(form) }}
         {{ form_rest(form) }}
         <div class="form-row" data-session-ended hidden>
             <p class="alert alert-danger" role="alert">

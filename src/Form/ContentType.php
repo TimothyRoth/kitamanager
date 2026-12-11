@@ -4,7 +4,10 @@ namespace App\Form;
 
 use App\Entity\Content;
 use App\Entity\User;
+use App\Layout\InvalidLayoutException;
+use App\Service\ArticleArranger;
 use App\Service\TvImagePreparer;
+use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Form\AbstractType;
@@ -13,6 +16,7 @@ use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\ColorType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
+use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -36,6 +40,8 @@ class ContentType extends AbstractType
         #[Target('article_body')] private readonly HtmlSanitizerInterface $articleBodySanitizer,
         private readonly TvImagePreparer $tvImagePreparer,
         private readonly UrlGeneratorInterface $urlGenerator,
+        private readonly ArticleArranger $articleArranger,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -45,6 +51,7 @@ class ContentType extends AbstractType
 
         if ($options['is_article']) {
             $this->addArticleFields($builder);
+            $this->addLayoutField($builder);
             $this->addBackgroundFields($builder);
         }
 
@@ -137,8 +144,34 @@ class ContentType extends AbstractType
     }
 
     /**
+     * The layout as the article form's script sends it: SlideLayout::toArray()
+     * as JSON. Sent empty, the article keeps the arrangement it has. The
+     * article needs its creator by now: the layout may only name images of theirs.
+     */
+    private function addLayoutField(FormBuilderInterface $builder): void
+    {
+        $builder->add('layout', HiddenType::class, ['mapped' => false, 'required' => false]);
+
+        $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event): void {
+            $layout = $event->getForm()->get('layout');
+            if ('' === (string) $layout->getData()) {
+                return;
+            }
+
+            try {
+                $submitted = json_decode($layout->getData(), true, 8, JSON_THROW_ON_ERROR);
+                $this->articleArranger->arrange($event->getData(), is_array($submitted) ? $submitted : []);
+            } catch (\JsonException | InvalidLayoutException $e) {
+                $this->logger->warning('An article form sent a layout that cannot be used.', ['exception' => $e]);
+                $layout->addError(new FormError('Die Aufteilung konnte nicht übernommen werden. Bitte laden Sie die Seite neu und versuchen Sie es erneut.'));
+            }
+        });
+    }
+
+    /**
      * An article has either an image or a background colour. Which one, and
-     * that the chosen one is there, is decided here.
+     * that the chosen one is there, is decided here. An article with a layout
+     * places its images itself and always stands on its colour.
      */
     private function addBackgroundFields(FormBuilderInterface $builder): void
     {
@@ -171,7 +204,7 @@ class ContentType extends AbstractType
         $builder->addEventListener(FormEvents::POST_SUBMIT, static function (FormEvent $event) use ($nothingChosenMessage): void {
             $form = $event->getForm();
 
-            if (self::BACKGROUND_COLOR === $form->get('background')->getData()) {
+            if (self::standsOnAColor($form)) {
                 if (1 !== preg_match('/^#[0-9a-f]{6}$/i', (string) $form->get('backgroundColor')->getData())) {
                     $form->get('backgroundColor')->addError(new FormError('Bitte wählen Sie eine gültige Farbe aus.'));
                 }
@@ -190,11 +223,18 @@ class ContentType extends AbstractType
      */
     public static function chosenBackgroundColor(FormInterface $form): ?string
     {
-        if (self::BACKGROUND_COLOR !== $form->get('background')->getData()) {
+        if (!self::standsOnAColor($form)) {
             return null;
         }
 
         return strtolower((string) $form->get('backgroundColor')->getData());
+    }
+
+    private static function standsOnAColor(FormInterface $form): bool
+    {
+        return self::BACKGROUND_COLOR === $form->get('background')->getData()
+            || '' !== (string) $form->get('layout')->getData()
+            || null !== $form->getData()->getLayout();
     }
 
     private function addAudienceFields(FormBuilderInterface $builder, array $options): void

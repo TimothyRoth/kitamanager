@@ -2,13 +2,14 @@
 
 namespace App\Entity;
 
+use App\Repository\ArticleImageRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
  * One image of an article that arranges its slide itself. It is stored the
  * moment it is chosen and belongs to no article until that article is saved.
  */
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: ArticleImageRepository::class)]
 #[ORM\Table(name: 'article_image')]
 class ArticleImage
 {
