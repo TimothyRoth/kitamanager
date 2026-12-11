@@ -1546,7 +1546,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
             showProblem('Bitte geben Sie einen Titel an.');
             isAskingForTheTitle = true;
-            if (state.layout.title) startWriting('title');
+            if (state.layout.title) {
+                startWriting('title');
+            } else {
+                titleField.focus();
+            }
         });
         editor.querySelector('[data-slide-replace]').addEventListener('click', () => chooseImageFor(selectedKey));
         sizeSelect.addEventListener('change', () => {
