@@ -1,0 +1,21 @@
+{# What a content looks like on the TV, as small as a list shows it: its image,
+   or for an article without one its title and text as strokes where they stand.
+   Goes inside an element with the class content-thumb.
+   Expects: content #}
+{% if content.imageUrl %}
+    <img src="{{ asset(content.imageUrl) }}" alt="" loading="lazy">
+{% elseif content.layout %}
+    {% for kind, box in {title: content.layout.title, text: content.content ? content.layout.text : null}|filter(box => box is not null) %}
+        <span class="thumb-box thumb-{{ kind }}" style="left: {{ box.area.left }}%; top: {{ box.area.top }}%; width: {{ box.area.shownWidth }}%; height: {{ box.area.shownHeight }}%{% if box.color %}; color: {{ box.color }}{% endif %}"></span>
+    {% endfor %}
+    {% for box in content.layout.images %}
+        {% set image = content.imageWithId(box.imageId) %}
+        {% set frame = box.frameOf(image.width, image.height) %}
+        <span class="thumb-box" style="left: {{ box.area.left }}%; top: {{ box.area.top }}%; width: {{ box.area.shownWidth }}%; height: {{ box.area.shownHeight }}%">
+            <img src="{{ asset(image.imageUrl) }}" alt="" loading="lazy" style="left: {{ frame.left }}%; top: {{ frame.top }}%; width: {{ frame.width }}%; height: {{ frame.height }}%">
+        </span>
+    {% endfor %}
+{% elseif content.backgroundColor %}
+    <span class="thumb-box thumb-title" style="left: 12%; top: 14%; width: 76%; height: 16%"></span>
+    <span class="thumb-box thumb-text" style="left: 12%; top: 36%; width: 76%; height: 50%"></span>
+{% endif %}

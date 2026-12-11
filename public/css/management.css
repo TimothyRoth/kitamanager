@@ -93,6 +93,52 @@
     object-fit: cover;
 }
 
+/* The small picture of a content. An article that arranges its slide shows
+   its images where they stand, cut as on the TV, and title and text as
+   strokes in the colour they are written in. Dark and light are those of
+   the slide, whose colour is the user's, not the theme's. */
+.content-thumb {
+    position: relative;
+    overflow: hidden;
+    color: #141b2b;
+}
+
+.content-thumb.is-on-dark {
+    color: #ffffff;
+}
+
+.thumb-box {
+    position: absolute;
+    overflow: hidden;
+}
+
+.content-thumb .thumb-box img {
+    position: absolute;
+    max-width: none;
+    object-fit: fill;
+}
+
+.thumb-title::before,
+.thumb-text::before {
+    content: "";
+    position: absolute;
+    top: 14%;
+    right: 8%;
+    bottom: 14%;
+    left: 8%;
+}
+
+.thumb-title::before {
+    max-height: 0.5rem;
+    background-color: currentColor;
+    border-radius: 2px;
+}
+
+.thumb-text::before {
+    opacity: 0.6;
+    background-image: repeating-linear-gradient(to bottom, currentColor 0, currentColor 2px, transparent 2px, transparent 6px);
+}
+
 .slide-position {
     position: absolute;
     top: 0.1875rem;

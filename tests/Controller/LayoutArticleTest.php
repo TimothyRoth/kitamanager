@@ -51,6 +51,23 @@ final class LayoutArticleTest extends AppWebTestCase
         self::assertSame('left: 1%; top: 14.2778%; width: 48%; height: 83.9444%', $boxes->eq(2)->attr('style'));
     }
 
+    public function testDashboardShowsALayoutArticleSmallWithItsImageWhereItStands(): void
+    {
+        $this->publishLayoutArticle($this->kita, 'Ausflug', '/uploads/7/ausflug.jpg');
+        $this->client->loginUser($this->kita);
+
+        $crawler = $this->client->request('GET', '/management/user');
+
+        foreach (['.slide-thumb', '.content-card-thumb'] as $thumb) {
+            $image = $crawler->filter($thumb . ' .thumb-box img');
+            self::assertSame('/uploads/7/ausflug.jpg', parse_url($image->attr('src'), PHP_URL_PATH));
+            self::assertStringContainsString('left: 1%; top: 14.2778%; width: 48%; height: 83.9444%', $image->ancestors()->first()->attr('style'));
+            self::assertCount(1, $crawler->filter($thumb . ' .thumb-title'));
+            self::assertCount(1, $crawler->filter($thumb . ' .thumb-text'));
+            self::assertStringContainsString('is-on-dark', $crawler->filter($thumb)->attr('class'));
+        }
+    }
+
     public function testAnImageThatFillsItsBoxIsCutOffOnBothSidesAlike(): void
     {
         $this->publishLayoutArticle($this->kita, 'Ausflug', '/uploads/7/ausflug.jpg');
