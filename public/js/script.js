@@ -574,6 +574,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // the page only arranges, and asks the server for the slide after every
     // change. Boxes are placed in steps of SNAP cells, large enough for a finger.
     const SNAP = {x: 4, y: 3};
+    // Below this width a cell is too small for a finger: boxes are arranged with the buttons only.
+    const NARROWEST_WINDOW_FOR_DRAGGING = 640;
     const UPLOAD_FAILED = 'Die Datei konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.';
 
     const boxEntries = (layout) => {
@@ -683,26 +685,148 @@ document.addEventListener('DOMContentLoaded', () => {
         return answer.id;
     };
 
+    const positionOf = (box) => `Spalte ${box.x / SNAP.x + 1} bis ${(box.x + box.w) / SNAP.x}, Zeile ${box.y / SNAP.y + 1} bis ${(box.y + box.h) / SNAP.y}`;
+
+    const fitsOnSlide = (area, raster, [smallestWidth, smallestHeight]) => area.x >= 0 && area.y >= 0
+        && area.x + area.w <= raster.columns && area.y + area.h <= raster.rows
+        && area.w >= smallestWidth && area.h >= smallestHeight;
+
+    // The layout with a box at another area, or null where the box may not be.
+    // A box moved onto exactly one other changes places with it.
+    const layoutWithBoxAt = (layout, key, area, raster, smallest) => {
+        const box = boxWithKey(layout, key);
+        if (!fitsOnSlide(area, raster, smallest[kindOf(key)])) return null;
+
+        const inTheWay = boxEntries(layout).filter(entry => entry.key !== key && boxesOverlap(area, entry.box));
+        if (inTheWay.length === 0) return layoutWithBox(layout, key, {...box, ...area});
+
+        const isMoved = area.w === box.w && area.h === box.h;
+        if (!isMoved || inTheWay.length > 1) return null;
+
+        const other = inTheWay[0];
+        if (!fitsOnSlide(areaOf(box), raster, smallest[other.kind]) || !fitsOnSlide(areaOf(other.box), raster, smallest[kindOf(key)])) {
+            return null;
+        }
+
+        return layoutWithBox(layoutWithBox(layout, key, {...box, ...areaOf(other.box)}), other.key, {...other.box, ...areaOf(box)});
+    };
+
+    const between = (lowest, value, highest) => Math.min(Math.max(value, lowest), highest);
+
+    // The area of a box moved, or made larger or smaller at its lower right
+    // corner, by so many cells: it stays on the slide.
+    const movedArea = (area, columns, rows, raster) => ({
+        ...area,
+        x: between(0, area.x + columns, raster.columns - area.w),
+        y: between(0, area.y + rows, raster.rows - area.h),
+    });
+
+    const resizedArea = (area, columns, rows, raster) => ({
+        ...area,
+        w: between(SNAP.x, area.w + columns, raster.columns - area.x),
+        h: between(SNAP.y, area.h + rows, raster.rows - area.y),
+    });
+
+    const placeOnSlide = (element, area, raster) => {
+        element.style.left = `${area.x / raster.columns * 100}%`;
+        element.style.top = `${area.y / raster.rows * 100}%`;
+        element.style.width = `${area.w / raster.columns * 100}%`;
+        element.style.height = `${area.h / raster.rows * 100}%`;
+    };
+
     const drawSlideBoxes = (overlay, layout, raster, selectedKey, chooseImageLabel) => {
         overlay.replaceChildren(...boxEntries(layout).map(({key, kind, box}) => {
             const element = document.createElement('button');
             element.type = 'button';
             element.className = 'slide-box';
             element.dataset.box = key;
-            element.style.left = `${box.x / raster.columns * 100}%`;
-            element.style.top = `${box.y / raster.rows * 100}%`;
-            element.style.width = `${box.w / raster.columns * 100}%`;
-            element.style.height = `${box.h / raster.rows * 100}%`;
+            placeOnSlide(element, box, raster);
             element.classList.toggle('is-selected', key === selectedKey);
             element.setAttribute('aria-pressed', String(key === selectedKey));
-            element.setAttribute('aria-label', `${boxLabel(key)}, Spalte ${box.x / SNAP.x + 1} bis ${(box.x + box.w) / SNAP.x}, Zeile ${box.y / SNAP.y + 1} bis ${(box.y + box.h) / SNAP.y}`);
+            element.setAttribute('aria-label', `${boxLabel(key)}, ${positionOf(box)}`);
             if (kind === 'image' && box.id === null) {
                 element.classList.add('is-empty');
                 element.textContent = chooseImageLabel;
             }
+            if (key === selectedKey) {
+                const grip = document.createElement('span');
+                grip.className = 'slide-box-grip';
+                grip.dataset.slideGrip = '';
+                element.append(grip);
+            }
 
             return element;
         }));
+    };
+
+    // Moving the selected box with a finger, the mouse or a pen: the box
+    // itself moves it, the grip at its corner changes its size, and while the
+    // crop of an image is being chosen the image is pushed inside its box.
+    // The element is only placed anew while it is dragged: drawing the overlay
+    // again would end the drag.
+    const bindBoxDragging = (overlay, raster, smallest, slide) => {
+        let drag = null;
+
+        const cellsDragged = (event) => ({
+            columns: Math.round((event.clientX - drag.x) / overlay.clientWidth * raster.columns / SNAP.x) * SNAP.x,
+            rows: Math.round((event.clientY - drag.y) / overlay.clientHeight * raster.rows / SNAP.y) * SNAP.y,
+        });
+
+        const cropDragged = (event, box) => layoutWithBox(slide.layout(), drag.key, {
+            ...box,
+            focusX: Math.round(between(0, box.focusX - (event.clientX - drag.x) / drag.element.clientWidth * 100, 100)),
+            focusY: Math.round(between(0, box.focusY - (event.clientY - drag.y) / drag.element.clientHeight * 100, 100)),
+        });
+
+        const giveUp = () => {
+            if (!drag) return;
+
+            drag = null;
+            slide.endDrag(null);
+        };
+
+        overlay.addEventListener('pointerdown', (event) => {
+            const element = event.target.closest('.slide-box.is-selected');
+            if (!element || !event.isPrimary || window.innerWidth < NARROWEST_WINDOW_FOR_DRAGGING) return;
+
+            const grip = event.target.closest('[data-slide-grip]');
+            drag = {element, key: element.dataset.box, x: event.clientX, y: event.clientY, layout: null, hasMoved: false};
+            drag.action = slide.isCropping() ? 'crop' : grip ? 'resize' : 'move';
+            element.setPointerCapture(event.pointerId);
+        });
+
+        overlay.addEventListener('pointermove', (event) => {
+            if (!drag) return;
+
+            const box = boxWithKey(slide.layout(), drag.key);
+            if (drag.action === 'crop') {
+                drag.layout = cropDragged(event, box);
+                drag.hasMoved = true;
+                slide.previewDrag(drag.layout);
+                return;
+            }
+
+            const {columns, rows} = cellsDragged(event);
+            const area = drag.action === 'resize' ? resizedArea(areaOf(box), columns, rows, raster) : movedArea(areaOf(box), columns, rows, raster);
+            drag.hasMoved = drag.hasMoved || !sameArea(area, box);
+            drag.layout = sameArea(area, box) ? null : layoutWithBoxAt(slide.layout(), drag.key, area, raster, smallest);
+            placeOnSlide(drag.element, area, raster);
+            drag.element.classList.toggle('is-refused', drag.layout === null && !sameArea(area, box));
+        });
+
+        overlay.addEventListener('pointerup', () => {
+            if (!drag) return;
+
+            const {layout, hasMoved} = drag;
+            drag = null;
+            if (hasMoved) slide.endDrag(layout);
+        });
+
+        // The system takes the finger away, for a scroll or a gesture of its own.
+        overlay.addEventListener('pointercancel', giveUp);
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') giveUp();
+        });
     };
 
     const initSlideEditor = () => {
@@ -726,6 +850,8 @@ document.addEventListener('DOMContentLoaded', () => {
         let selectedKey = null;
         let keyAwaitingImage = null;
         let isUploading = false;
+        let isCropping = false;
+        let hasJustDragged = false;
         let latestRequest = 0;
         let renderTimer = null;
         const earlier = [];
@@ -790,6 +916,12 @@ document.addEventListener('DOMContentLoaded', () => {
             editor.querySelectorAll('[data-slide-fill]').forEach(button => {
                 button.classList.toggle('is-active', kind === 'image' && (button.dataset.slideFill === '1') === box.fill);
             });
+
+            const crop = editor.querySelector('[data-slide-crop]');
+            crop.hidden = !(kind === 'image' && box.fill && box.id !== null);
+            crop.textContent = isCropping ? 'Fertig' : 'Ausschnitt wählen';
+            crop.classList.toggle('is-active', isCropping);
+            overlay.classList.toggle('is-cropping', isCropping);
         };
 
         const showWhatCanBeAdded = () => {
@@ -837,6 +969,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const select = (key) => {
+            isCropping = isCropping && key === selectedKey;
             selectedKey = key;
             show();
             say(key ? `${boxLabel(key)} ausgewählt` : '');
@@ -922,9 +1055,60 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         };
 
+        // A drag ends with a click on the box as well; that click must not
+        // select anew or ask for an image.
+        const endDrag = (layout) => {
+            hasJustDragged = true;
+            setTimeout(() => {
+                hasJustDragged = false;
+            }, 0);
+
+            if (!layout) {
+                show();
+                say('Dort ist kein Platz. Das Element bleibt, wo es war.');
+                return;
+            }
+
+            const key = selectedKey;
+            change({layout}, `${boxLabel(key)}: ${positionOf(boxWithKey(layout, key))}`);
+        };
+
+        const moveWithTheKeyboard = (event) => {
+            const step = {ArrowLeft: [-SNAP.x, 0], ArrowRight: [SNAP.x, 0], ArrowUp: [0, -SNAP.y], ArrowDown: [0, SNAP.y]}[event.key];
+            if (!step || !selectedKey || event.target.dataset.box !== selectedKey) return;
+
+            event.preventDefault();
+            const box = boxWithKey(state.layout, selectedKey);
+            const area = event.shiftKey ? resizedArea(areaOf(box), ...step, raster) : movedArea(areaOf(box), ...step, raster);
+            const layout = sameArea(area, box) ? null : layoutWithBoxAt(state.layout, selectedKey, area, raster, smallest);
+            if (!layout) {
+                say('Dort ist kein Platz.');
+                return;
+            }
+
+            change({layout}, `${boxLabel(selectedKey)}: ${positionOf(boxWithKey(layout, selectedKey))}`);
+            overlay.querySelector(`[data-box="${selectedKey}"]`).focus();
+        };
+
+        bindBoxDragging(overlay, raster, smallest, {
+            layout: () => state.layout,
+            isCropping: () => isCropping,
+            previewDrag: (layout) => {
+                layoutField.value = savableLayout(layout);
+                renderSoon();
+            },
+            endDrag,
+        });
+        overlay.addEventListener('keydown', moveWithTheKeyboard);
+        editor.querySelector('[data-slide-crop]').addEventListener('click', () => {
+            isCropping = !isCropping;
+            show();
+            say(isCropping ? 'Ziehen Sie das Bild in seinem Feld, bis der Ausschnitt passt.' : 'Ausschnitt gewählt');
+        });
+
         overlay.addEventListener('click', (event) => {
             const element = event.target.closest('[data-box]');
-            if (isUploading) return;
+            if (isUploading || hasJustDragged) return;
             if (!element) {
                 select(null);
                 return;

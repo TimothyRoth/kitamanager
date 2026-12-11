@@ -510,6 +510,49 @@
     box-shadow: inset 0 0 0 3px var(--accent);
 }
 
+/* Only the selected box takes the finger: everywhere else on the slide a
+   swipe still scrolls the page. */
+.slide-box.is-selected {
+    touch-action: none;
+    cursor: move;
+}
+
+.slide-box.is-refused {
+    box-shadow: inset 0 0 0 3px var(--danger);
+}
+
+.slide-editor-overlay.is-cropping .slide-box.is-selected {
+    cursor: grab;
+}
+
+/* The corner that changes the size: as large as a finger needs. */
+.slide-box-grip {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: var(--control-height);
+    height: var(--control-height);
+    cursor: nwse-resize;
+    background:
+        linear-gradient(135deg, transparent 50%, #ffffff 50%, #ffffff 58%, var(--accent) 58%);
+    border-top-left-radius: var(--radius-sm);
+}
+
+.slide-editor-overlay.is-cropping .slide-box-grip {
+    display: none;
+}
+
+@media (max-width: 39.99rem) {
+    .slide-box.is-selected {
+        touch-action: auto;
+        cursor: pointer;
+    }
+
+    .slide-box-grip {
+        display: none;
+    }
+}
+
 .slide-box.is-empty {
     background-color: rgba(0, 0, 0, 0.55);
 }
