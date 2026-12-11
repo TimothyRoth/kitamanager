@@ -124,38 +124,10 @@ final class ContentController extends ManagementController
     #[IsGranted('ROLE_USER')]
     public function uploadImage(Request $request): JsonResponse
     {
-        // Body exceeded post_max_size: PHP dropped the whole request payload.
-        if ($this->isTruncatedUpload($request)) {
-            return $this->uploadError('Die Datei ist zu groß. Erlaubt sind maximal 25 MB pro Datei.');
-        }
-
-        if (!$this->isCsrfTokenValid('upload-image', $request->request->getString('_token'))) {
-            return $this->uploadError('Ungültiger CSRF-Token. Bitte laden Sie die Seite neu.');
-        }
-
         $file = $request->files->get('image');
-        if (!$file instanceof UploadedFile) {
-            return $this->uploadError('Die Datei konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.');
-        }
-
-        if (!$file->isValid()) {
-            // PHP rejected the file before our app code ran (e.g. upload_max_filesize).
-            if (in_array($file->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
-                return $this->uploadError('Die Datei ist zu groß. Erlaubt sind maximal 25 MB pro Datei.');
-            }
-
-            return $this->uploadError('Die Datei konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.');
-        }
-
-        if ($file->getSize() > ImageDownscaler::MAX_ORIGINAL_BYTES) {
-            return $this->uploadError(sprintf(
-                'Die Datei ist zu groß (%.1f MB). Erlaubt sind maximal 25 MB pro Datei.',
-                $file->getSize() / 1_000_000
-            ));
-        }
-
-        if (!in_array($file->getMimeType(), $this->tvImagePreparer->acceptedMimeTypes(), true)) {
-            return $this->uploadError($this->tvImagePreparer->unacceptedTypeMessage());
+        $refusal = $this->reasonToRefuseUpload($request, 'upload-image', $file);
+        if (null !== $refusal) {
+            return $this->uploadError($refusal);
         }
 
         try {
@@ -182,6 +154,47 @@ final class ContentController extends ManagementController
         $this->rememberUploadedImage();
 
         return $this->json(['ok' => true, 'downscaled' => $downscaled]);
+    }
+
+    /**
+     * @return string|null what to tell the user when the file cannot be taken, or null when it can
+     */
+    private function reasonToRefuseUpload(Request $request, string $csrfTokenId, mixed $file): ?string
+    {
+        // Body exceeded post_max_size: PHP dropped the whole request payload.
+        if ($this->isTruncatedUpload($request)) {
+            return 'Die Datei ist zu groß. Erlaubt sind maximal 25 MB pro Datei.';
+        }
+
+        if (!$this->isCsrfTokenValid($csrfTokenId, $request->request->getString('_token'))) {
+            return 'Ungültiger CSRF-Token. Bitte laden Sie die Seite neu.';
+        }
+
+        if (!$file instanceof UploadedFile) {
+            return 'Die Datei konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.';
+        }
+
+        if (!$file->isValid()) {
+            // PHP rejected the file before our app code ran (e.g. upload_max_filesize).
+            if (in_array($file->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+                return 'Die Datei ist zu groß. Erlaubt sind maximal 25 MB pro Datei.';
+            }
+
+            return 'Die Datei konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.';
+        }
+
+        if ($file->getSize() > ImageDownscaler::MAX_ORIGINAL_BYTES) {
+            return sprintf(
+                'Die Datei ist zu groß (%.1f MB). Erlaubt sind maximal 25 MB pro Datei.',
+                $file->getSize() / 1_000_000
+            );
+        }
+
+        if (!in_array($file->getMimeType(), $this->tvImagePreparer->acceptedMimeTypes(), true)) {
+            return $this->tvImagePreparer->unacceptedTypeMessage();
+        }
+
+        return null;
     }
 
     /**
