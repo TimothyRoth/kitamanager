@@ -653,15 +653,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const areaOf = (box) => ({x: box.x, y: box.y, w: box.w, h: box.h});
 
+    const lookOf = (textBox) => ({size: textBox.size, align: textBox.align, color: textBox.color});
+
     // A ready-made arrangement filled with what the slide has: the images in
-    // their order, title and text in the size they were written in.
+    // their order, title and text in the size, on the side and in the colour
+    // they were written in.
     const arrangedLike = (preset, layout) => {
         const images = layout.images.filter(image => image.id !== null);
 
         return {
             ...preset,
-            title: preset.title && {...preset.title, size: layout.title ? layout.title.size : preset.title.size},
-            text: preset.text && {...preset.text, size: layout.text ? layout.text.size : preset.text.size},
+            title: preset.title && {...preset.title, ...lookOf(layout.title || preset.title)},
+            text: preset.text && {...preset.text, ...lookOf(layout.text || preset.text)},
             images: preset.images.map((place, index) => (images[index] ? {...images[index], ...areaOf(place)} : place)),
         };
     };
@@ -837,7 +840,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const frame = editor.querySelector('iframe');
         const overlay = editor.querySelector('[data-slide-overlay]');
         const layoutField = form.querySelector('input[name$="[layout]"]');
-        const titleCenteredField = editor.querySelector('[data-slide-title-centered]');
         const imageInput = editor.querySelector('[data-slide-image-input]');
         const sizeSelect = editor.querySelector('[data-slide-size]');
         const problem = editor.querySelector('[data-slide-problem]');
@@ -846,7 +848,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const smallest = JSON.parse(editor.dataset.smallest);
         const raster = {columns: Number(editor.dataset.columns), rows: Number(editor.dataset.rows)};
 
-        let state = {layout: JSON.parse(editor.dataset.layout), titleCentered: titleCenteredField.value === '1'};
+        const colorInput = editor.querySelector('[data-slide-color]');
+        let state = {layout: JSON.parse(editor.dataset.layout)};
         let selectedKey = null;
         let keyAwaitingImage = null;
         let isUploading = false;
@@ -901,6 +904,17 @@ document.addEventListener('DOMContentLoaded', () => {
             renderTimer = setTimeout(render, 250);
         };
 
+        // The colour the server gave a title or text that has none of its own,
+        // read from the slide as "#rrggbb" for the colour field.
+        const colorShownFor = (kind) => {
+            const written = frame.contentDocument.querySelector(kind === 'title' ? '.tv-box .tv-article-title' : '.tv-box .tv-article-body');
+            if (!written) return '#ffffff';
+
+            const parts = getComputedStyle(written).color.match(/\d+/g).slice(0, 3);
+
+            return '#' + parts.map(part => Number(part).toString(16).padStart(2, '0')).join('');
+        };
+
         const showTools = () => {
             const kind = selectedKey ? kindOf(selectedKey) : 'none';
             const box = selectedKey ? boxWithKey(state.layout, selectedKey) : null;
@@ -909,9 +923,13 @@ document.addEventListener('DOMContentLoaded', () => {
             editor.querySelectorAll('[data-slide-tools]').forEach(tools => {
                 tools.hidden = !shown.includes(tools.dataset.slideTools);
             });
-            if (kind === 'title' || kind === 'text') sizeSelect.value = box.size;
+            if (kind === 'title' || kind === 'text') {
+                sizeSelect.value = box.size;
+                colorInput.value = box.color || colorShownFor(kind);
+                editor.querySelector('[data-slide-color-automatic]').classList.toggle('is-active', box.color === null);
+            }
             editor.querySelectorAll('[data-slide-title-align]').forEach(button => {
-                button.classList.toggle('is-active', (button.dataset.slideTitleAlign === '1') === state.titleCentered);
+                button.classList.toggle('is-active', kind === 'title' && button.dataset.slideTitleAlign === box.align);
             });
             editor.querySelectorAll('[data-slide-fill]').forEach(button => {
                 button.classList.toggle('is-active', kind === 'image' && (button.dataset.slideFill === '1') === box.fill);
@@ -926,16 +944,17 @@ document.addEventListener('DOMContentLoaded', () => {
             overlay.classList.toggle('is-cropping', isCropping);
         };
 
-        // At the slide stands the field of the selected title or text only. The
-        // title names the article in lists as well, so a slide without one
-        // still asks for it, and a field the server refused stays in sight.
+        // At the slide stands the field of the selected title or text and, with
+        // nothing selected, what belongs to the whole slide. The title names
+        // the article in lists as well, so a slide without one still asks for
+        // it, and a field the server refused stays in sight.
         const showWritingFields = (kind) => {
             const isRefused = (name) => editor.querySelector(`[data-slide-writing="${name}"] .form-errors`) !== null;
             const shown = {
                 title: kind === 'title' || isRefused('title') || (!state.layout.title && kind !== 'text'),
                 text: kind === 'text' || isRefused('text'),
             };
-            shown.none = !shown.title && !shown.text;
+            shown.none = kind === 'none';
 
             editor.querySelectorAll('[data-slide-writing]').forEach(field => {
                 field.hidden = !shown[field.dataset.slideWriting];
@@ -959,7 +978,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const show = () => {
             layoutField.value = savableLayout(state.layout);
-            titleCenteredField.value = state.titleCentered ? '1' : '0';
             drawSlideBoxes(overlay, state.layout, raster, selectedKey, editor.dataset.chooseImageLabel);
             showTools();
             showWhatCanBeAdded();
@@ -1006,7 +1024,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            const box = kind === 'image' ? {...place, id: null, fill: true, focusX: 50, focusY: 50} : {...place, size: 'm'};
+            const box = kind === 'image' ? {...place, id: null, fill: true, focusX: 50, focusY: 50} : {...place, size: 'm', align: 'left', color: null};
             const key = kind === 'image' ? `image-${state.layout.images.length}` : kind;
             selectedKey = key;
             change({layout: layoutWithBox(state.layout, key, box)}, `${boxLabel(key)} hinzugefügt`);
@@ -1148,8 +1166,11 @@ document.addEventListener('DOMContentLoaded', () => {
             changeSelectedBox({size: sizeSelect.value}, `Schriftgröße geändert: ${sizeSelect.selectedOptions[0].textContent}`);
         });
         editor.querySelectorAll('[data-slide-title-align]').forEach(button => {
-            button.addEventListener('click', () => change({titleCentered: button.dataset.slideTitleAlign === '1'}, button.title));
+            button.addEventListener('click', () => changeSelectedBox({align: button.dataset.slideTitleAlign}, button.title));
         });
+        // "change" comes once when the colour is chosen, "input" for every colour passed on the way.
+        colorInput.addEventListener('change', () => changeSelectedBox({color: colorInput.value}, `Schriftfarbe ${colorInput.value}`));
+        editor.querySelector('[data-slide-color-automatic]').addEventListener('click', () => changeSelectedBox({color: null}, 'Schriftfarbe automatisch'));
         editor.querySelectorAll('[data-slide-fill]').forEach(button => {
             button.addEventListener('click', () => changeSelectedBox({fill: button.dataset.slideFill === '1'}, button.title));
         });
@@ -1163,9 +1184,9 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
 
-        // The size select is shown by its own change at once.
+        // Size and colour of a text are shown by their own change at once.
         form.addEventListener('input', (event) => {
-            if (event.target !== sizeSelect) renderSoon();
+            if (event.target !== sizeSelect && event.target !== colorInput) renderSoon();
         });
         frame.addEventListener('load', render);
         fitFrameToItsScreen(frame);

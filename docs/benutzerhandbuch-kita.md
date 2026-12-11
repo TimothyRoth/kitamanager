@@ -96,7 +96,8 @@ Sie die Seite nach unten wischen.
 3. Tippen Sie auf der Seite den **Titel** an und geben Sie ihn in das Feld ein, das an
    der Seite erscheint (hochkant darunter, quer daneben). Tippen Sie dann den **Text**
    an und schreiben Sie den **Inhalt**. Die Leiste über der Seite bietet dafür
-   Überschriften, Fettdruck, Kursiv, Unterstreichen, Aufzählungen und zentrierten Text;
+   Überschriften, Fettdruck, Kursiv, Unterstreichen, Aufzählungen sowie linksbündigen,
+   zentrierten und rechtsbündigen Text;
    der Radierer entfernt die Formatierung. Passt die Leiste nicht ganz auf den
    Bildschirm, wischen Sie sie zur Seite. Aus anderen Programmen eingefügter Text
    verliert Schriftarten, Farben, Links und Bilder – der Text selbst bleibt erhalten.
@@ -104,9 +105,10 @@ Sie die Seite nach unten wischen.
    Dokument auswählen** und wählen Sie ein Foto oder ein Dokument aus. Von einem
    Dokument erscheint die erste Seite als Bild. Ein Feld, das kein Bild bekommt, bleibt
    auf dem Fernseher leer.
-5. Wählen Sie die **Hintergrundfarbe**: Tippen Sie auf eine der vorgeschlagenen Farben
-   oder wählen Sie im Farbfeld eine eigene. Die Schrift wird automatisch hell oder
-   dunkel.
+5. Die **Hintergrundfarbe** steht an der Seite, solange kein Element angetippt ist
+   (tippen Sie dazu auf eine freie Stelle der Seite): Tippen Sie auf eine der
+   vorgeschlagenen Farben oder wählen Sie im Farbfeld eine eigene. Die Schrift wird
+   automatisch hell oder dunkel, solange Sie ihr keine eigene Farbe geben.
 6. Legen Sie bei Bedarf fest, welche Kitas den Artikel sehen sollen, und tippen Sie
    auf **Speichern**.
 
@@ -117,8 +119,8 @@ der Seite zeigt, was Sie damit tun können:
 
 | Element | Möglichkeiten |
 |---|---|
-| **Titel** | Schriftgröße (klein, normal, groß, sehr groß), linksbündig oder zentriert, entfernen |
-| **Text** | Schriftgröße, Formatierung des markierten Textes, entfernen |
+| **Titel** | Schriftgröße (klein, normal, groß, sehr groß), Schriftfarbe, linksbündig, zentriert oder rechtsbündig, entfernen |
+| **Text** | Schriftgröße, Schriftfarbe, Formatierung und Ausrichtung des markierten Textes, entfernen |
 | **Bild** | **Ganz zeigen** oder **Feld füllen**, **Ausschnitt wählen**, **Ersetzen**, entfernen |
 
 - **Verschieben:** Ziehen Sie das angetippte Element mit dem Finger an eine freie
@@ -129,8 +131,12 @@ der Seite zeigt, was Sie damit tun können:
 - **Ganz zeigen** zeigt das ganze Bild, auch wenn im Feld Ränder frei bleiben. **Feld
   füllen** füllt das Feld; dabei wird das Bild am Rand beschnitten. Mit **Ausschnitt
   wählen** schieben Sie das Bild in seinem Feld zurecht und tippen dann auf **Fertig**.
-- Mit **Bild hinzufügen**, **Titel hinzufügen** und **Text hinzufügen** unter der Seite
-  kommen weitere Elemente dazu, solange Platz ist. Ein Artikel kann auch nur aus einem
+- Die **Schriftfarbe** wählen Sie über den farbigen Punkt in der Leiste; **Auto** gibt
+  die Farbe wieder frei, die Schrift ist dann hell oder dunkel, passend zum Hintergrund.
+  Eine Farbe gilt für den ganzen Titel oder den ganzen Text.
+- Ist kein Element angetippt, stehen an der Seite **Bild hinzufügen**, **Titel
+  hinzufügen** und **Text hinzufügen**: Damit kommen weitere Elemente dazu, solange
+  Platz ist. Ein Artikel kann auch nur aus einem
   Bild bestehen; einen Titel braucht er trotzdem, unter ihm finden Sie den Artikel in
   **Meine Inhalte**.
 - Die beiden Pfeile links in der Leiste nehmen den letzten Schritt auf der Seite zurück

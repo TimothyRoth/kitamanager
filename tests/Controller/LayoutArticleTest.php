@@ -4,6 +4,11 @@ namespace App\Tests\Controller;
 
 use App\Entity\Content;
 use App\Entity\User;
+use App\Enum\TextAlign;
+use App\Enum\TextSize;
+use App\Layout\Area;
+use App\Layout\SlideLayout;
+use App\Layout\TextBox;
 use App\Tests\AppWebTestCase;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\DomCrawler\Crawler;
@@ -67,12 +72,34 @@ final class LayoutArticleTest extends AppWebTestCase
         self::assertSame('tv-slide tv-slide-layout tv-slide-on-light is-active', trim($slide->attr('class')));
     }
 
-    public function testTheTitleOfALayoutArticleIsCentredWhenChosen(): void
+    public function testTitleAndTextStandOnTheChosenSideInTheChosenColour(): void
     {
-        $this->publishLayoutArticle($this->kita, 'Mittig')->setTitleCentered(true);
+        $article = $this->publishLayoutArticle($this->kita, 'Rechts');
+        $article->setLayout(new SlideLayout(
+            new TextBox(new Area(0, 0, 48, 3), TextSize::LARGE, TextAlign::RIGHT, '#e60005'),
+            new TextBox(new Area(0, 3, 48, 21), TextSize::NORMAL, TextAlign::CENTER, '#ffd400'),
+            [],
+        ));
         $this->em->flush();
 
-        self::assertSame('center', $this->polledSlides()->filter('.tv-box .tv-article-title')->attr('align'));
+        $slides = $this->polledSlides();
+        $title = $slides->filter('.tv-box .tv-article-title');
+        self::assertSame('right', $title->attr('align'));
+        self::assertStringContainsString('color: #e60005', $title->attr('style'));
+        $text = $slides->filter('.tv-box .tv-article-body.tv-in-own-color');
+        self::assertSame('center', $text->attr('align'));
+        self::assertStringContainsString('color: #ffd400', $text->attr('style'));
+    }
+
+    public function testTitleAndTextStandLeftInAReadableColourUnlessChosenOtherwise(): void
+    {
+        $this->publishLayoutArticle($this->kita, 'Links');
+
+        $slides = $this->polledSlides();
+        self::assertNull($slides->filter('.tv-box .tv-article-title')->attr('align'));
+        self::assertStringNotContainsString('color', $slides->filter('.tv-box .tv-article-title')->attr('style'));
+        self::assertNull($slides->filter('.tv-box .tv-article-body')->attr('align'));
+        self::assertSelectorNotExists('.tv-in-own-color');
     }
 
     public function testUnsafeTextOfALayoutArticleIsCleanedOnTheSlider(): void

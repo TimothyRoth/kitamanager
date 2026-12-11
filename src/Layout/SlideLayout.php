@@ -2,6 +2,7 @@
 
 namespace App\Layout;
 
+use App\Enum\TextAlign;
 use App\Enum\TextSize;
 
 /**
@@ -108,7 +109,13 @@ final readonly class SlideLayout
             throw new InvalidLayoutException('A title or text needs one of the known sizes.');
         }
 
-        return new TextBox(self::areaFrom($stored), $size);
+        $align = TextAlign::tryFrom($stored['align'] ?? TextAlign::LEFT->value);
+        $color = $stored['color'] ?? null;
+        if (null === $align || (null !== $color && !is_string($color))) {
+            throw new InvalidLayoutException('A title or text stands left, centred or right and has a colour or none.');
+        }
+
+        return new TextBox(self::areaFrom($stored), $size, $align, $color);
     }
 
     private static function imageBoxFrom(mixed $stored): ImageBox

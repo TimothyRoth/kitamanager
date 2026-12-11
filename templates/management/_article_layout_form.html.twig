@@ -1,6 +1,7 @@
 {# The form of an article that arranges its slide itself: one bar for whatever is
    selected, the slide with one element of the overlay per box, and at the slide the
-   field to write the selected title or text in; bar, slide and field stay in sight
+   field to write the selected title or text in or, with nothing selected, what
+   belongs to the whole slide: its colour and what can be added. Bar, slide and field stay in sight
    while the rest of the page scrolls. Then the ready-made arrangements and the
    remaining fields.
    script.js (initSlideEditor) keeps the layout in the hidden field and asks the
@@ -31,7 +32,7 @@
                 <button type="button" class="wysiwyg-btn" data-slide-undo title="Rückgängig" aria-label="Rückgängig" disabled>{{ icons.icon('undo') }}</button>
                 <button type="button" class="wysiwyg-btn" data-slide-redo title="Wiederholen" aria-label="Wiederholen" disabled>{{ icons.icon('redo') }}</button>
             </span>
-            <span class="slide-editor-hint" data-slide-tools="none">Tippen Sie ein Element auf der Seite an, um es zu ändern oder zu verschieben.</span>
+            <span class="slide-editor-hint" data-slide-tools="none">Tippen Sie ein Element an, um es zu ändern, zu schreiben oder zu verschieben.</span>
             <span class="wysiwyg-group" data-slide-tools="text" hidden>
                 <label class="visually-hidden" for="slide-text-size">Schriftgröße</label>
                 <select id="slide-text-size" class="slide-editor-size" data-slide-size>
@@ -40,13 +41,17 @@
                     <option value="l">Schrift groß</option>
                     <option value="xl">Schrift sehr groß</option>
                 </select>
+                <label class="visually-hidden" for="slide-text-color">Schriftfarbe</label>
+                <input type="color" id="slide-text-color" class="slide-editor-color" data-slide-color title="Schriftfarbe">
+                <button type="button" class="wysiwyg-btn" data-slide-color-automatic title="Schriftfarbe automatisch: hell oder dunkel, damit sie auf dem Hintergrund lesbar bleibt" aria-label="Schriftfarbe automatisch">Auto</button>
             </span>
             <span class="slide-editor-formats" data-slide-tools="text-formats" hidden>
                 {{ include('form/_editor_toolbar.html.twig') }}
             </span>
             <span class="wysiwyg-group" data-slide-tools="title" hidden>
-                <button type="button" class="wysiwyg-btn" data-slide-title-align="0" title="Titel linksbündig" aria-label="Titel linksbündig">{{ icons.icon('align-left') }}</button>
-                <button type="button" class="wysiwyg-btn" data-slide-title-align="1" title="Titel zentriert" aria-label="Titel zentriert">{{ icons.icon('align-center') }}</button>
+                <button type="button" class="wysiwyg-btn" data-slide-title-align="left" title="Titel linksbündig" aria-label="Titel linksbündig">{{ icons.icon('align-left') }}</button>
+                <button type="button" class="wysiwyg-btn" data-slide-title-align="center" title="Titel zentriert" aria-label="Titel zentriert">{{ icons.icon('align-center') }}</button>
+                <button type="button" class="wysiwyg-btn" data-slide-title-align="right" title="Titel rechtsbündig" aria-label="Titel rechtsbündig">{{ icons.icon('align-right') }}</button>
             </span>
             <span class="wysiwyg-group" data-slide-tools="image" hidden>
                 <button type="button" class="wysiwyg-btn" data-slide-fill="0" title="Das ganze Bild zeigen">Ganz zeigen</button>
@@ -66,7 +71,16 @@
             </div>
 
             <div class="slide-editor-writing">
-                <p class="help-text" data-slide-writing="none" hidden>Tippen Sie auf der Seite den Titel oder den Text an, um ihn zu schreiben.</p>
+                <div class="slide-editor-whole-slide" data-slide-writing="none">
+                    <div class="form-row">
+                        {{ include('management/_color_field.html.twig') }}
+                    </div>
+                    <div class="slide-editor-additions">
+                        <button type="button" class="btn btn-secondary" data-slide-add="image" hidden>{{ icons.icon('plus') }} Bild hinzufügen</button>
+                        <button type="button" class="btn btn-secondary" data-slide-add="title" hidden>{{ icons.icon('plus') }} Titel hinzufügen</button>
+                        <button type="button" class="btn btn-secondary" data-slide-add="text" hidden>{{ icons.icon('plus') }} Text hinzufügen</button>
+                    </div>
+                </div>
                 <div data-slide-writing="title">
                     {{ form_row(form.title) }}
                     <p class="help-text" data-slide-title-not-shown hidden>Die Seite zeigt keinen Titel. Unter diesem Namen finden Sie den Artikel in „Meine Inhalte“.</p>
@@ -83,18 +97,11 @@
     </div>
 
     <div class="slide-editor-notes">
-        <p class="help-text">Oben sehen Sie den Artikel so, wie ihn der Fernseher zeigt.</p>
         <p class="visually-hidden" role="status" aria-live="polite" data-slide-announcement></p>
         <p class="alert alert-danger" role="alert" data-slide-problem hidden></p>
         <p class="alert alert-warning" data-slide-overflow hidden>
             Der Text passt nicht vollständig in sein Element. Kürzen Sie ihn, wählen Sie eine kleinere Schrift oder eine Aufteilung mit mehr Platz für den Text.
         </p>
-
-        <div class="slide-editor-additions">
-            <button type="button" class="btn btn-secondary" data-slide-add="image" hidden>{{ icons.icon('plus') }} Bild hinzufügen</button>
-            <button type="button" class="btn btn-secondary" data-slide-add="title" hidden>{{ icons.icon('plus') }} Titel hinzufügen</button>
-            <button type="button" class="btn btn-secondary" data-slide-add="text" hidden>{{ icons.icon('plus') }} Text hinzufügen</button>
-        </div>
     </div>
 
     <fieldset class="form-row slide-editor-presets">
@@ -118,17 +125,12 @@
     </fieldset>
 
     <div class="slide-editor-fields">
-        <div class="form-row">
-            {{ include('management/_color_field.html.twig') }}
-        </div>
-
         {# The slide places its images itself and always stands on its colour;
            the form type still has the fields of an article beside one image. #}
         {% do form.imageFile.setRendered %}
         {% do form.background.setRendered %}
         {% do form.titleCentered.setRendered %}
         <input type="hidden" name="{{ form.background.vars.full_name }}" value="{{ constant('App\\Form\\ContentType::BACKGROUND_COLOR') }}">
-        <input type="hidden" name="{{ form.titleCentered.vars.full_name }}" value="{{ form.titleCentered.vars.data ? '1' : '0' }}" data-slide-title-centered>
         <input type="file" hidden data-slide-image-input accept="{{ form.imageFile.vars.attr.accept }}">
 
         {{ form_errors(form) }}

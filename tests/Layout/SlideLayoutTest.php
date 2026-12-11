@@ -2,6 +2,7 @@
 
 namespace App\Tests\Layout;
 
+use App\Enum\TextAlign;
 use App\Enum\TextSize;
 use App\Layout\Area;
 use App\Layout\ImageBox;
@@ -13,9 +14,38 @@ use PHPUnit\Framework\TestCase;
 
 final class SlideLayoutTest extends TestCase
 {
-    private const TITLE = ['x' => 0, 'y' => 0, 'w' => 48, 'h' => 3, 'size' => 'l'];
-    private const TEXT = ['x' => 24, 'y' => 3, 'w' => 24, 'h' => 21, 'size' => 'm'];
+    private const TITLE = ['x' => 0, 'y' => 0, 'w' => 48, 'h' => 3, 'size' => 'l', 'align' => 'right', 'color' => '#e60005'];
+    private const TEXT = ['x' => 24, 'y' => 3, 'w' => 24, 'h' => 21, 'size' => 'm', 'align' => 'left', 'color' => null];
     private const IMAGE = ['x' => 0, 'y' => 3, 'w' => 24, 'h' => 21, 'id' => 7, 'fill' => true, 'focusX' => 30, 'focusY' => 50];
+
+    public function testATitleStoredWithoutSideAndColourStandsLeftInTheReadableColour(): void
+    {
+        $title = ['x' => 0, 'y' => 0, 'w' => 48, 'h' => 3, 'size' => 'l'];
+
+        $layout = SlideLayout::fromArray(['version' => 1, 'title' => $title, 'text' => null, 'images' => []]);
+
+        self::assertSame(TextAlign::LEFT, $layout->title->align);
+        self::assertNull($layout->title->color);
+    }
+
+    #[DataProvider('unknownLooks')]
+    public function testATitleOnAnUnknownSideOrInSomethingThatIsNoColourIsRefused(string $key, mixed $value): void
+    {
+        $this->expectException(InvalidLayoutException::class);
+
+        SlideLayout::fromArray(['version' => 1, 'title' => [...self::TITLE, $key => $value], 'text' => null, 'images' => []]);
+    }
+
+    /**
+     * @return iterable<string, array{string, mixed}>
+     */
+    public static function unknownLooks(): iterable
+    {
+        yield 'justified' => ['align', 'justify'];
+        yield 'a colour name' => ['color', 'red'];
+        yield 'markup' => ['color', '#fff" onload="x'];
+        yield 'a number' => ['color', 16711680];
+    }
 
     public function testAStoredLayoutIsReadAsItWasWritten(): void
     {

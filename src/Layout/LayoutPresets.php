@@ -3,6 +3,8 @@
 namespace App\Layout;
 
 use App\Entity\Content;
+use App\Enum\TextAlign;
+use App\Enum\TextSize;
 
 /**
  * The arrangements the article form offers ready-made. An image of a preset
@@ -81,8 +83,12 @@ final class LayoutPresets
         }
 
         $isTextOnAColor = null !== $article->getBackgroundColor();
+        $layout = self::all()[$isTextOnAColor ? self::TEXT_ONLY : self::IMAGE_BESIDE_TEXT]['layout'];
+        if ($article->isTitleCentered()) {
+            $layout['title']['align'] = TextAlign::CENTER->value;
+        }
 
-        return self::all()[$isTextOnAColor ? self::TEXT_ONLY : self::IMAGE_BESIDE_TEXT]['layout'];
+        return $layout;
     }
 
     /**
@@ -100,8 +106,8 @@ final class LayoutPresets
     }
 
     /**
-     * @param array<string, int|string>|null $title
-     * @param array<string, int|string>|null $text
+     * @param array<string, int|string|null>|null $title
+     * @param array<string, int|string|null>|null $text
      * @param array<string, mixed>           ...$images
      *
      * @return array<string, mixed>
@@ -112,11 +118,11 @@ final class LayoutPresets
     }
 
     /**
-     * @return array<string, int|string>
+     * @return array<string, int|string|null>
      */
     private static function text(int $x, int $y, int $width, int $height): array
     {
-        return ['x' => $x, 'y' => $y, 'w' => $width, 'h' => $height, 'size' => 'm'];
+        return (new TextBox(new Area($x, $y, $width, $height), TextSize::NORMAL))->toArray();
     }
 
     /**

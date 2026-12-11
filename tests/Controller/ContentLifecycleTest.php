@@ -624,16 +624,12 @@ final class ContentLifecycleTest extends AppWebTestCase
 
     public function testArticleTitleIsCentredOnTheSliderWhenChosen(): void
     {
+        $article = $this->publishArticle($this->kitaA, 'Sommerfest', []);
         $this->client->loginUser($this->kitaA);
-        $crawler = $this->client->request('GET', '/management/user/create-article');
-        $form = $crawler->selectButton('Speichern')->form([
-            'content[title]' => 'Sommerfest',
-            'content[titleCentered]' => '1',
-            'content[content]' => 'Am Freitag',
-            'content[background]' => 'color',
-        ]);
+        $crawler = $this->client->request('GET', '/management/user/edit-content/' . $article->getId());
+        $form = $crawler->selectButton('Änderungen speichern')->form(['content[titleCentered]' => '1']);
         $this->client->submit($form);
-        self::assertResponseRedirects('/management/user#mein-slider');
+        self::assertResponseRedirects();
 
         $crawler = $this->client->request('GET', '/slider/kita-a');
         self::assertSame('center', $crawler->filter('.tv-article-title')->attr('align'));
@@ -648,7 +644,8 @@ final class ContentLifecycleTest extends AppWebTestCase
         self::assertNull($crawler->filter('.tv-article-title')->attr('align'));
 
         $crawler = $this->client->request('GET', '/management/user/create-article');
-        self::assertSame('0', $crawler->filter('input[name="content[titleCentered]"]')->attr('value'));
+        $layout = json_decode($crawler->filter('[data-slide-editor]')->attr('data-layout'), true);
+        self::assertSame('left', $layout['title']['align']);
     }
 
     public function testArticleFormSentWithoutATitleAlignmentIsSavedLeftAligned(): void

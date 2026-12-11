@@ -8,13 +8,13 @@
     {% if layout.title %}
         {% set area = layout.title.area %}
         <div class="tv-box" style="left: {{ area.left }}%; top: {{ area.top }}%; width: {{ area.shownWidth }}%; height: {{ area.shownHeight }}%">
-            <div class="tv-article-title" style="font-size: {{ layout.title.size.titleHeight }}vh"{% if content.titleCentered %} align="center"{% endif %}>{{ content.title }}</div>
+            <div class="tv-article-title" style="font-size: {{ layout.title.size.titleHeight }}vh{% if layout.title.color %}; color: {{ layout.title.color }}{% endif %}"{% if layout.title.align.value != 'left' %} align="{{ layout.title.align.value }}"{% endif %}>{{ content.title }}</div>
         </div>
     {% endif %}
     {% if layout.text %}
         {% set area = layout.text.area %}
         <div class="tv-box" style="left: {{ area.left }}%; top: {{ area.top }}%; width: {{ area.shownWidth }}%; height: {{ area.shownHeight }}%">
-            <div class="tv-article-body" style="font-size: {{ layout.text.size.textHeight }}vh">
+            <div class="tv-article-body{{ layout.text.color ? ' tv-in-own-color' }}" style="font-size: {{ layout.text.size.textHeight }}vh{% if layout.text.color %}; color: {{ layout.text.color }}{% endif %}"{% if layout.text.align.value != 'left' %} align="{{ layout.text.align.value }}"{% endif %}>
                 {{ content.content|default('')|sanitize_html('article_body') }}
             </div>
         </div>
