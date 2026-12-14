@@ -1448,10 +1448,13 @@ document.addEventListener('DOMContentLoaded', () => {
         // tap: a tap beside bar and slide lets go of the selected element.
         // The path is asked, not the target's parents: a tapped box is
         // drawn anew by its own handler and has left the page by now.
-        const stage = editor.querySelector('.slide-editor-stage');
+        const bar = editor.querySelector('.slide-editor-bar');
+        const screen = editor.querySelector('.slide-editor-screen');
         document.addEventListener('click', (event) => {
             const isTheChoosersOwnClick = event.target === imageInput;
-            if (selectedKey && !isUploading && !isTheChoosersOwnClick && !event.composedPath().includes(stage)) select(null);
+            const path = event.composedPath();
+            const isOnBarOrSlide = path.includes(bar) || path.includes(screen);
+            if (selectedKey && !isUploading && !isTheChoosersOwnClick && !isOnBarOrSlide) select(null);
         });
 
         overlay.addEventListener('click', (event) => {
