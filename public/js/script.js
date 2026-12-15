@@ -1503,25 +1503,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const showBackground = () => {
             editor.querySelector('[data-slide-background-dot]').style.backgroundColor = backgroundInput.value;
         };
-        // The button of the audience says where the article will appear.
-        const audienceButton = editor.querySelector('[data-slide-open="audience"]');
-        const showAudience = () => {
-            if (!audienceButton) return;
-
-            const hasOwnSlider = audienceButton.dataset.creatorHasSlider === '1';
-            const count = form.querySelectorAll('[data-audience-list] input:checked').length;
-            const kitas = count === 1 ? 'Kita' : 'Kitas';
-            let summary = hasOwnSlider ? `An ${count} weitere ${kitas}` : `An ${count} ${kitas}`;
-            if (form.querySelector('[data-audience-all]').checked) {
-                summary = hasOwnSlider ? 'An alle zugewiesenen Kitas' : 'An alle Kitas';
-            } else if (count === 0) {
-                summary = hasOwnSlider ? 'Nur im eigenen Slider' : 'An keine Kita';
-            }
-            audienceButton.querySelector('[data-slide-audience-summary]').textContent = summary;
-        };
-        if (audienceButton) {
-            editor.querySelector('[data-slide-dialog="audience"]').addEventListener('change', showAudience);
-        }
         editor.querySelectorAll('[data-slide-open]').forEach(button => {
             button.addEventListener('click', () => editor.querySelector(`[data-slide-dialog="${button.dataset.slideOpen}"]`).showModal());
         });
@@ -1545,7 +1526,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }, 400);
         });
         showBackground();
-        showAudience();
         editor.querySelector('[data-slide-write]').addEventListener('click', () => startWriting(selectedKey));
         editor.querySelector('[data-slide-write-done]').addEventListener('click', stopWriting);
         const LEAVE_QUESTION = 'Der Artikel ist noch nicht gespeichert. Möchten Sie die Seite wirklich verlassen?';
@@ -1925,17 +1905,39 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     };
 
-    // The settings of a dashboard lie over the page. A form that comes back
-    // with errors opens them again, so that the errors are seen.
-    const initSettingsDialog = () => {
-        const dialog = document.querySelector('[data-settings-dialog]');
-        if (!dialog) return;
-
-        document.querySelector('[data-settings-open]').addEventListener('click', () => dialog.showModal());
-        dialog.addEventListener('click', (event) => {
-            if (event.target === dialog || event.target.closest('[data-settings-close]')) dialog.close();
+    // A sheet lies over the page and opens from its button. One that holds a
+    // form that came back with errors opens again, so that the errors are seen.
+    const initSheets = () => {
+        document.querySelectorAll('[data-sheet]').forEach(sheet => {
+            document.querySelectorAll(`[data-sheet-open="${sheet.dataset.sheet}"]`).forEach(button => {
+                button.addEventListener('click', () => sheet.showModal());
+            });
+            sheet.addEventListener('click', (event) => {
+                if (event.target === sheet || event.target.closest('[data-sheet-close]')) sheet.close();
+            });
+            if (sheet.querySelector('.form-errors')) sheet.showModal();
         });
-        if (dialog.querySelector('.form-errors')) dialog.showModal();
+    };
+
+    // The button of an audience says where the content will appear.
+    const audienceSummaryOf = (form, hasOwnSlider) => {
+        const count = form.querySelectorAll('[data-audience-list] input:checked').length;
+        const kitas = count === 1 ? 'Kita' : 'Kitas';
+        if (form.querySelector('[data-audience-all]').checked) return hasOwnSlider ? 'An alle zugewiesenen Kitas' : 'An alle Kitas';
+        if (count === 0) return hasOwnSlider ? 'Nur im eigenen Slider' : 'An keine Kita';
+
+        return hasOwnSlider ? `An ${count} weitere ${kitas}` : `An ${count} ${kitas}`;
+    };
+
+    const initAudienceSummaries = () => {
+        document.querySelectorAll('[data-audience-summary]').forEach(summary => {
+            const form = summary.closest('form');
+            const show = () => {
+                summary.textContent = audienceSummaryOf(form, summary.dataset.creatorHasSlider === '1');
+            };
+            form.addEventListener('change', show);
+            show();
+        });
     };
 
     // Inline management actions (slide switch) submit a real form and reload
@@ -2509,5 +2511,6 @@ document.addEventListener('DOMContentLoaded', () => {
     initChoiceFilter();
     initAllToggles();
     initScrollPreservation();
-    initSettingsDialog();
+    initSheets();
+    initAudienceSummaries();
 });

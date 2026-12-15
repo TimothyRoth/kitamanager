@@ -1,0 +1,12 @@
+{# The audience fields of a content form, over the page.
+   Expects: form (with the audience fields), heading #}
+<dialog class="sheet" data-sheet="audience" aria-labelledby="audience-sheet-title">
+    <div class="sheet-body">
+        <div class="sheet-head">
+            <h2 id="audience-sheet-title">{{ heading }}</h2>
+            <button type="button" class="btn btn-secondary" data-sheet-close>Schließen</button>
+        </div>
+        {{ form_row(form.audienceAll) }}
+        {{ form_row(form.audience) }}
+    </div>
+</dialog>

@@ -33,8 +33,7 @@
             {{ form_widget(form.title, {required: false, attr: {placeholder: 'Name des Artikels', title: 'Die Seite zeigt keinen Titel. Unter diesem Namen finden Sie den Artikel in „Meine Inhalte“.'}}) }}
         </div>
         {% if form.audienceAll is defined %}
-            <button type="button" class="btn btn-secondary slide-editor-audience" data-slide-open="audience" aria-haspopup="dialog"
-                    data-creator-has-slider="{{ form.vars.value.creator.admin ? 0 : 1 }}">{{ icons.icon('users') }} <span data-slide-audience-summary></span></button>
+            {{ include('management/_audience_button.html.twig', {class: 'slide-editor-audience'}) }}
         {% endif %}
         <button type="submit" class="btn btn-primary slide-editor-save">{{ submit_label }}</button>
     </div>
@@ -147,16 +146,7 @@
     </dialog>
 
     {% if form.audienceAll is defined %}
-        <dialog class="sheet" data-slide-dialog="audience" aria-labelledby="slide-audience-title">
-            <div class="sheet-body">
-                <div class="sheet-head">
-                    <h2 id="slide-audience-title">Wo erscheint der Artikel?</h2>
-                    <button type="button" class="btn btn-secondary" data-slide-dialog-close>Schließen</button>
-                </div>
-                {{ form_row(form.audienceAll) }}
-                {{ form_row(form.audience) }}
-            </div>
-        </dialog>
+        {{ include('management/_audience_sheet.html.twig', {heading: 'Wo erscheint der Artikel?'}) }}
     {% endif %}
 
     {# Each step names the part of the page it points at. #}
@@ -193,7 +183,7 @@
                 <p>Hier wählen Sie die Farbe der Seite. Die Schrift wird von selbst hell oder dunkel, damit sie lesbar bleibt.</p>
             </section>
             {% if form.audienceAll is defined %}
-                <section data-tour-step="[data-slide-open=audience]" hidden>
+                <section data-tour-step="[data-sheet-open=audience]" hidden>
                     <h2>Wo der Artikel erscheint</h2>
                     <p>Hier wählen Sie, in welchen Slidern der Artikel erscheint. Der Knopf zeigt, was gerade gewählt ist.</p>
                 </section>

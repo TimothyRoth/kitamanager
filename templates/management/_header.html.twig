@@ -11,7 +11,7 @@
             <a href="{{ path('app_management_manual') }}" class="btn btn-ghost" title="Anleitung als PDF herunterladen">{{ icons.icon('help') }}<span class="btn-text-optional">Anleitung</span></a>
         {% endif %}
         {% if has_settings|default(false) %}
-            <button type="button" class="btn btn-ghost btn-square" data-settings-open aria-haspopup="dialog" aria-label="Einstellungen" title="Einstellungen">{{ icons.icon('settings') }}</button>
+            <button type="button" class="btn btn-ghost btn-square" data-sheet-open="settings" aria-haspopup="dialog" aria-label="Einstellungen" title="Einstellungen">{{ icons.icon('settings') }}</button>
         {% endif %}
         <button type="button" class="btn btn-ghost btn-square" data-theme-toggle
                 aria-label="Zwischen hellem und dunklem Design wechseln" title="Hell / Dunkel">
