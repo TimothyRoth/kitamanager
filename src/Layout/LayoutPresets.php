@@ -3,6 +3,7 @@
 namespace App\Layout;
 
 use App\Entity\Content;
+use App\Enum\BoxDistance;
 use App\Enum\TextAlign;
 use App\Enum\TextSize;
 
@@ -129,6 +130,6 @@ final class LayoutPresets
      */
     private static function image(int $x, int $y, int $width, int $height): array
     {
-        return ['x' => $x, 'y' => $y, 'w' => $width, 'h' => $height, 'id' => null, 'fill' => true, 'focusX' => 50, 'focusY' => 50];
+        return [...(new Area($x, $y, $width, $height, BoxDistance::NONE))->toArray(), 'id' => null, 'fill' => true, 'focusX' => 50, 'focusY' => 50];
     }
 }

@@ -862,6 +862,8 @@
 }
 
 .slide-editor-bar {
+    /* Holds its hidden labels, so that they scroll with it instead of widening the page. */
+    position: relative;
     overflow-x: auto;
     overscroll-behavior-x: contain;
 }
@@ -901,7 +903,8 @@
     box-shadow: var(--shadow-lg);
 }
 
-.slide-editor-size {
+.slide-editor-size,
+.slide-editor-distance {
     width: auto;
     min-height: var(--control-height);
     padding: 0 var(--space-3);

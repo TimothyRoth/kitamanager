@@ -27,7 +27,7 @@ final readonly class TextBox
     }
 
     /**
-     * @return array{x: int, y: int, w: int, h: int, size: string, align: string, color: string|null}
+     * @return array{x: int, y: int, w: int, h: int, distance: string, size: string, align: string, color: string|null}
      */
     public function toArray(): array
     {

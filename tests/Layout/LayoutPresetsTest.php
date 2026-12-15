@@ -44,6 +44,20 @@ final class LayoutPresetsTest extends TestCase
         }
     }
 
+    /**
+     * @param array<string, mixed> $layout
+     */
+    #[DataProvider('presets')]
+    public function testEveryPresetPutsImagesWithoutDistanceAndTextAtANarrowOne(array $layout): void
+    {
+        foreach ($layout['images'] as $image) {
+            self::assertSame('none', $image['distance']);
+        }
+        foreach (array_filter([$layout['title'], $layout['text']]) as $text) {
+            self::assertSame('narrow', $text['distance']);
+        }
+    }
+
     public function testAnArticleBesideItsImageStartsWithTheImageBesideTheText(): void
     {
         $layout = LayoutPresets::startingLayoutOf((new Content())->setImageUrl('/uploads/7/a.jpg'));

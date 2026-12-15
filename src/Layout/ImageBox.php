@@ -86,7 +86,7 @@ final readonly class ImageBox
     }
 
     /**
-     * @return array{x: int, y: int, w: int, h: int, id: int, fill: bool, focusX: int, focusY: int}
+     * @return array{x: int, y: int, w: int, h: int, distance: string, id: int, fill: bool, focusX: int, focusY: int}
      */
     public function toArray(): array
     {

@@ -86,6 +86,12 @@
                 <button type="button" class="wysiwyg-btn" data-slide-replace>Ersetzen</button>
             </span>
             <span class="wysiwyg-group" data-slide-tools="any" hidden>
+                <label class="visually-hidden" for="slide-distance">Abstand zu Nachbarn und Bildschirmrand</label>
+                <select id="slide-distance" class="slide-editor-distance" data-slide-distance>
+                    <option value="none">Ohne Abstand</option>
+                    <option value="narrow">Schmaler Abstand</option>
+                    <option value="wide">Breiter Abstand</option>
+                </select>
                 <button type="button" class="wysiwyg-btn" data-slide-remove title="Element entfernen" aria-label="Element entfernen">{{ icons.icon('trash') }}</button>
             </span>
         </div>
