@@ -886,9 +886,19 @@
     display: none;
 }
 
+/* A popover, because the bar scrolls sideways and would cut off anything
+   that sticks out of it; the script places it below its button. */
 .slide-editor-hint {
-    padding: 0 var(--space-2);
-    color: var(--text-muted);
+    inset: auto;
+    width: max-content;
+    max-width: min(22rem, calc(100vw - 2 * var(--space-2)));
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    color: var(--text);
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
 }
 
 .slide-editor-size {

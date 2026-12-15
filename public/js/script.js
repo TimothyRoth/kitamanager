@@ -1640,6 +1640,48 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
+    // The hint of the slide editor's bar opens under its button: on a tap,
+    // and with a mouse while the pointer rests on the button.
+    const initSlideEditorHint = () => {
+        const hint = document.querySelector('[data-slide-hint]');
+        if (!hint) return;
+
+        const button = document.querySelector('[data-slide-hint-open]');
+        const SPACE = 8;
+        let isOpenedByHover = false;
+        const close = () => hint.hidePopover();
+        hint.addEventListener('beforetoggle', (event) => {
+            if (event.newState !== 'open') return;
+            const place = button.getBoundingClientRect();
+            hint.style.top = `${place.bottom + SPACE}px`;
+            hint.style.left = `${place.left}px`;
+        });
+        hint.addEventListener('toggle', (event) => {
+            if (event.newState === 'open') {
+                const widest = window.innerWidth - hint.offsetWidth - SPACE;
+                hint.style.left = `${Math.max(SPACE, Math.min(parseFloat(hint.style.left), widest))}px`;
+                window.addEventListener('scroll', close, {capture: true, once: true});
+                return;
+            }
+            isOpenedByHover = false;
+            window.removeEventListener('scroll', close, {capture: true});
+        });
+        button.addEventListener('pointerenter', (event) => {
+            if (event.pointerType !== 'mouse' || hint.matches(':popover-open')) return;
+            isOpenedByHover = true;
+            hint.showPopover();
+        });
+        button.addEventListener('pointerleave', () => {
+            if (isOpenedByHover) close();
+        });
+        // A click on the button would otherwise close the hint the mouse opened.
+        button.addEventListener('click', (event) => {
+            if (isOpenedByHover) event.preventDefault();
+        });
+        // It lies over the slide, so a tap on it lets go of it.
+        hint.addEventListener('click', close);
+    };
+
     const initSlideEditorTour = () => {
         const editor = document.querySelector('[data-slide-editor]');
         if (!editor) return;
@@ -2503,6 +2545,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initColorSuggestions();
     initSlidePreview();
     initSlideEditor();
+    initSlideEditorHint();
     initSlideEditorTour();
     initSessionCheck();
     initBulkActions();

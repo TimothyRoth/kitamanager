@@ -39,6 +39,7 @@
     </div>
 
     <div class="slide-editor-stage">
+        <p class="slide-editor-hint" id="slide-editor-hint" popover data-slide-hint>Antippen wählt aus, erneut antippen schreibt. Ausgewähltes ziehen verschiebt, an der Ecke ändert es die Größe.</p>
         <div class="wysiwyg-toolbar slide-editor-bar" role="toolbar" aria-label="Seite gestalten">
             <span class="wysiwyg-group" data-slide-history>
                 <button type="button" class="wysiwyg-btn" data-slide-undo title="Rückgängig" aria-label="Rückgängig" disabled>{{ icons.icon('undo') }}</button>
@@ -49,7 +50,9 @@
                 <button type="button" class="wysiwyg-btn" data-slide-add="title">{{ icons.icon('plus') }} Titel</button>
                 <button type="button" class="wysiwyg-btn" data-slide-add="text">{{ icons.icon('plus') }} Text</button>
             </span>
-            <span class="slide-editor-hint" data-slide-tools="none">Antippen wählt aus, erneut antippen schreibt. Ausgewähltes ziehen verschiebt, an der Ecke ändert es die Größe.</span>
+            <span class="wysiwyg-group" data-slide-tools="none">
+                <button type="button" class="wysiwyg-btn" popovertarget="slide-editor-hint" data-slide-hint-open aria-label="So geht’s">{{ icons.icon('info') }}</button>
+            </span>
             <span class="wysiwyg-group" data-slide-tools="write" hidden>
                 <button type="button" class="wysiwyg-btn" data-slide-write>{{ icons.icon('pencil') }} Schreiben</button>
             </span>
