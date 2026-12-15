@@ -27,6 +27,7 @@
     <div class="slide-editor-head">
         <button type="button" class="btn btn-secondary" data-slide-open="presets" aria-haspopup="dialog">{{ icons.icon('layout') }} Aufteilung</button>
         <button type="button" class="btn btn-secondary" data-slide-open="background" aria-haspopup="dialog"><span class="slide-editor-dot" data-slide-background-dot></span> Hintergrund</button>
+        <button type="button" class="btn btn-ghost" data-slide-tour-open title="Einführung zeigen" aria-label="Einführung zeigen" aria-haspopup="dialog">{{ icons.icon('help') }}</button>
         <div class="slide-editor-name" data-slide-name hidden>
             {{ form_label(form.title, 'Name des Artikels', {label_attr: {class: 'visually-hidden'}}) }}
             {{ form_widget(form.title, {required: false, attr: {placeholder: 'Name des Artikels', title: 'Die Seite zeigt keinen Titel. Unter diesem Namen finden Sie den Artikel in „Meine Inhalte“.'}}) }}
@@ -36,7 +37,7 @@
 
     <div class="slide-editor-stage">
         <div class="wysiwyg-toolbar slide-editor-bar" role="toolbar" aria-label="Seite gestalten">
-            <span class="wysiwyg-group">
+            <span class="wysiwyg-group" data-slide-history>
                 <button type="button" class="wysiwyg-btn" data-slide-undo title="Rückgängig" aria-label="Rückgängig" disabled>{{ icons.icon('undo') }}</button>
                 <button type="button" class="wysiwyg-btn" data-slide-redo title="Wiederholen" aria-label="Wiederholen" disabled>{{ icons.icon('redo') }}</button>
             </span>
@@ -137,6 +138,55 @@
             </div>
             <div>
                 {{ include('management/_color_field.html.twig') }}
+            </div>
+        </div>
+    </dialog>
+
+    {# Each step names the part of the page it points at. #}
+    <dialog class="tour" data-slide-tour aria-label="Einführung in die Gestaltung der Seite">
+        <div class="tour-spotlight" data-tour-spotlight></div>
+        <div class="tour-bubble" data-tour-bubble>
+            <p class="tour-count" data-tour-count></p>
+            <section data-tour-step=".slide-editor-screen" hidden>
+                <h2>So sieht es auf dem Fernseher aus</h2>
+                <p>Diese Seite zeigt Ihren Artikel genau so, wie er auf dem Fernseher erscheint. Titel, Text und Bilder sind Felder, die Sie frei anordnen.</p>
+            </section>
+            <section data-tour-step=".slide-editor-screen" hidden>
+                <h2>Antippen und schreiben</h2>
+                <p>Tippen Sie einmal auf ein Feld, um es auszuwählen. Tippen Sie ein zweites Mal auf einen Titel oder Text, schreiben Sie direkt auf der Seite. „Fertig“ in der Leiste beendet das Schreiben. Passt der Text nicht in sein Feld, wird es markiert.</p>
+            </section>
+            <section data-tour-step=".slide-editor-screen" data-tour-needs-dragging hidden>
+                <h2>Verschieben und Größe ändern</h2>
+                <p>Ein ausgewähltes Feld verschieben Sie, indem Sie es ziehen. An seinen Ecken ziehen Sie es größer oder kleiner. Lassen Sie es auf einem anderen Feld los, tauschen beide die Plätze. Felder liegen nie übereinander, und jedes hat eine kleinste Größe.</p>
+            </section>
+            <section data-tour-step=".slide-editor-bar" hidden>
+                <h2>Die Leiste</h2>
+                <p>Hier steht, was zum ausgewählten Feld passt: Schrift, Farbe, Ausrichtung oder der Ausschnitt eines Bildes. Ist nichts ausgewählt, fügen Sie hier Bild, Titel oder Text hinzu, solange Platz frei ist. Eine Seite hat einen Titel, einen Text und höchstens {{ constant('App\\Layout\\SlideLayout::MAX_IMAGES') }} Bilder.</p>
+            </section>
+            <section data-tour-step="[data-slide-history]" hidden>
+                <h2>Rückgängig und Wiederholen</h2>
+                <p>Der linke Pfeil macht den letzten Schritt rückgängig, der rechte holt ihn wieder. Das gilt für alles auf der Seite: Anordnung, Hintergrund und was Sie geschrieben haben.</p>
+            </section>
+            <section data-tour-step="[data-slide-open=presets]" hidden>
+                <h2>Aufteilung</h2>
+                <p>Wählen Sie eine fertige Anordnung für Titel, Text und Bilder. Danach können Sie jedes Feld noch anpassen.</p>
+            </section>
+            <section data-tour-step="[data-slide-open=background]" hidden>
+                <h2>Hintergrund</h2>
+                <p>Hier wählen Sie die Farbe der Seite. Die Schrift wird von selbst hell oder dunkel, damit sie lesbar bleibt.</p>
+            </section>
+            <section data-tour-step=".slide-editor-save" hidden>
+                <h2>Speichern</h2>
+                <p>Wenn alles passt, speichern Sie den Artikel. Ändern können Sie ihn danach jederzeit.</p>
+            </section>
+            <section data-tour-step="[data-slide-tour-open]" hidden>
+                <h2>Diese Einführung</h2>
+                <p>Mit diesem Knopf sehen Sie die Einführung jederzeit wieder.</p>
+            </section>
+            <div class="tour-actions">
+                <button type="button" class="btn btn-ghost tour-skip" data-tour-skip>Überspringen</button>
+                <button type="button" class="btn btn-secondary" data-tour-back>Zurück</button>
+                <button type="button" class="btn btn-primary" data-tour-next>Weiter</button>
             </div>
         </div>
     </dialog>
