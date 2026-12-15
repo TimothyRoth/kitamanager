@@ -1163,16 +1163,23 @@ document.addEventListener('DOMContentLoaded', () => {
             overlay.classList.toggle('is-cropping', isCropping);
         };
 
+        // Why an element cannot be added now, or null when it can.
+        const refusalToAdd = (kind) => {
+            const maxImages = Number(editor.dataset.maxImages);
+            if (kind === 'image' && state.layout.images.length >= maxImages) return `Eine Seite hat höchstens ${maxImages} Bilder.`;
+            if (kind === 'title' && state.layout.title) return 'Die Seite hat schon einen Titel.';
+            if (kind === 'text' && state.layout.text) return 'Die Seite hat schon einen Text.';
+            if (largestFreePlace(state.layout, raster, smallest[kind]) === null) {
+                return `Auf der Seite ist kein Platz frei für ${{image: 'ein Bild', title: 'einen Titel', text: 'einen Text'}[kind]}. Machen Sie ein anderes Element kleiner.`;
+            }
+
+            return null;
+        };
+
+        // The buttons stay in sight; one that cannot add says why when it is tapped.
         const showWhatCanBeAdded = () => {
-            const missing = {
-                image: state.layout.images.length < Number(editor.dataset.maxImages),
-                title: !state.layout.title,
-                text: !state.layout.text,
-            };
-            // Offered only while the slide has a free place large enough for it.
             editor.querySelectorAll('[data-slide-add]').forEach(button => {
-                const kind = button.dataset.slideAdd;
-                button.hidden = !missing[kind] || largestFreePlace(state.layout, raster, smallest[kind]) === null;
+                button.setAttribute('aria-disabled', String(refusalToAdd(button.dataset.slideAdd) !== null));
             });
             // The title names the article in lists as well: a slide without one still asks for it.
             editor.querySelector('[data-slide-name]').hidden = Boolean(state.layout.title);
@@ -1300,6 +1307,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const place = largestFreePlace(state.layout, raster, smallest[kind]);
             const box = kind === 'image' ? {...place, id: null, fill: true, focusX: 50, focusY: 50} : {...place, size: 'm', align: 'left', color: null};
             const key = kind === 'image' ? `image-${state.layout.images.length}` : kind;
+            isCropping = false;
             selectedKey = key;
             change({layout: layoutWithBox(state.layout, key, box)}, `${boxLabel(key)} hinzugefügt`);
         };
@@ -1600,7 +1608,14 @@ document.addEventListener('DOMContentLoaded', () => {
             button.addEventListener('click', () => changeSelectedBox({fill: button.dataset.slideFill === '1'}, button.title));
         });
         editor.querySelectorAll('[data-slide-add]').forEach(button => {
-            button.addEventListener('click', () => add(button.dataset.slideAdd));
+            button.addEventListener('click', () => {
+                const refusal = refusalToAdd(button.dataset.slideAdd);
+                if (refusal) {
+                    showToast(refusal, 'danger', SECONDS_A_REFUSAL_STAYS);
+                    return;
+                }
+                add(button.dataset.slideAdd);
+            });
         });
         editor.querySelectorAll('[data-slide-preset]').forEach(button => {
             button.addEventListener('click', () => {

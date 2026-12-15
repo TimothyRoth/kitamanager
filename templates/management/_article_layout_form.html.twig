@@ -45,10 +45,10 @@
                 <button type="button" class="wysiwyg-btn" data-slide-undo title="Rückgängig" aria-label="Rückgängig" disabled>{{ icons.icon('undo') }}</button>
                 <button type="button" class="wysiwyg-btn" data-slide-redo title="Wiederholen" aria-label="Wiederholen" disabled>{{ icons.icon('redo') }}</button>
             </span>
-            <span class="wysiwyg-group" data-slide-tools="none">
-                <button type="button" class="wysiwyg-btn" data-slide-add="image" hidden>{{ icons.icon('plus') }} Bild</button>
-                <button type="button" class="wysiwyg-btn" data-slide-add="title" hidden>{{ icons.icon('plus') }} Titel</button>
-                <button type="button" class="wysiwyg-btn" data-slide-add="text" hidden>{{ icons.icon('plus') }} Text</button>
+            <span class="wysiwyg-group">
+                <button type="button" class="wysiwyg-btn" data-slide-add="image">{{ icons.icon('plus') }} Bild</button>
+                <button type="button" class="wysiwyg-btn" data-slide-add="title">{{ icons.icon('plus') }} Titel</button>
+                <button type="button" class="wysiwyg-btn" data-slide-add="text">{{ icons.icon('plus') }} Text</button>
             </span>
             <span class="slide-editor-hint" data-slide-tools="none">Antippen wählt aus, erneut antippen schreibt. Ausgewähltes ziehen verschiebt, an der Ecke ändert es die Größe.</span>
             <span class="wysiwyg-group" data-slide-tools="write" hidden>
@@ -178,7 +178,7 @@
             </section>
             <section data-tour-step=".slide-editor-bar" hidden>
                 <h2>Die Leiste</h2>
-                <p>Hier steht, was zum ausgewählten Feld passt: Schrift, Farbe, Ausrichtung oder der Ausschnitt eines Bildes. Ist nichts ausgewählt, fügen Sie hier Bild, Titel oder Text hinzu, solange Platz frei ist. Eine Seite hat einen Titel, einen Text und höchstens {{ constant('App\\Layout\\SlideLayout::MAX_IMAGES') }} Bilder.</p>
+                <p>Hier steht, was zum ausgewählten Feld passt: Schrift, Farbe, Ausrichtung oder der Ausschnitt eines Bildes. Mit „+ Bild“, „+ Titel“ und „+ Text“ fügen Sie ein Element hinzu, solange Platz dafür frei ist; geht es nicht, sagt der Knopf warum. Eine Seite hat einen Titel, einen Text und höchstens {{ constant('App\\Layout\\SlideLayout::MAX_IMAGES') }} Bilder.</p>
             </section>
             <section data-tour-step="[data-slide-history]" hidden>
                 <h2>Rückgängig und Wiederholen</h2>

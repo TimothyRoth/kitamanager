@@ -140,8 +140,10 @@ ausgewählt.
 - Die **Schriftfarbe** wählen Sie über den farbigen Punkt in der Leiste; **Auto** gibt
   die Farbe wieder frei, die Schrift ist dann hell oder dunkel, passend zum Hintergrund.
   Eine Farbe gilt für den ganzen Titel oder den ganzen Text.
-- Ist kein Element ausgewählt und auf der Seite noch Platz, bietet die Leiste
-  **+ Bild**, **+ Titel** und **+ Text** an. Entfernen Sie den Titel von der Seite,
+- Mit **+ Bild**, **+ Titel** und **+ Text** in der Leiste fügen Sie ein Element hinzu,
+  auch wenn gerade ein anderes ausgewählt ist. Geht das nicht, weil kein Platz frei ist
+  oder die Seite schon einen Titel, einen Text oder vier Bilder hat, ist die Schaltfläche
+  blass, und ein Tippen darauf sagt, warum. Entfernen Sie den Titel von der Seite,
   fragt die Seite oben neben **Hintergrund** nach einem **Namen des Artikels**,
   unter dem Sie ihn in **Meine Inhalte** finden.
 - Die beiden Pfeile links in der Leiste nehmen den letzten Schritt zurück oder
