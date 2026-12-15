@@ -1,7 +1,7 @@
 {# The slide of an article that arranges title, text and images itself.
    Every position is a finished number from the layout: the TVs' engine is old,
    so nothing here asks it to fit, crop or distribute anything.
-   Expects: content, layout, image_attribute, is_first #}
+   Expects: content, layout, image_attribute, is_first, show_originals (the article form's preview) #}
 <div class="tv-slide tv-slide-layout{{ content.hasLightBackground ? ' tv-slide-on-light' }} {% if is_first %}is-active{% endif %}"
      data-slide-key="{{ content.id }}-{{ content.lastUpdatedAt.timestamp }}"
      style="background-color: {{ content.backgroundColor }}">
@@ -22,9 +22,9 @@
     {% for box in layout.images %}
         {% set image = content.imageWithId(box.imageId) %}
         {% set area = box.area %}
-        {% set frame = box.frameOf(image.width, image.height) %}
+        {% set shown = show_originals ? image.storedFileIn(box) : image.shownOnTvIn(box) %}
         <div class="tv-box" style="left: {{ area.left }}%; top: {{ area.top }}%; width: {{ area.shownWidth }}%; height: {{ area.shownHeight }}%">
-            <img {{ image_attribute }}="{{ asset(image.imageUrl) }}" alt="Article Image" style="left: {{ frame.left }}%; top: {{ frame.top }}%; width: {{ frame.width }}%; height: {{ frame.height }}%">
+            <img {{ image_attribute }}="{{ asset(shown.url) }}" alt="Article Image" style="left: {{ shown.frame.left }}%; top: {{ shown.frame.top }}%; width: {{ shown.frame.width }}%; height: {{ shown.frame.height }}%">
         </div>
     {% endfor %}
 </div>

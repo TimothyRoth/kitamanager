@@ -5,6 +5,7 @@ namespace App\Tests\Controller;
 use App\Entity\ArticleImage;
 use App\Entity\Content;
 use App\Entity\User;
+use App\Layout\Rendition;
 use App\Tests\AppWebTestCase;
 use App\Tests\ImageFixturesTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -62,6 +63,168 @@ final class ArticleLayoutFormTest extends AppWebTestCase
         self::assertNull($article->getImageUrl());
         self::assertSame('#ffd400', $article->getBackgroundColor());
         self::assertNotNull($this->sliderItemFor($article, $article->getCreator()));
+    }
+
+    public function testSavingGivesEveryImageTheRenditionItsBoxShowsOnTheTv(): void
+    {
+        $this->client->loginUser($this->kita);
+        $this->submitNewArticle('Ausflug', self::layoutWithImages($this->uploadImage('gross.jpg', null, 1600, 1200)));
+        self::assertResponseRedirects('/management/user#mein-slider');
+
+        $rendition = $this->renditionOfFirstImage('Ausflug');
+        $image = $this->firstImageOf('Ausflug');
+        self::assertTrue($image->hasRendition($rendition));
+        self::assertSame([602, 861], [$rendition->shownWidth, $rendition->shownHeight]);
+        self::assertSame([602, 861], array_slice(getimagesize($this->fileOf($image->getRenditionUrl())), 0, 2));
+
+        $this->client->request('GET', '/slider/kita-a');
+        $img = $this->client->getCrawler()->filter('.tv-slide-layout img');
+        self::assertStringStartsWith($image->getRenditionUrl() . '?', $img->attr('src'));
+        self::assertSame('left: 0%; top: 0%; width: 100%; height: 100%', $img->attr('style'));
+    }
+
+    public function testThePreviewOfTheFormShowsTheStoredFilesWhichTheBoxesAreCutFrom(): void
+    {
+        $this->client->loginUser($this->kita);
+        $layout = self::layoutWithImages($this->uploadImage('gross.jpg', null, 1600, 1200));
+        $this->submitNewArticle('Ausflug', $layout);
+        $article = $this->storedArticle('Ausflug');
+
+        $slide = $this->previewOf(['content' => [
+            'title' => 'Ausflug',
+            'content' => '<p>Text</p>',
+            'backgroundColor' => '#ffd400',
+            'layout' => json_encode($layout),
+        ]], '?article=' . $article->getId());
+
+        self::assertStringStartsWith($this->firstImageOf('Ausflug')->getImageUrl() . '?', $slide->filter('.tv-slide-layout img')->attr('src'));
+    }
+
+    public function testAnArticleStoredWithoutRenditionsShowsItsStoredFilesOnTheTv(): void
+    {
+        $article = $this->publishLayoutArticle($this->kita, 'Ausflug', $this->storedJpeg($this->kita->getId(), 'ausflug.jpg', 1600, 1200));
+        $frame = $article->getLayout()->images[0]->frameOf(1600, 1200);
+
+        $img = $this->client->request('GET', '/slider/kita-a')->filter('.tv-slide-layout img');
+
+        self::assertStringStartsWith('/uploads/' . $this->kita->getId() . '/ausflug.jpg?', $img->attr('src'));
+        self::assertSame(sprintf('left: %s%%; top: %s%%; width: %s%%; height: %s%%', $frame->left, $frame->top, $frame->width, $frame->height), $img->attr('style'));
+    }
+
+    public function testMovingABoxKeepsTheRenditionOfItsImage(): void
+    {
+        $this->client->loginUser($this->kita);
+        $layout = self::layoutWithImages($this->uploadImage('gross.jpg', null, 1600, 1200));
+        $this->submitNewArticle('Ausflug', $layout);
+        $before = $this->firstImageOf('Ausflug')->getRenditionUrl();
+
+        $this->submitEditedArticle($this->storedArticle('Ausflug'), self::withFirstImage($layout, ['x' => 32]));
+        self::assertResponseRedirects('/management/user#mein-slider');
+
+        self::assertSame($before, $this->firstImageOf('Ausflug')->getRenditionUrl());
+        self::assertNull($this->firstImageOf('Ausflug')->getRetiredRenditionUrl());
+    }
+
+    public function testANewCutGetsANewRenditionAndTheReplacedOneStaysForTheTvsThatStillAskForIt(): void
+    {
+        $this->client->loginUser($this->kita);
+        $layout = self::layoutWithImages($this->uploadImage('gross.jpg', null, 1600, 1200));
+        $this->submitNewArticle('Ausflug', $layout);
+        $first = $this->firstImageOf('Ausflug')->getRenditionUrl();
+
+        $this->submitEditedArticle($this->storedArticle('Ausflug'), self::withFirstImage($layout, ['focusX' => 0]));
+        $second = $this->firstImageOf('Ausflug')->getRenditionUrl();
+        self::assertNotSame($first, $second);
+        self::assertSame($first, $this->firstImageOf('Ausflug')->getRetiredRenditionUrl());
+        self::assertFileExists($this->fileOf($first));
+
+        $this->submitEditedArticle($this->storedArticle('Ausflug'), self::withFirstImage($layout, ['focusX' => 100]));
+        self::assertSame($second, $this->firstImageOf('Ausflug')->getRetiredRenditionUrl());
+        self::assertFileDoesNotExist($this->fileOf($first));
+        self::assertFileExists($this->fileOf($second));
+        self::assertFileExists($this->fileOf($this->firstImageOf('Ausflug')->getRenditionUrl()));
+    }
+
+    public function testAReplacedRenditionIsRemovedWithTheFirstSaveFiveMinutesLater(): void
+    {
+        $this->client->loginUser($this->kita);
+        $layout = self::layoutWithImages($this->uploadImage('gross.jpg', null, 1600, 1200));
+        $this->submitNewArticle('Ausflug', $layout);
+        $this->submitEditedArticle($this->storedArticle('Ausflug'), self::withFirstImage($layout, ['focusX' => 0]));
+        $retired = $this->firstImageOf('Ausflug')->getRetiredRenditionUrl();
+
+        $this->em->getConnection()->executeStatement("UPDATE article_image SET rendition_retired_at = datetime('now', '-4 minutes')");
+        $this->submitNewArticle('Elternabend', self::TEXT_ONLY);
+        self::assertFileExists($this->fileOf($retired));
+
+        $this->em->getConnection()->executeStatement("UPDATE article_image SET rendition_retired_at = datetime('now', '-6 minutes')");
+        $this->submitNewArticle('Laternenfest', self::TEXT_ONLY);
+        self::assertFileDoesNotExist($this->fileOf($retired));
+        self::assertNull($this->firstImageOf('Ausflug')->getRetiredRenditionUrl());
+    }
+
+    public function testDeletingAnArticleRemovesTheStoredFilesAndRenditionsOfItsImages(): void
+    {
+        $this->client->loginUser($this->kita);
+        $layout = self::layoutWithImages($this->uploadImage('gross.jpg', null, 1600, 1200));
+        $this->submitNewArticle('Ausflug', $layout);
+        $this->submitEditedArticle($this->storedArticle('Ausflug'), self::withFirstImage($layout, ['focusX' => 0]));
+        $image = $this->firstImageOf('Ausflug');
+        $files = array_map($this->fileOf(...), [$image->getImageUrl(), $image->getRenditionUrl(), $image->getRetiredRenditionUrl()]);
+
+        $this->em->remove($this->storedArticle('Ausflug'));
+        $this->em->flush();
+
+        foreach ($files as $file) {
+            self::assertFileDoesNotExist($file);
+        }
+    }
+
+    public function testAnArticleIsNotSavedWhenTheRenditionOfOneOfItsImagesCannotBeMade(): void
+    {
+        $this->client->loginUser($this->kita);
+        $good = $this->uploadImage('gut.jpg', null, 1600, 1200);
+        $broken = $this->uploadImage('kaputt.jpg', null, 1600, 1200);
+        file_put_contents($this->fileOf($this->em->find(ArticleImage::class, $broken)->getImageUrl()), 'kein Bild');
+        $folder = $this->uploads . '/' . $this->kita->getId();
+        $filesBefore = scandir($folder);
+
+        $this->submitNewArticle('Ausflug', self::layoutWithImages($good, $broken));
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.slide-editor-notes .form-errors', 'Ein Bild des Artikels konnte nicht gelesen werden');
+        $this->em->clear();
+        self::assertNull($this->em->getRepository(Content::class)->findOneBy(['title' => 'Ausflug']));
+        self::assertSame($filesBefore, scandir($folder));
+    }
+
+    public function testTheRenditionOfAGifIsAStillPicture(): void
+    {
+        $this->client->loginUser($this->kita);
+        $this->client->request('GET', '/management/user/create-article');
+        $this->postImage($this->makeGif('bewegt.gif', 400, 300), 'bewegt.gif');
+        $id = json_decode($this->client->getResponse()->getContent(), true)['id'];
+
+        $this->submitNewArticle('Ausflug', self::layoutWithImages($id));
+        self::assertResponseRedirects('/management/user#mein-slider');
+
+        self::assertSame('image/gif', getimagesize($this->fileOf($this->firstImageOf('Ausflug')->getImageUrl()))['mime']);
+        self::assertSame('image/jpeg', getimagesize($this->fileOf($this->firstImageOf('Ausflug')->getRenditionUrl()))['mime']);
+    }
+
+    public function testTheRenditionOfATransparentPngStaysTransparent(): void
+    {
+        $this->client->loginUser($this->kita);
+        $this->client->request('GET', '/management/user/create-article');
+        $this->postImage($this->makeTransparentPng('logo.png', 400, 300), 'logo.png');
+        $id = json_decode($this->client->getResponse()->getContent(), true)['id'];
+
+        $this->submitNewArticle('Ausflug', self::withFirstImage(self::layoutWithImages($id), ['fill' => false]));
+        self::assertResponseRedirects('/management/user#mein-slider');
+
+        $rendition = imagecreatefrompng($this->fileOf($this->firstImageOf('Ausflug')->getRenditionUrl()));
+        self::assertSame(127, imagecolorat($rendition, 0, 0) >> 24);
+        self::assertSame(0, imagecolorat($rendition, (int) (imagesx($rendition) / 2), (int) (imagesy($rendition) / 2)) >> 24);
     }
 
     public function testANewArticleStartsWithItsImageBesideTheTextAndIsOfferedTheOtherArrangements(): void
@@ -234,7 +397,7 @@ final class ArticleLayoutFormTest extends AppWebTestCase
 
     public function testEditingALayoutRemovesTheImagesItNoLongerNames(): void
     {
-        $article = $this->publishLayoutArticle($this->kita, 'Ausflug', $this->storedFile($this->kita, 'alt.jpg'));
+        $article = $this->publishLayoutArticle($this->kita, 'Ausflug', $this->storedJpeg($this->kita->getId(), 'alt.jpg'));
         $this->client->loginUser($this->kita);
         $new = $this->uploadImage('neu.jpg', $article);
 
@@ -250,7 +413,7 @@ final class ArticleLayoutFormTest extends AppWebTestCase
 
     public function testAnArticleFormSentWithoutALayoutKeepsTheLayoutAndItsColour(): void
     {
-        $article = $this->publishLayoutArticle($this->kita, 'Ausflug');
+        $article = $this->publishLayoutArticle($this->kita, 'Ausflug', $this->storedJpeg($this->kita->getId(), 'ausflug.jpg', 1600, 1200));
         $layout = $article->getLayout()->toArray();
         $this->client->loginUser($this->kita);
 
@@ -266,7 +429,7 @@ final class ArticleLayoutFormTest extends AppWebTestCase
     public function testAnArticleBesideItsImageStaysAsItIsWhenOnlyItsTextChanges(): void
     {
         $article = $this->publishArticle($this->kita, 'Elternabend');
-        $article->setImageUrl($this->storedFile($this->kita, 'elternabend.jpg'));
+        $article->setImageUrl($this->storedJpeg($this->kita->getId(), 'elternabend.jpg'));
         $this->em->flush();
         $this->client->loginUser($this->kita);
 
@@ -282,7 +445,7 @@ final class ArticleLayoutFormTest extends AppWebTestCase
     public function testAnArticleBesideItsImageTakesThatImageIntoItsLayout(): void
     {
         $article = $this->publishArticle($this->kita, 'Elternabend');
-        $article->setImageUrl($this->storedFile($this->kita, 'elternabend.jpg'));
+        $article->setImageUrl($this->storedJpeg($this->kita->getId(), 'elternabend.jpg'));
         $this->em->flush();
         $this->client->loginUser($this->kita);
 
@@ -303,15 +466,15 @@ final class ArticleLayoutFormTest extends AppWebTestCase
         self::assertFileDoesNotExist($copyPath);
     }
 
-    public function testAnImageForALayoutIsStoredNoLargerThanASlideSharedByFourNeeds(): void
+    public function testAnImageForALayoutIsStoredNoLargerThanAPhoto(): void
     {
         $this->client->loginUser($this->kita);
 
-        $id = $this->uploadImage('gross.jpg', null, 2400, 1200);
+        $id = $this->uploadImage('gross.jpg', null, 4800, 2400);
 
         $image = $this->em->find(ArticleImage::class, $id);
-        self::assertSame([1920, 960], [$image->getWidth(), $image->getHeight()]);
-        self::assertSame([1920, 960], array_slice(getimagesize($this->uploads . substr($image->getImageUrl(), strlen('/uploads'))), 0, 2));
+        self::assertSame([3840, 1920], [$image->getWidth(), $image->getHeight()]);
+        self::assertSame([3840, 1920], array_slice(getimagesize($this->uploads . substr($image->getImageUrl(), strlen('/uploads'))), 0, 2));
         self::assertNull($image->getContent());
     }
 
@@ -539,6 +702,42 @@ final class ArticleLayoutFormTest extends AppWebTestCase
         $this->client->submit($form);
     }
 
+    /**
+     * The rendition the first image of the stored article needs for its box.
+     */
+    private function renditionOfFirstImage(string $title): Rendition
+    {
+        $article = $this->storedArticle($title);
+        $box = $article->getLayout()->images[0];
+        $image = $article->imageWithId($box->imageId);
+
+        return $box->renditionOf($image->getWidth(), $image->getHeight());
+    }
+
+    private function firstImageOf(string $title): ArticleImage
+    {
+        $article = $this->storedArticle($title);
+
+        return $article->imageWithId($article->getLayout()->images[0]->imageId);
+    }
+
+    private function fileOf(string $url): string
+    {
+        return $this->uploads . substr($url, strlen('/uploads'));
+    }
+
+    /**
+     * @param array<mixed> $layout
+     *
+     * @return array<mixed> the layout with its first image changed
+     */
+    private static function withFirstImage(array $layout, array $changes): array
+    {
+        $layout['images'][0] = [...$layout['images'][0], ...$changes];
+
+        return $layout;
+    }
+
     private function storedArticle(string $title): Content
     {
         $this->em->clear();
@@ -599,20 +798,6 @@ final class ArticleLayoutFormTest extends AppWebTestCase
         $this->em->flush();
 
         return $image->getId();
-    }
-
-    /**
-     * @return string the address of a JPEG stored in the Kita's upload folder
-     */
-    private function storedFile(User $owner, string $name): string
-    {
-        $folder = $this->uploads . '/' . $owner->getId();
-        if (!is_dir($folder)) {
-            mkdir($folder, 0777, true);
-        }
-        copy($this->makeJpeg($name), $folder . '/' . $name);
-
-        return '/uploads/' . $owner->getId() . '/' . $name;
     }
 
     /**

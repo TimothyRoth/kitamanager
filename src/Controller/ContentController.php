@@ -11,6 +11,7 @@ use App\Repository\ContentRepository;
 use App\Repository\SliderItemRepository;
 use App\Security\Dashboard;
 use App\Service\ArticleImageStore;
+use App\Service\ArticleRenditions;
 use App\Service\AudienceSynchronizer;
 use App\Service\ContentPublisher;
 use App\Service\DocumentConversionException;
@@ -40,6 +41,7 @@ final class ContentController extends ManagementController
         private readonly TvImagePreparer $tvImagePreparer,
         private readonly ContentPublisher $contentPublisher,
         private readonly ArticleImageStore $articleImageStore,
+        private readonly ArticleRenditions $articleRenditions,
         private readonly AudienceSynchronizer $audienceSynchronizer,
         private readonly LoggerInterface $logger,
     ) {
@@ -336,6 +338,27 @@ final class ContentController extends ManagementController
         }
     }
 
+    /**
+     * An article that arranges its slide is saved only with the renditions its slide shows.
+     */
+    private function renditionsOrAddError(Content $article, FormInterface $form): bool
+    {
+        if (null === $article->getLayout()) {
+            return true;
+        }
+
+        try {
+            $this->articleRenditions->makeFor($article);
+
+            return true;
+        } catch (ImageDownscaleException $e) {
+            $this->logger->warning('A rendition of an article image could not be made.', ['exception' => $e]);
+            $form->get('layout')->addError(new FormError($e->getMessage()));
+
+            return false;
+        }
+    }
+
     #[Route('/user/create-article', name: 'app_management_create_article')]
     public function createArticle(Request $request): Response
     {
@@ -363,7 +386,7 @@ final class ContentController extends ManagementController
             /** @var UploadedFile|null $imageFile */
             $imageFile = null === $backgroundColor ? $form->get('imageFile')->getData() : null;
 
-            if (null === $imageFile || $this->downscaleOrAddError($imageFile, $form)) {
+            if ((null === $imageFile || $this->downscaleOrAddError($imageFile, $form)) && $this->renditionsOrAddError($content, $form)) {
                 try {
                     $content->setBackgroundColor($backgroundColor);
                     ['ids' => $audienceIds, 'all' => $audienceAll] = $this->extractAudience($form);
@@ -429,7 +452,7 @@ final class ContentController extends ManagementController
             /** @var UploadedFile|null $imageFile */
             $imageFile = null === $backgroundColor ? $form->get('imageFile')->getData() : null;
 
-            if (null === $imageFile || $this->downscaleOrAddError($imageFile, $form)) {
+            if ((null === $imageFile || $this->downscaleOrAddError($imageFile, $form)) && $this->renditionsOrAddError($content, $form)) {
                 try {
                     $replacedImageUrl = null;
                     if ($imageFile || null !== $backgroundColor) {

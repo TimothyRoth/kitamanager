@@ -27,6 +27,8 @@ readonly class ImageDeletionListener
 
         if ($entity instanceof ArticleImage) {
             $this->imageUploader->delete($entity->getImageUrl());
+            $this->imageUploader->delete($entity->getRenditionUrl());
+            $this->imageUploader->delete($entity->getRetiredRenditionUrl());
         }
 
         if ($entity instanceof User) {

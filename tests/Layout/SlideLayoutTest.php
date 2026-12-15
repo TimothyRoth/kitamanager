@@ -67,6 +67,18 @@ final class SlideLayoutTest extends TestCase
         self::assertSame([], $layout->images);
     }
 
+    public function testASlideTakesEightImagesBesideTitleAndText(): void
+    {
+        $images = [];
+        foreach (range(0, 7) as $index) {
+            $images[] = new ImageBox(new Area(12 * ($index % 4), 3 + 6 * intdiv($index, 4), 12, 6), $index + 1, true, 50, 50);
+        }
+
+        $layout = new SlideLayout(new TextBox(new Area(0, 0, 48, 3), TextSize::NORMAL), new TextBox(new Area(0, 15, 48, 9), TextSize::NORMAL), $images);
+
+        self::assertCount(8, $layout->images);
+    }
+
     public function testBoxesMayTouchEachOtherAndTheEdgeOfTheScreen(): void
     {
         $layout = new SlideLayout(
@@ -96,13 +108,13 @@ final class SlideLayoutTest extends TestCase
     public static function layoutsThatBreakARule(): iterable
     {
         $image = static fn (array $changes) => [...self::IMAGE, ...$changes];
-        $small = static fn (int $id, int $x) => ['x' => $x, 'y' => 0, 'w' => 8, 'h' => 6, 'id' => $id, 'fill' => false, 'focusX' => 50, 'focusY' => 50];
+        $small = static fn (int $id, int $x, int $y = 0) => ['x' => $x, 'y' => $y, 'w' => 8, 'h' => 6, 'id' => $id, 'fill' => false, 'focusX' => 50, 'focusY' => 50];
 
         yield 'no version' => [['title' => self::TITLE], 'version 1'];
         yield 'a version from the future' => [['version' => 2], 'version 1'];
-        yield 'five images' => [
-            ['version' => 1, 'images' => [$small(1, 0), $small(2, 8), $small(3, 16), $small(4, 24), $small(5, 32)]],
-            'at most 4 images',
+        yield 'nine images' => [
+            ['version' => 1, 'images' => [$small(1, 0), $small(2, 8), $small(3, 16), $small(4, 24), $small(5, 32), $small(6, 40), $small(7, 0, 6), $small(8, 8, 6), $small(9, 16, 6)]],
+            'at most 8 images',
         ];
         yield 'title beyond the right edge' => [['version' => 1, 'title' => [...self::TITLE, 'x' => 1]], 'title reaches beyond the screen'];
         yield 'text above the screen' => [['version' => 1, 'text' => [...self::TEXT, 'y' => -1]], 'text reaches beyond the screen'];

@@ -11,7 +11,11 @@ use App\Enum\TextSize;
  */
 final readonly class SlideLayout
 {
-    public const MAX_IMAGES = 4;
+    /**
+     * Four by two is the finest grid of the raster in which an image is still
+     * worth looking at on a TV across the room.
+     */
+    public const MAX_IMAGES = 8;
 
     /**
      * Width and height in cells. Smaller, a finger could not take hold of the

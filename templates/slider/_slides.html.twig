@@ -72,7 +72,7 @@
             <img {{ image_attribute }}="{{ asset(content.imageUrl) }}" alt="Slider Image">
         </div>
     {% elseif content.type.value == 'article' and content.layout %}
-        {{ include('slider/_layout_slide.html.twig', {layout: content.layout, is_first: loop.first}) }}
+        {{ include('slider/_layout_slide.html.twig', {layout: content.layout, is_first: loop.first, show_originals: show_originals ?? false}) }}
     {% elseif content.type.value == 'article' %}
         {# An article has an image beside its text, or a background colour behind it. #}
         {% set has_color = content.backgroundColor is not null %}

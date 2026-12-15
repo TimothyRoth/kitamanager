@@ -18,6 +18,20 @@ class ContentRepository extends ServiceEntityRepository
     }
 
     /**
+     * Articles that arrange their slide themselves, oldest first.
+     *
+     * @return Content[]
+     */
+    public function findArticlesWithLayout(): array
+    {
+        return $this->createQueryBuilder('c')
+            ->andWhere('c.layout IS NOT NULL')
+            ->orderBy('c.id')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * Content created (owned) by a user, newest first.
      *
      * @return Content[]

@@ -42,6 +42,42 @@ final readonly class ImageBox
     }
 
     /**
+     * Only what the box shows, scaled to the pixels it takes on the TV, or
+     * left at its own size when it has fewer.
+     */
+    public function renditionOf(int $imageWidth, int $imageHeight): Rendition
+    {
+        $frame = $this->frameOf($imageWidth, $imageHeight);
+        $shown = new ImageFrame(
+            max(0, $frame->left),
+            max(0, $frame->top),
+            min(100, $frame->left + $frame->width) - max(0, $frame->left),
+            min(100, $frame->top + $frame->height) - max(0, $frame->top),
+        );
+
+        $left = (int) round(($shown->left - $frame->left) / $frame->width * $imageWidth);
+        $top = (int) round(($shown->top - $frame->top) / $frame->height * $imageHeight);
+        $width = min($imageWidth - $left, max(1, (int) round($shown->width / $frame->width * $imageWidth)));
+        $height = min($imageHeight - $top, max(1, (int) round($shown->height / $frame->height * $imageHeight)));
+
+        $scale = min(
+            1,
+            $shown->width / 100 * $this->area->shownWidthOnTheScreen() / $width,
+            $shown->height / 100 * $this->area->shownHeightOnTheScreen() / $height,
+        );
+
+        return new Rendition(
+            $left,
+            $top,
+            $width,
+            $height,
+            max(1, (int) round($width * $scale)),
+            max(1, (int) round($height * $scale)),
+            new ImageFrame(round($shown->left, 4), round($shown->top, 4), round($shown->width, 4), round($shown->height, 4)),
+        );
+    }
+
+    /**
      * A cropped image is moved by its focus, an image shown whole is centred.
      */
     private function offset(float $length, int $focus): float
