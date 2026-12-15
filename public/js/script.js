@@ -1597,6 +1597,11 @@ document.addEventListener('DOMContentLoaded', () => {
             bindWritingOnTheSlide();
             render();
         });
+        // A frame that comes from the cache can have loaded before this
+        // script runs; its load event is then over.
+        if (frame.contentDocument.readyState === 'complete' && frame.contentDocument.getElementById('tv-slider')) {
+            bindWritingOnTheSlide();
+        }
         fitFrameToItsScreen(frame);
         show();
         takeOverTheArticlesImage();
