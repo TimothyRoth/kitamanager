@@ -270,6 +270,12 @@ document.addEventListener('DOMContentLoaded', () => {
             frame = requestAnimationFrame(step);
         });
 
+        // A finger mostly rests a moment before it drags. That is a long
+        // press, and the menu it opens would take the finger away.
+        list.addEventListener('contextmenu', (event) => {
+            if (event.target.closest('[data-drag-handle]')) event.preventDefault();
+        });
+
         list.addEventListener('keydown', (event) => {
             const handle = event.target.closest('[data-drag-handle]');
             if (!handle || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
