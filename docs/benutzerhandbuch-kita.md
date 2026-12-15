@@ -56,8 +56,10 @@ nur unter „Mein Slider“.
    Kamera öffnen, Fotos aus der Mediathek oder Dateien wählen; mehrere auf einmal sind
    möglich. Jede gewählte Datei erscheint als Kachel; mit dem Kreuz nehmen Sie eine
    wieder heraus.
-3. Haben Sie weitere Kitas zugewiesen bekommen, legen Sie fest, wer die Fotos sehen
-   soll. Ohne Zuweisungen entfällt dieser Schritt.
+3. Haben Sie weitere Kitas zugewiesen bekommen, zeigt die Schaltfläche links neben
+   **Hochladen**, wo die Fotos erscheinen, zum Beispiel **An alle zugewiesenen Kitas**.
+   Ein Tippen darauf öffnet ein Fenster, in dem Sie das ändern. Ohne Zuweisungen
+   entfällt dieser Schritt.
 4. Tippen Sie auf **Hochladen**. Ein Fortschrittsbalken zeigt den Stand; danach
    landen Sie wieder im Dashboard.
 
@@ -196,7 +198,7 @@ für alle Slides Ihres Sliders.
 Beides geschieht unter **Meine Inhalte**.
 
 - **Bearbeiten** öffnet den Beitrag. Sie können Titel, Text, Bild und Zielgruppe
-  ändern. Als neues Bild können Sie auch eine PDF- oder Word-Datei wählen. Die
+  ändern; die Zielgruppe über die Schaltfläche neben **Änderungen speichern**. Als neues Bild können Sie auch eine PDF- oder Word-Datei wählen. Die
   Änderung erscheint bei allen Empfängern.
 - Der **Papierkorb** löscht einen Beitrag nach einer Rückfrage – bei Ihnen und bei
   allen Empfängern. Das lässt sich nicht rückgängig machen.

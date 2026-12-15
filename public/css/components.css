@@ -798,6 +798,11 @@ input[type="color"] {
     color: var(--danger);
 }
 
+/* Inserted right after the submit button: in a row of buttons it takes a line of its own. */
+.btn-row > .upload-progress {
+    flex-basis: 100%;
+}
+
 .upload-progress {
     padding: var(--space-4);
     background-color: var(--surface-sunken);

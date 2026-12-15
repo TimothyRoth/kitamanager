@@ -198,6 +198,30 @@ final class ContentLifecycleTest extends AppWebTestCase
         });
     }
 
+    public function testTheAudienceIsChosenInASheetOpenedBesideTheSubmitButton(): void
+    {
+        $article = $this->publishArticle($this->kitaA, 'Elternabend', [$this->kitaB->getId()]);
+        $this->client->loginUser($this->kitaA);
+
+        $this->client->request('GET', '/management/user/create-image');
+        self::assertSelectorTextSame('.btn-row > [data-sheet-open=audience] + [type=submit]', 'Hochladen');
+        self::assertSelectorExists('dialog[data-sheet=audience] input[name="content[audienceAll]"]');
+
+        $this->client->request('GET', '/management/user/edit-content/' . $article->getId());
+        self::assertSelectorTextSame('.btn-row > [data-sheet-open=audience] + [type=submit]', 'Änderungen speichern');
+        self::assertSelectorExists('dialog[data-sheet=audience] input[name="content[audience][]"]');
+    }
+
+    public function testAKitaWithoutKitasToPublishToIsOfferedNoAudience(): void
+    {
+        $this->client->loginUser($this->kitaB);
+
+        $this->client->request('GET', '/management/user/create-image');
+        self::assertSelectorNotExists('[data-sheet-open=audience]');
+        self::assertSelectorNotExists('[name="content[audienceAll]"]');
+        self::assertSelectorTextSame('.btn-row > [type=submit]', 'Hochladen');
+    }
+
     public function testArticleFormReportsADocumentThatCannotBeConverted(): void
     {
         $this->client->loginUser($this->kitaA);

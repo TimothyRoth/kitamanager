@@ -32,8 +32,10 @@
                 </div>
                 {{ include('management/_article_form.html.twig', {current_image: content.imageUrl, submit_label: 'Änderungen speichern'}) }}
             {% else %}
-                {{ form_widget(form) }}
-                <button type="submit" class="btn btn-primary btn-large">Änderungen speichern</button>
+                {{ form_errors(form) }}
+                {{ form_row(form.imageFile) }}
+                {{ include('management/_content_form_actions.html.twig', {submit_label: 'Änderungen speichern', heading: 'Wo erscheint das Bild?'}) }}
+                {{ form_rest(form) }}
             {% endif %}
             {{ form_end(form) }}
         </section>
