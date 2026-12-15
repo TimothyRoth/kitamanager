@@ -925,6 +925,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // The system takes the finger away, for a scroll or a gesture of its own.
         overlay.addEventListener('pointercancel', giveUp);
+        // A finger mostly rests a moment before it drags. That is a long
+        // press, and the menu it opens would take the finger away.
+        overlay.addEventListener('contextmenu', (event) => {
+            if (event.target.closest('.slide-box.is-selected')) event.preventDefault();
+        });
         document.addEventListener('keydown', (event) => {
             if (event.key === 'Escape') giveUp();
         });
