@@ -5,7 +5,7 @@
 {% block body_class %}management{% endblock %}
 
 {% block body %}
-    {{ include('management/_header.html.twig', {settings_anchor: true}) }}
+    {{ include('management/_header.html.twig', {has_settings: true}) }}
 
     <main class="page">
         {{ include('management/_flashes.html.twig') }}
@@ -116,24 +116,23 @@
             </section>
         </div>
 
-        <section class="panel" id="einstellungen">
-            <header class="panel-header">
-                <span class="panel-icon">{{ icons.icon('settings') }}</span>
-                <div class="panel-heading">
-                    <h2>Einstellungen</h2>
-                    <p>Anzeigedauer und Passwort.</p>
+        <dialog class="sheet" data-settings-dialog aria-labelledby="settings-title">
+            <div class="sheet-body">
+                <div class="sheet-head">
+                    <h2 id="settings-title">Einstellungen</h2>
+                    <button type="button" class="sheet-close" data-settings-close title="Schließen" aria-label="Schließen">{{ icons.icon('close') }}</button>
                 </div>
-            </header>
-            <div class="settings-grid">
-                <div class="settings-block">
-                    <h3>Anzeigedauer</h3>
-                    {{ form_start(durationForm, {'attr': {'data-preserve-scroll': ''}}) }}
-                    {{ form_row(durationForm.durationBetweenSlides) }}
-                    <button type="submit" class="btn btn-primary">Dauer speichern</button>
-                    {{ form_end(durationForm) }}
+                <div class="settings-grid">
+                    <div class="settings-block">
+                        <h3>Anzeigedauer</h3>
+                        {{ form_start(durationForm) }}
+                        {{ form_row(durationForm.durationBetweenSlides) }}
+                        <button type="submit" class="btn btn-primary">Dauer speichern</button>
+                        {{ form_end(durationForm) }}
+                    </div>
+                    {{ include('management/_password_form.html.twig') }}
                 </div>
-                {{ include('management/_password_form.html.twig') }}
             </div>
-        </section>
+        </dialog>
     </main>
 {% endblock %}

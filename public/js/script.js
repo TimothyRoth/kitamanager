@@ -1910,7 +1910,20 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     };
 
-    // Inline management actions (slide switch, settings) submit a real form and reload
+    // The settings of a dashboard lie over the page. A form that comes back
+    // with errors opens them again, so that the errors are seen.
+    const initSettingsDialog = () => {
+        const dialog = document.querySelector('[data-settings-dialog]');
+        if (!dialog) return;
+
+        document.querySelector('[data-settings-open]').addEventListener('click', () => dialog.showModal());
+        dialog.addEventListener('click', (event) => {
+            if (event.target === dialog || event.target.closest('[data-settings-close]')) dialog.close();
+        });
+        if (dialog.querySelector('.form-errors')) dialog.showModal();
+    };
+
+    // Inline management actions (slide switch) submit a real form and reload
     // the page, which otherwise jumps back to the top. Remember the affected row
     // and bring it back into view after the reload so the list "stays put".
     const initScrollPreservation = () => {
@@ -2481,4 +2494,5 @@ document.addEventListener('DOMContentLoaded', () => {
     initChoiceFilter();
     initAllToggles();
     initScrollPreservation();
+    initSettingsDialog();
 });

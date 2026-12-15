@@ -34,11 +34,10 @@ Nach der Anmeldung sehen Sie Ihr Dashboard. Von oben nach unten:
 
 | Bereich | Was Sie dort tun |
 |---|---|
-| **Kopfzeile** | Ihr Name, **Anleitung** (dieses Dokument als PDF), Sprung zu den Einstellungen, Umschalter hell/dunkel, **Abmelden** |
+| **Kopfzeile** | Ihr Name, **Anleitung** (dieses Dokument als PDF), **Einstellungen** (das Symbol mit den Schiebereglern: Anzeigedauer pro Slide und Ihr Passwort, in einem Fenster über dem Dashboard), Umschalter hell/dunkel, **Abmelden** |
 | **Schnellaktionen** | **Fotos & Dokumente**, **Artikel schreiben**, **Vorschau** |
 | **Mein Slider** | Das, was Ihr Fernseher zeigt – in genau dieser Reihenfolge |
 | **Meine Inhalte** | Alles, was Sie selbst erstellt haben – hier bearbeiten und löschen |
-| **Einstellungen** | Anzeigedauer pro Slide und Ihr Passwort |
 
 Der wichtigste Unterschied:
 
