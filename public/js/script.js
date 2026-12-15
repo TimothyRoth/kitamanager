@@ -1597,9 +1597,112 @@ document.addEventListener('DOMContentLoaded', () => {
             bindWritingOnTheSlide();
             render();
         });
+        // A frame that comes from the cache can have loaded before this
+        // script runs; its load event is then over.
+        if (frame.contentDocument.readyState === 'complete' && frame.contentDocument.getElementById('tv-slider')) {
+            bindWritingOnTheSlide();
+        }
         fitFrameToItsScreen(frame);
         show();
         takeOverTheArticlesImage();
+    };
+
+    // A short tour of the slide editor: it comes by itself until it has been
+    // closed once in this browser, and again from its button.
+    const SLIDE_TOUR_SEEN = 'km-slide-tour';
+    const hasSeenTheSlideTour = () => {
+        try {
+            return localStorage.getItem(SLIDE_TOUR_SEEN) !== null;
+        } catch {
+            return false;
+        }
+    };
+    const rememberTheSlideTour = () => {
+        try {
+            localStorage.setItem(SLIDE_TOUR_SEEN, 'seen');
+        } catch {
+            // Private mode: the tour then comes again with the next page.
+        }
+    };
+
+    const initSlideEditorTour = () => {
+        const editor = document.querySelector('[data-slide-editor]');
+        if (!editor) return;
+
+        const tour = editor.querySelector('[data-slide-tour]');
+        const spotlight = tour.querySelector('[data-tour-spotlight]');
+        const bubble = tour.querySelector('[data-tour-bubble]');
+        const counter = tour.querySelector('[data-tour-count]');
+        const back = tour.querySelector('[data-tour-back]');
+        const next = tour.querySelector('[data-tour-next]');
+        const skip = tour.querySelector('[data-tour-skip]');
+        const steps = Array.from(tour.querySelectorAll('[data-tour-step]'));
+        const SPACE = 12;
+        let shownSteps = [];
+        let current = 0;
+
+        const targetOf = (step) => editor.querySelector(step.dataset.tourStep);
+        const isOffered = (step) => targetOf(step).getClientRects().length > 0
+            && (!step.hasAttribute('data-tour-needs-dragging') || window.innerWidth >= NARROWEST_WINDOW_FOR_DRAGGING);
+
+        // The bubble stands below its target, else above it, else over the
+        // lower edge of the window when the target fills the window.
+        const place = () => {
+            const target = targetOf(shownSteps[current]).getBoundingClientRect();
+            spotlight.style.left = `${target.left - SPACE / 2}px`;
+            spotlight.style.top = `${target.top - SPACE / 2}px`;
+            spotlight.style.width = `${target.width + SPACE}px`;
+            spotlight.style.height = `${target.height + SPACE}px`;
+
+            const height = bubble.offsetHeight;
+            const width = bubble.offsetWidth;
+            const below = target.bottom + SPACE;
+            const above = target.top - SPACE - height;
+            const lowest = window.innerHeight - SPACE - height;
+            const top = below <= lowest ? below : above >= SPACE ? above : lowest;
+            const left = Math.min(Math.max(target.left + target.width / 2 - width / 2, SPACE), window.innerWidth - SPACE - width);
+            bubble.style.top = `${top}px`;
+            bubble.style.left = `${left}px`;
+        };
+
+        const showStep = (index) => {
+            current = index;
+            steps.forEach(step => { step.hidden = step !== shownSteps[index]; });
+            counter.textContent = `Schritt ${index + 1} von ${shownSteps.length}`;
+            const isLast = index === shownSteps.length - 1;
+            back.disabled = index === 0;
+            skip.hidden = isLast;
+            next.textContent = isLast ? 'Fertig' : 'Weiter';
+            targetOf(shownSteps[index]).scrollIntoView({block: 'nearest'});
+            place();
+            next.focus();
+        };
+
+        const start = () => {
+            shownSteps = steps.filter(isOffered);
+            tour.showModal();
+            window.addEventListener('resize', place);
+            window.addEventListener('scroll', place, true);
+            showStep(0);
+        };
+
+        tour.addEventListener('close', () => {
+            window.removeEventListener('resize', place);
+            window.removeEventListener('scroll', place, true);
+            rememberTheSlideTour();
+        });
+        back.addEventListener('click', () => showStep(current - 1));
+        next.addEventListener('click', () => {
+            if (current === shownSteps.length - 1) {
+                tour.close();
+                return;
+            }
+            showStep(current + 1);
+        });
+        skip.addEventListener('click', () => tour.close());
+        editor.querySelector('[data-slide-tour-open]').addEventListener('click', start);
+
+        if (!hasSeenTheSlideTour()) start();
     };
 
     // Article form: sent after the session has ended, it would arrive at the
@@ -2350,6 +2453,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initColorSuggestions();
     initSlidePreview();
     initSlideEditor();
+    initSlideEditorTour();
     initSessionCheck();
     initBulkActions();
     initImagePreview();
