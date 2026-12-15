@@ -43,6 +43,14 @@ class ImageDownscaler
 
     private const JPEG_QUALITY = 82;
 
+    private const PNG_COMPRESSION = 9;
+
+    /**
+     * Renditions are made while the user waits for the article to be saved;
+     * the highest compression takes four times as long for under 1 % less.
+     */
+    private const RENDITION_PNG_COMPRESSION = 6;
+
     public function needsTvPreparation(string $path): bool
     {
         clearstatcache(true, $path);
@@ -102,7 +110,7 @@ class ImageDownscaler
         $keepPngAlpha = 'image/png' === $mime && $this->pngHasAlphaChannel($path);
         $scaled = $this->scaleToEdge($this->decodeUpright($path, $mime), $edge, $keepPngAlpha);
 
-        $this->replace($path, $this->encode($scaled, $keepPngAlpha));
+        $this->replace($path, $this->encode($scaled, $keepPngAlpha, self::PNG_COMPRESSION));
     }
 
     /**
@@ -135,7 +143,7 @@ class ImageDownscaler
         }
         imagecopyresampled($part, $image, 0, 0, $rendition->left, $rendition->top, $rendition->shownWidth, $rendition->shownHeight, $rendition->width, $rendition->height);
 
-        $this->replace($target, $this->encode($part, $isTransparent));
+        $this->replace($target, $this->encode($part, $isTransparent, self::RENDITION_PNG_COMPRESSION));
     }
 
     private function replace(string $path, string $encoded): void
@@ -201,7 +209,7 @@ class ImageDownscaler
 
         while (true) {
             $scaled = $this->scaleToEdge($source, $edge, $keepPngAlpha);
-            $encoded = $this->encode($scaled, $keepPngAlpha);
+            $encoded = $this->encode($scaled, $keepPngAlpha, self::PNG_COMPRESSION);
 
             if (strlen($encoded) <= self::MAX_BYTES) {
                 return $encoded;
@@ -244,11 +252,11 @@ class ImageDownscaler
         return $scaled;
     }
 
-    private function encode(\GdImage $image, bool $asPng): string
+    private function encode(\GdImage $image, bool $asPng, int $pngCompression): string
     {
         ob_start();
         $ok = $asPng
-            ? imagepng($image, null, 9)
+            ? imagepng($image, null, $pngCompression)
             : imagejpeg($image, null, self::JPEG_QUALITY);
         $encoded = ob_get_clean();
 
