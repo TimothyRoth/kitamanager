@@ -1665,6 +1665,28 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
+    // A popover of the slide editor's bar opens below its button and inside
+    // the window. Scrolling closes it: it would stay where the button was.
+    const keepBelowItsButton = (popover, button) => {
+        const SPACE = 8;
+        const close = () => popover.hidePopover();
+        popover.addEventListener('beforetoggle', (event) => {
+            if (event.newState !== 'open') return;
+            const place = button.getBoundingClientRect();
+            popover.style.top = `${place.bottom + SPACE}px`;
+            popover.style.left = `${place.left}px`;
+        });
+        popover.addEventListener('toggle', (event) => {
+            if (event.newState === 'open') {
+                const widest = window.innerWidth - popover.offsetWidth - SPACE;
+                popover.style.left = `${Math.max(SPACE, Math.min(parseFloat(popover.style.left), widest))}px`;
+                window.addEventListener('scroll', close, {capture: true, once: true});
+                return;
+            }
+            window.removeEventListener('scroll', close, {capture: true});
+        });
+    };
+
     // The hint of the slide editor's bar opens under its button: on a tap,
     // and with a mouse while the pointer rests on the button.
     const initSlideEditorHint = () => {
@@ -1672,24 +1694,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!hint) return;
 
         const button = document.querySelector('[data-slide-hint-open]');
-        const SPACE = 8;
         let isOpenedByHover = false;
         const close = () => hint.hidePopover();
-        hint.addEventListener('beforetoggle', (event) => {
-            if (event.newState !== 'open') return;
-            const place = button.getBoundingClientRect();
-            hint.style.top = `${place.bottom + SPACE}px`;
-            hint.style.left = `${place.left}px`;
-        });
+        keepBelowItsButton(hint, button);
         hint.addEventListener('toggle', (event) => {
-            if (event.newState === 'open') {
-                const widest = window.innerWidth - hint.offsetWidth - SPACE;
-                hint.style.left = `${Math.max(SPACE, Math.min(parseFloat(hint.style.left), widest))}px`;
-                window.addEventListener('scroll', close, {capture: true, once: true});
-                return;
-            }
-            isOpenedByHover = false;
-            window.removeEventListener('scroll', close, {capture: true});
+            if (event.newState !== 'open') isOpenedByHover = false;
         });
         button.addEventListener('pointerenter', (event) => {
             if (event.pointerType !== 'mouse' || hint.matches(':popover-open')) return;
