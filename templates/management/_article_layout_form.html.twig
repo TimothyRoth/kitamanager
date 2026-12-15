@@ -32,6 +32,10 @@
             {{ form_label(form.title, 'Name des Artikels', {label_attr: {class: 'visually-hidden'}}) }}
             {{ form_widget(form.title, {required: false, attr: {placeholder: 'Name des Artikels', title: 'Die Seite zeigt keinen Titel. Unter diesem Namen finden Sie den Artikel in „Meine Inhalte“.'}}) }}
         </div>
+        {% if form.audienceAll is defined %}
+            <button type="button" class="btn btn-secondary slide-editor-audience" data-slide-open="audience" aria-haspopup="dialog"
+                    data-creator-has-slider="{{ form.vars.value.creator.admin ? 0 : 1 }}">{{ icons.icon('users') }} <span data-slide-audience-summary></span></button>
+        {% endif %}
         <button type="submit" class="btn btn-primary slide-editor-save">{{ submit_label }}</button>
     </div>
 
@@ -142,6 +146,19 @@
         </div>
     </dialog>
 
+    {% if form.audienceAll is defined %}
+        <dialog class="sheet" data-slide-dialog="audience" aria-labelledby="slide-audience-title">
+            <div class="sheet-body">
+                <div class="sheet-head">
+                    <h2 id="slide-audience-title">Wo erscheint der Artikel?</h2>
+                    <button type="button" class="btn btn-secondary" data-slide-dialog-close>Schließen</button>
+                </div>
+                {{ form_row(form.audienceAll) }}
+                {{ form_row(form.audience) }}
+            </div>
+        </dialog>
+    {% endif %}
+
     {# Each step names the part of the page it points at. #}
     <dialog class="tour" data-slide-tour aria-label="Einführung in die Gestaltung der Seite">
         <div class="tour-spotlight" data-tour-spotlight></div>
@@ -175,6 +192,12 @@
                 <h2>Hintergrund</h2>
                 <p>Hier wählen Sie die Farbe der Seite. Die Schrift wird von selbst hell oder dunkel, damit sie lesbar bleibt.</p>
             </section>
+            {% if form.audienceAll is defined %}
+                <section data-tour-step="[data-slide-open=audience]" hidden>
+                    <h2>Wo der Artikel erscheint</h2>
+                    <p>Hier wählen Sie, in welchen Slidern der Artikel erscheint. Der Knopf zeigt, was gerade gewählt ist.</p>
+                </section>
+            {% endif %}
             <section data-tour-step=".slide-editor-save" hidden>
                 <h2>Speichern</h2>
                 <p>Wenn alles passt, speichern Sie den Artikel. Ändern können Sie ihn danach jederzeit.</p>
