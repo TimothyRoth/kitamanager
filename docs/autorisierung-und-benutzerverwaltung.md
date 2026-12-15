@@ -179,7 +179,7 @@ classDiagram
 - [ ] Admin-Konten lassen sich nicht löschen.
 
 ### Inhalte & Zuweisung
-- [ ] Kita sieht bei "Sichtbar für ausgewählte Kitas" nur die vom Admin zugewiesenen Kitas (sich selbst nicht – der eigene Slider erhält den Inhalt immer). Ohne zugewiesene Kitas erscheint keine Zielgruppen-Auswahl.
+- [ ] Kita sieht bei "Sichtbar für ausgewählte Kitas" nur die vom Admin zugewiesenen Kitas (sich selbst nicht – der eigene Slider erhält den Inhalt immer). Ohne zugewiesene Kitas erscheint keine Zielgruppen-Auswahl. Die Auswahl öffnet sich in einem Fenster über die Schaltfläche neben dem Speichern-Knopf; die Schaltfläche nennt die gewählte Zielgruppe (Foto, Bild bearbeiten, Artikel schreiben und bearbeiten).
 - [ ] Zentrale Inhalte des Admins erscheinen im Slider aller erlaubten Kitas.
 - [ ] Entzieht der Admin einer Kita ein Ziel, verschwinden dort die bereits ausgespielten Inhalte dieses Erstellers.
 - [ ] Nur der Ersteller (oder Admin) kann einen Inhalt bearbeiten/löschen.

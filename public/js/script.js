@@ -1163,16 +1163,23 @@ document.addEventListener('DOMContentLoaded', () => {
             overlay.classList.toggle('is-cropping', isCropping);
         };
 
+        // Why an element cannot be added now, or null when it can.
+        const refusalToAdd = (kind) => {
+            const maxImages = Number(editor.dataset.maxImages);
+            if (kind === 'image' && state.layout.images.length >= maxImages) return `Eine Seite hat höchstens ${maxImages} Bilder.`;
+            if (kind === 'title' && state.layout.title) return 'Die Seite hat schon einen Titel.';
+            if (kind === 'text' && state.layout.text) return 'Die Seite hat schon einen Text.';
+            if (largestFreePlace(state.layout, raster, smallest[kind]) === null) {
+                return `Auf der Seite ist kein Platz frei für ${{image: 'ein Bild', title: 'einen Titel', text: 'einen Text'}[kind]}. Machen Sie ein anderes Element kleiner.`;
+            }
+
+            return null;
+        };
+
+        // The buttons stay in sight; one that cannot add says why when it is tapped.
         const showWhatCanBeAdded = () => {
-            const missing = {
-                image: state.layout.images.length < Number(editor.dataset.maxImages),
-                title: !state.layout.title,
-                text: !state.layout.text,
-            };
-            // Offered only while the slide has a free place large enough for it.
             editor.querySelectorAll('[data-slide-add]').forEach(button => {
-                const kind = button.dataset.slideAdd;
-                button.hidden = !missing[kind] || largestFreePlace(state.layout, raster, smallest[kind]) === null;
+                button.setAttribute('aria-disabled', String(refusalToAdd(button.dataset.slideAdd) !== null));
             });
             // The title names the article in lists as well: a slide without one still asks for it.
             editor.querySelector('[data-slide-name]').hidden = Boolean(state.layout.title);
@@ -1300,6 +1307,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const place = largestFreePlace(state.layout, raster, smallest[kind]);
             const box = kind === 'image' ? {...place, id: null, fill: true, focusX: 50, focusY: 50} : {...place, size: 'm', align: 'left', color: null};
             const key = kind === 'image' ? `image-${state.layout.images.length}` : kind;
+            isCropping = false;
             selectedKey = key;
             change({layout: layoutWithBox(state.layout, key, box)}, `${boxLabel(key)} hinzugefügt`);
         };
@@ -1495,25 +1503,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const showBackground = () => {
             editor.querySelector('[data-slide-background-dot]').style.backgroundColor = backgroundInput.value;
         };
-        // The button of the audience says where the article will appear.
-        const audienceButton = editor.querySelector('[data-slide-open="audience"]');
-        const showAudience = () => {
-            if (!audienceButton) return;
-
-            const hasOwnSlider = audienceButton.dataset.creatorHasSlider === '1';
-            const count = form.querySelectorAll('[data-audience-list] input:checked').length;
-            const kitas = count === 1 ? 'Kita' : 'Kitas';
-            let summary = hasOwnSlider ? `An ${count} weitere ${kitas}` : `An ${count} ${kitas}`;
-            if (form.querySelector('[data-audience-all]').checked) {
-                summary = hasOwnSlider ? 'An alle zugewiesenen Kitas' : 'An alle Kitas';
-            } else if (count === 0) {
-                summary = hasOwnSlider ? 'Nur im eigenen Slider' : 'An keine Kita';
-            }
-            audienceButton.querySelector('[data-slide-audience-summary]').textContent = summary;
-        };
-        if (audienceButton) {
-            editor.querySelector('[data-slide-dialog="audience"]').addEventListener('change', showAudience);
-        }
         editor.querySelectorAll('[data-slide-open]').forEach(button => {
             button.addEventListener('click', () => editor.querySelector(`[data-slide-dialog="${button.dataset.slideOpen}"]`).showModal());
         });
@@ -1537,7 +1526,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }, 400);
         });
         showBackground();
-        showAudience();
         editor.querySelector('[data-slide-write]').addEventListener('click', () => startWriting(selectedKey));
         editor.querySelector('[data-slide-write-done]').addEventListener('click', stopWriting);
         const LEAVE_QUESTION = 'Der Artikel ist noch nicht gespeichert. Möchten Sie die Seite wirklich verlassen?';
@@ -1600,7 +1588,14 @@ document.addEventListener('DOMContentLoaded', () => {
             button.addEventListener('click', () => changeSelectedBox({fill: button.dataset.slideFill === '1'}, button.title));
         });
         editor.querySelectorAll('[data-slide-add]').forEach(button => {
-            button.addEventListener('click', () => add(button.dataset.slideAdd));
+            button.addEventListener('click', () => {
+                const refusal = refusalToAdd(button.dataset.slideAdd);
+                if (refusal) {
+                    showToast(refusal, 'danger', SECONDS_A_REFUSAL_STAYS);
+                    return;
+                }
+                add(button.dataset.slideAdd);
+            });
         });
         editor.querySelectorAll('[data-slide-preset]').forEach(button => {
             button.addEventListener('click', () => {
@@ -1643,6 +1638,48 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch {
             // Private mode: the tour then comes again with the next page.
         }
+    };
+
+    // The hint of the slide editor's bar opens under its button: on a tap,
+    // and with a mouse while the pointer rests on the button.
+    const initSlideEditorHint = () => {
+        const hint = document.querySelector('[data-slide-hint]');
+        if (!hint) return;
+
+        const button = document.querySelector('[data-slide-hint-open]');
+        const SPACE = 8;
+        let isOpenedByHover = false;
+        const close = () => hint.hidePopover();
+        hint.addEventListener('beforetoggle', (event) => {
+            if (event.newState !== 'open') return;
+            const place = button.getBoundingClientRect();
+            hint.style.top = `${place.bottom + SPACE}px`;
+            hint.style.left = `${place.left}px`;
+        });
+        hint.addEventListener('toggle', (event) => {
+            if (event.newState === 'open') {
+                const widest = window.innerWidth - hint.offsetWidth - SPACE;
+                hint.style.left = `${Math.max(SPACE, Math.min(parseFloat(hint.style.left), widest))}px`;
+                window.addEventListener('scroll', close, {capture: true, once: true});
+                return;
+            }
+            isOpenedByHover = false;
+            window.removeEventListener('scroll', close, {capture: true});
+        });
+        button.addEventListener('pointerenter', (event) => {
+            if (event.pointerType !== 'mouse' || hint.matches(':popover-open')) return;
+            isOpenedByHover = true;
+            hint.showPopover();
+        });
+        button.addEventListener('pointerleave', () => {
+            if (isOpenedByHover) close();
+        });
+        // A click on the button would otherwise close the hint the mouse opened.
+        button.addEventListener('click', (event) => {
+            if (isOpenedByHover) event.preventDefault();
+        });
+        // It lies over the slide, so a tap on it lets go of it.
+        hint.addEventListener('click', close);
     };
 
     const initSlideEditorTour = () => {
@@ -1910,17 +1947,39 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     };
 
-    // The settings of a dashboard lie over the page. A form that comes back
-    // with errors opens them again, so that the errors are seen.
-    const initSettingsDialog = () => {
-        const dialog = document.querySelector('[data-settings-dialog]');
-        if (!dialog) return;
-
-        document.querySelector('[data-settings-open]').addEventListener('click', () => dialog.showModal());
-        dialog.addEventListener('click', (event) => {
-            if (event.target === dialog || event.target.closest('[data-settings-close]')) dialog.close();
+    // A sheet lies over the page and opens from its button. One that holds a
+    // form that came back with errors opens again, so that the errors are seen.
+    const initSheets = () => {
+        document.querySelectorAll('[data-sheet]').forEach(sheet => {
+            document.querySelectorAll(`[data-sheet-open="${sheet.dataset.sheet}"]`).forEach(button => {
+                button.addEventListener('click', () => sheet.showModal());
+            });
+            sheet.addEventListener('click', (event) => {
+                if (event.target === sheet || event.target.closest('[data-sheet-close]')) sheet.close();
+            });
+            if (sheet.querySelector('.form-errors')) sheet.showModal();
         });
-        if (dialog.querySelector('.form-errors')) dialog.showModal();
+    };
+
+    // The button of an audience says where the content will appear.
+    const audienceSummaryOf = (form, hasOwnSlider) => {
+        const count = form.querySelectorAll('[data-audience-list] input:checked').length;
+        const kitas = count === 1 ? 'Kita' : 'Kitas';
+        if (form.querySelector('[data-audience-all]').checked) return hasOwnSlider ? 'An alle zugewiesenen Kitas' : 'An alle Kitas';
+        if (count === 0) return hasOwnSlider ? 'Nur im eigenen Slider' : 'An keine Kita';
+
+        return hasOwnSlider ? `An ${count} weitere ${kitas}` : `An ${count} ${kitas}`;
+    };
+
+    const initAudienceSummaries = () => {
+        document.querySelectorAll('[data-audience-summary]').forEach(summary => {
+            const form = summary.closest('form');
+            const show = () => {
+                summary.textContent = audienceSummaryOf(form, summary.dataset.creatorHasSlider === '1');
+            };
+            form.addEventListener('change', show);
+            show();
+        });
     };
 
     // Inline management actions (slide switch) submit a real form and reload
@@ -2486,6 +2545,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initColorSuggestions();
     initSlidePreview();
     initSlideEditor();
+    initSlideEditorHint();
     initSlideEditorTour();
     initSessionCheck();
     initBulkActions();
@@ -2494,5 +2554,6 @@ document.addEventListener('DOMContentLoaded', () => {
     initChoiceFilter();
     initAllToggles();
     initScrollPreservation();
-    initSettingsDialog();
+    initSheets();
+    initAudienceSummaries();
 });

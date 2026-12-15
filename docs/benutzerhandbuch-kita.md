@@ -56,8 +56,10 @@ nur unter „Mein Slider“.
    Kamera öffnen, Fotos aus der Mediathek oder Dateien wählen; mehrere auf einmal sind
    möglich. Jede gewählte Datei erscheint als Kachel; mit dem Kreuz nehmen Sie eine
    wieder heraus.
-3. Haben Sie weitere Kitas zugewiesen bekommen, legen Sie fest, wer die Fotos sehen
-   soll. Ohne Zuweisungen entfällt dieser Schritt.
+3. Haben Sie weitere Kitas zugewiesen bekommen, zeigt die Schaltfläche links neben
+   **Hochladen**, wo die Fotos erscheinen, zum Beispiel **An alle zugewiesenen Kitas**.
+   Ein Tippen darauf öffnet ein Fenster, in dem Sie das ändern. Ohne Zuweisungen
+   entfällt dieser Schritt.
 4. Tippen Sie auf **Hochladen**. Ein Fortschrittsbalken zeigt den Stand; danach
    landen Sie wieder im Dashboard.
 
@@ -140,8 +142,10 @@ ausgewählt.
 - Die **Schriftfarbe** wählen Sie über den farbigen Punkt in der Leiste; **Auto** gibt
   die Farbe wieder frei, die Schrift ist dann hell oder dunkel, passend zum Hintergrund.
   Eine Farbe gilt für den ganzen Titel oder den ganzen Text.
-- Ist kein Element ausgewählt und auf der Seite noch Platz, bietet die Leiste
-  **+ Bild**, **+ Titel** und **+ Text** an. Entfernen Sie den Titel von der Seite,
+- Mit **+ Bild**, **+ Titel** und **+ Text** in der Leiste fügen Sie ein Element hinzu,
+  auch wenn gerade ein anderes ausgewählt ist. Geht das nicht, weil kein Platz frei ist
+  oder die Seite schon einen Titel, einen Text oder vier Bilder hat, ist die Schaltfläche
+  blass, und ein Tippen darauf sagt, warum. Entfernen Sie den Titel von der Seite,
   fragt die Seite oben neben **Hintergrund** nach einem **Namen des Artikels**,
   unter dem Sie ihn in **Meine Inhalte** finden.
 - Die beiden Pfeile links in der Leiste nehmen den letzten Schritt zurück oder
@@ -194,7 +198,7 @@ für alle Slides Ihres Sliders.
 Beides geschieht unter **Meine Inhalte**.
 
 - **Bearbeiten** öffnet den Beitrag. Sie können Titel, Text, Bild und Zielgruppe
-  ändern. Als neues Bild können Sie auch eine PDF- oder Word-Datei wählen. Die
+  ändern; die Zielgruppe über die Schaltfläche neben **Änderungen speichern**. Als neues Bild können Sie auch eine PDF- oder Word-Datei wählen. Die
   Änderung erscheint bei allen Empfängern.
 - Der **Papierkorb** löscht einen Beitrag nach einer Rückfrage – bei Ihnen und bei
   allen Empfängern. Das lässt sich nicht rückgängig machen.

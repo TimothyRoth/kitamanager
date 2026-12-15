@@ -1,0 +1,6 @@
+{# Says where a content will appear and opens the audience sheet (_audience_sheet).
+   Expects: form (with the audience fields); class (optional, more classes for the button) #}
+{% import '_icons.html.twig' as icons %}
+<button type="button" class="btn btn-secondary{{ class is defined ? ' ' ~ class }}" data-sheet-open="audience" aria-haspopup="dialog">
+    {{- icons.icon('users') }} <span data-audience-summary data-creator-has-slider="{{ (form.vars.value.creator ?? app.user).admin ? 0 : 1 }}"></span>
+</button>

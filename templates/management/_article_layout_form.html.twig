@@ -33,24 +33,26 @@
             {{ form_widget(form.title, {required: false, attr: {placeholder: 'Name des Artikels', title: 'Die Seite zeigt keinen Titel. Unter diesem Namen finden Sie den Artikel in „Meine Inhalte“.'}}) }}
         </div>
         {% if form.audienceAll is defined %}
-            <button type="button" class="btn btn-secondary slide-editor-audience" data-slide-open="audience" aria-haspopup="dialog"
-                    data-creator-has-slider="{{ form.vars.value.creator.admin ? 0 : 1 }}">{{ icons.icon('users') }} <span data-slide-audience-summary></span></button>
+            {{ include('management/_audience_button.html.twig', {class: 'slide-editor-audience'}) }}
         {% endif %}
         <button type="submit" class="btn btn-primary slide-editor-save">{{ submit_label }}</button>
     </div>
 
     <div class="slide-editor-stage">
+        <p class="slide-editor-hint" id="slide-editor-hint" popover data-slide-hint>Antippen wählt aus, erneut antippen schreibt. Ausgewähltes ziehen verschiebt, an der Ecke ändert es die Größe.</p>
         <div class="wysiwyg-toolbar slide-editor-bar" role="toolbar" aria-label="Seite gestalten">
             <span class="wysiwyg-group" data-slide-history>
                 <button type="button" class="wysiwyg-btn" data-slide-undo title="Rückgängig" aria-label="Rückgängig" disabled>{{ icons.icon('undo') }}</button>
                 <button type="button" class="wysiwyg-btn" data-slide-redo title="Wiederholen" aria-label="Wiederholen" disabled>{{ icons.icon('redo') }}</button>
             </span>
-            <span class="wysiwyg-group" data-slide-tools="none">
-                <button type="button" class="wysiwyg-btn" data-slide-add="image" hidden>{{ icons.icon('plus') }} Bild</button>
-                <button type="button" class="wysiwyg-btn" data-slide-add="title" hidden>{{ icons.icon('plus') }} Titel</button>
-                <button type="button" class="wysiwyg-btn" data-slide-add="text" hidden>{{ icons.icon('plus') }} Text</button>
+            <span class="wysiwyg-group">
+                <button type="button" class="wysiwyg-btn" data-slide-add="image">{{ icons.icon('plus') }} Bild</button>
+                <button type="button" class="wysiwyg-btn" data-slide-add="title">{{ icons.icon('plus') }} Titel</button>
+                <button type="button" class="wysiwyg-btn" data-slide-add="text">{{ icons.icon('plus') }} Text</button>
             </span>
-            <span class="slide-editor-hint" data-slide-tools="none">Antippen wählt aus, erneut antippen schreibt. Ausgewähltes ziehen verschiebt, an der Ecke ändert es die Größe.</span>
+            <span class="wysiwyg-group" data-slide-tools="none">
+                <button type="button" class="wysiwyg-btn" popovertarget="slide-editor-hint" data-slide-hint-open aria-label="So geht’s">{{ icons.icon('info') }}</button>
+            </span>
             <span class="wysiwyg-group" data-slide-tools="write" hidden>
                 <button type="button" class="wysiwyg-btn" data-slide-write>{{ icons.icon('pencil') }} Schreiben</button>
             </span>
@@ -147,16 +149,7 @@
     </dialog>
 
     {% if form.audienceAll is defined %}
-        <dialog class="sheet" data-slide-dialog="audience" aria-labelledby="slide-audience-title">
-            <div class="sheet-body">
-                <div class="sheet-head">
-                    <h2 id="slide-audience-title">Wo erscheint der Artikel?</h2>
-                    <button type="button" class="btn btn-secondary" data-slide-dialog-close>Schließen</button>
-                </div>
-                {{ form_row(form.audienceAll) }}
-                {{ form_row(form.audience) }}
-            </div>
-        </dialog>
+        {{ include('management/_audience_sheet.html.twig', {heading: 'Wo erscheint der Artikel?'}) }}
     {% endif %}
 
     {# Each step names the part of the page it points at. #}
@@ -178,7 +171,7 @@
             </section>
             <section data-tour-step=".slide-editor-bar" hidden>
                 <h2>Die Leiste</h2>
-                <p>Hier steht, was zum ausgewählten Feld passt: Schrift, Farbe, Ausrichtung oder der Ausschnitt eines Bildes. Ist nichts ausgewählt, fügen Sie hier Bild, Titel oder Text hinzu, solange Platz frei ist. Eine Seite hat einen Titel, einen Text und höchstens {{ constant('App\\Layout\\SlideLayout::MAX_IMAGES') }} Bilder.</p>
+                <p>Hier steht, was zum ausgewählten Feld passt: Schrift, Farbe, Ausrichtung oder der Ausschnitt eines Bildes. Mit „+ Bild“, „+ Titel“ und „+ Text“ fügen Sie ein Element hinzu, solange Platz dafür frei ist; geht es nicht, sagt der Knopf warum. Eine Seite hat einen Titel, einen Text und höchstens {{ constant('App\\Layout\\SlideLayout::MAX_IMAGES') }} Bilder.</p>
             </section>
             <section data-tour-step="[data-slide-history]" hidden>
                 <h2>Rückgängig und Wiederholen</h2>
@@ -193,7 +186,7 @@
                 <p>Hier wählen Sie die Farbe der Seite. Die Schrift wird von selbst hell oder dunkel, damit sie lesbar bleibt.</p>
             </section>
             {% if form.audienceAll is defined %}
-                <section data-tour-step="[data-slide-open=audience]" hidden>
+                <section data-tour-step="[data-sheet-open=audience]" hidden>
                     <h2>Wo der Artikel erscheint</h2>
                     <p>Hier wählen Sie, in welchen Slidern der Artikel erscheint. Der Knopf zeigt, was gerade gewählt ist.</p>
                 </section>

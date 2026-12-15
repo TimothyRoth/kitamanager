@@ -27,10 +27,10 @@
             {% if is_article %}
                 {{ include('management/_article_layout_form.html.twig') }}
             {% else %}
-                {{ form_widget(form) }}
-                <button type="submit" class="btn btn-primary btn-large">
-                    {{ submit_label }}
-                </button>
+                {{ form_errors(form) }}
+                {{ form_row(form.imageFile) }}
+                {{ include('management/_content_form_actions.html.twig', {heading: 'Wo erscheinen die Bilder?'}) }}
+                {{ form_rest(form) }}
             {% endif %}
             {{ form_end(form) }}
         </section>

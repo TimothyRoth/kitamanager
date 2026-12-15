@@ -42,8 +42,8 @@
 
     <div class="article-editor-rest">
         {{ form_errors(form) }}
-        {{ form_rest(form) }}
         {{ include('management/_session_ended_note.html.twig') }}
-        <button type="submit" class="btn btn-primary btn-large">{{ submit_label }}</button>
+        {{ include('management/_content_form_actions.html.twig', {heading: 'Wo erscheint der Artikel?'}) }}
+        {{ form_rest(form) }}
     </div>
 </div>

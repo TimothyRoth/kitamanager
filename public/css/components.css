@@ -618,6 +618,10 @@ input[type="file"]::file-selector-button {
     background-color: var(--surface-hover);
 }
 
+.wysiwyg-btn[aria-disabled="true"] {
+    opacity: 0.45;
+}
+
 .wysiwyg-btn.is-active {
     color: var(--accent);
     background-color: var(--accent-soft);
@@ -792,6 +796,11 @@ input[type="color"] {
 
 .image-preview-tile.is-failed .image-preview-status {
     color: var(--danger);
+}
+
+/* Inserted right after the submit button: in a row of buttons it takes a line of its own. */
+.btn-row > .upload-progress {
+    flex-basis: 100%;
 }
 
 .upload-progress {

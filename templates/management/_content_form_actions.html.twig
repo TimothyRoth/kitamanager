@@ -1,0 +1,12 @@
+{# The submit button of a content form, with the audience button beside it and the
+   audience sheet where the form has an audience.
+   Expects: form, submit_label, heading (of the audience sheet) #}
+<div class="btn-row">
+    {% if form.audienceAll is defined %}
+        {{ include('management/_audience_button.html.twig') }}
+    {% endif %}
+    <button type="submit" class="btn btn-primary btn-large">{{ submit_label }}</button>
+</div>
+{% if form.audienceAll is defined %}
+    {{ include('management/_audience_sheet.html.twig') }}
+{% endif %}
