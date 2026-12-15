@@ -87,7 +87,8 @@ sie sind, bestimmen Sie.
 
 Sie sehen den Artikel so, wie ihn der Fernseher zeigt, und arbeiten direkt darin.
 
-1. Tippen Sie auf **Artikel schreiben**.
+1. Tippen Sie auf **Artikel schreiben**. Beim ersten Mal führt eine kurze Einführung
+   Schritt für Schritt durch die Seite.
 2. Tippen Sie auf **Aufteilung** und wählen Sie, wie die Seite aufgebaut ist, zum
    Beispiel **Bild links, Text rechts**, **Nur Text** oder **Zwei Bilder**. Sie können
    die Aufteilung jederzeit wechseln; Titel, Text und Bilder bleiben erhalten. Nur
@@ -101,10 +102,16 @@ Sie sehen den Artikel so, wie ihn der Fernseher zeigt, und arbeiten direkt darin
 5. Tippen Sie auf **Hintergrund** und wählen Sie eine der vorgeschlagenen Farben oder
    im Farbfeld eine eigene. Die Schrift wird automatisch hell oder dunkel, solange Sie
    ihr keine eigene Farbe geben.
-6. Legen Sie bei Bedarf unter der Seite fest, welche Kitas den Artikel sehen sollen,
-   und tippen Sie auf **Speichern**.
+6. Haben Sie weitere Kitas zugewiesen bekommen, zeigt die Schaltfläche links neben
+   **Speichern**, wo der Artikel erscheint, zum Beispiel **An alle zugewiesenen Kitas**.
+   Tippen Sie darauf, um festzulegen, welche Kitas ihn sehen sollen. Ohne Zuweisungen
+   gibt es diese Schaltfläche nicht.
+7. Tippen Sie auf **Speichern**.
 
 Ein Artikel braucht einen Titel; der Text darf leer bleiben.
+
+Die Einführung sehen Sie jederzeit wieder über das Fragezeichen neben **Hintergrund**.
+**Anleitung** in der Kopfzeile lädt dagegen dieses Dokument herunter.
 
 ### Elemente ändern
 

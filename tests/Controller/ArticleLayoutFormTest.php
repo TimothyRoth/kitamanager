@@ -77,6 +77,16 @@ final class ArticleLayoutFormTest extends AppWebTestCase
         self::assertSelectorCount(7, '[data-slide-preset]');
     }
 
+    public function testTheArticlePageIsTitledLikeTheDashboardButtonThatOpensIt(): void
+    {
+        $this->client->loginUser($this->kita);
+        $button = $this->client->request('GET', '/management/user')->filter('a[href$="/create-article"] strong');
+
+        $page = $this->client->request('GET', '/management/user/create-article');
+
+        self::assertSame($button->text(), $page->filter('h1')->text());
+    }
+
     public function testANewArticleSentAsThePageShowsItIsSavedWithoutThePlaceThatGotNoImage(): void
     {
         $this->client->loginUser($this->kita);
