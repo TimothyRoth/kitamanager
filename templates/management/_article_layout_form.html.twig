@@ -6,6 +6,7 @@
    in its hidden field and asks the server for the slide after every change.
    Expects: form, submit_label, slide_editor (layout, presets, article_id, adopt_url) #}
 {% import '_icons.html.twig' as icons %}
+{% import 'form/_editor_buttons.html.twig' as buttons %}
 {% set columns = constant('App\\Layout\\Area::COLUMNS') %}
 {% set rows = constant('App\\Layout\\Area::ROWS') %}
 
@@ -40,15 +41,20 @@
 
     <div class="slide-editor-stage">
         <p class="slide-editor-hint" id="slide-editor-hint" popover data-slide-hint>Antippen wählt aus, erneut antippen schreibt. Ausgewähltes ziehen verschiebt, an der Ecke ändert es die Größe.</p>
+        {# Each element shows a few buttons; what belongs together opens as a menu below
+           its button (data-slide-menu), so the bar keeps one row on an upright iPad. #}
         <div class="wysiwyg-toolbar slide-editor-bar" role="toolbar" aria-label="Seite gestalten">
             <span class="wysiwyg-group" data-slide-history>
                 <button type="button" class="wysiwyg-btn" data-slide-undo title="Rückgängig" aria-label="Rückgängig" disabled>{{ icons.icon('undo') }}</button>
                 <button type="button" class="wysiwyg-btn" data-slide-redo title="Wiederholen" aria-label="Wiederholen" disabled>{{ icons.icon('redo') }}</button>
             </span>
             <span class="wysiwyg-group">
-                <button type="button" class="wysiwyg-btn" data-slide-add="image">{{ icons.icon('plus') }} Bild</button>
-                <button type="button" class="wysiwyg-btn" data-slide-add="title">{{ icons.icon('plus') }} Titel</button>
-                <button type="button" class="wysiwyg-btn" data-slide-add="text">{{ icons.icon('plus') }} Text</button>
+                <button type="button" class="wysiwyg-btn slide-menu-button" popovertarget="slide-menu-add">{{ icons.icon('plus') }} Einfügen {{ icons.icon('chevron-down') }}</button>
+                <span class="slide-menu" id="slide-menu-add" popover data-slide-menu>
+                    <button type="button" class="wysiwyg-btn" data-slide-add="image">Bild</button>
+                    <button type="button" class="wysiwyg-btn" data-slide-add="title">Titel</button>
+                    <button type="button" class="wysiwyg-btn" data-slide-add="text">Text</button>
+                </span>
             </span>
             <span class="wysiwyg-group" data-slide-tools="none">
                 <button type="button" class="wysiwyg-btn" popovertarget="slide-editor-hint" data-slide-hint-open aria-label="So geht’s">{{ icons.icon('info') }}</button>
@@ -59,39 +65,68 @@
             <span class="wysiwyg-group" data-slide-tools="writing" hidden>
                 <button type="button" class="wysiwyg-btn is-active" data-slide-write-done>Fertig</button>
             </span>
+            <span class="wysiwyg-group" data-slide-tools="cropping" hidden>
+                <button type="button" class="wysiwyg-btn is-active" data-slide-crop-done>Fertig</button>
+            </span>
             <span class="wysiwyg-group" data-slide-tools="text" hidden>
-                <label class="visually-hidden" for="slide-text-size">Schriftgröße</label>
-                <select id="slide-text-size" class="slide-editor-size" data-slide-size>
-                    <option value="s">Schrift klein</option>
-                    <option value="m">Schrift normal</option>
-                    <option value="l">Schrift groß</option>
-                    <option value="xl">Schrift sehr groß</option>
-                </select>
-                <label class="visually-hidden" for="slide-text-color">Schriftfarbe</label>
-                <input type="color" id="slide-text-color" class="slide-editor-color" data-slide-color title="Schriftfarbe">
-                <button type="button" class="wysiwyg-btn" data-slide-color-automatic title="Schriftfarbe automatisch: hell oder dunkel, damit sie auf dem Hintergrund lesbar bleibt" aria-label="Schriftfarbe automatisch">Auto</button>
+                <button type="button" class="wysiwyg-btn slide-menu-button" popovertarget="slide-menu-font">Schrift {{ icons.icon('chevron-down') }}</button>
+                <span class="slide-menu" id="slide-menu-font" popover data-slide-menu>
+                    <span class="slide-menu-heading">Größe</span>
+                    <button type="button" class="wysiwyg-btn" data-slide-size="s">Klein</button>
+                    <button type="button" class="wysiwyg-btn" data-slide-size="m">Normal</button>
+                    <button type="button" class="wysiwyg-btn" data-slide-size="l">Groß</button>
+                    <button type="button" class="wysiwyg-btn" data-slide-size="xl">Sehr groß</button>
+                    <span class="slide-menu-heading">Farbe</span>
+                    <span class="slide-menu-row">
+                        <label class="visually-hidden" for="slide-text-color">Schriftfarbe</label>
+                        <input type="color" id="slide-text-color" class="slide-editor-color" data-slide-color title="Schriftfarbe">
+                        <button type="button" class="wysiwyg-btn" data-slide-color-automatic title="Schriftfarbe automatisch: hell oder dunkel, damit sie auf dem Hintergrund lesbar bleibt" aria-label="Schriftfarbe automatisch">Auto</button>
+                    </span>
+                </span>
             </span>
             <span class="slide-editor-formats" data-slide-tools="text-formats" hidden>
-                {{ include('form/_editor_toolbar.html.twig') }}
+                <span class="wysiwyg-toolbar" role="group" aria-label="Text formatieren" data-editor-toolbar
+                      data-clean-url="{{ path('app_management_article_clean_text') }}" hidden>
+                    {{ buttons.characters() }}
+                    <span class="wysiwyg-group">
+                        <button type="button" class="wysiwyg-btn slide-menu-button" popovertarget="slide-menu-paragraph">Absatz {{ icons.icon('chevron-down') }}</button>
+                        <span class="slide-menu" id="slide-menu-paragraph" popover data-slide-menu>
+                            {{ buttons.blocks() }}
+                            {{ buttons.lists() }}
+                            {{ buttons.alignment() }}
+                            <span class="wysiwyg-group">{{ buttons.clear() }}</span>
+                        </span>
+                    </span>
+                </span>
             </span>
             <span class="wysiwyg-group" data-slide-tools="title" hidden>
-                <button type="button" class="wysiwyg-btn" data-slide-title-align="left" title="Titel linksbündig" aria-label="Titel linksbündig">{{ icons.icon('align-left') }}</button>
-                <button type="button" class="wysiwyg-btn" data-slide-title-align="center" title="Titel zentriert" aria-label="Titel zentriert">{{ icons.icon('align-center') }}</button>
-                <button type="button" class="wysiwyg-btn" data-slide-title-align="right" title="Titel rechtsbündig" aria-label="Titel rechtsbündig">{{ icons.icon('align-right') }}</button>
+                <button type="button" class="wysiwyg-btn slide-menu-button" popovertarget="slide-menu-align" title="Ausrichtung des Titels" aria-label="Ausrichtung des Titels">
+                    {% for side in ['left', 'center', 'right'] %}<span data-slide-title-align-shown="{{ side }}">{{ icons.icon('align-' ~ side) }}</span>{% endfor %} {{ icons.icon('chevron-down') }}
+                </button>
+                <span class="slide-menu" id="slide-menu-align" popover data-slide-menu>
+                    <button type="button" class="wysiwyg-btn" data-slide-title-align="left" title="Titel linksbündig">{{ icons.icon('align-left') }} Linksbündig</button>
+                    <button type="button" class="wysiwyg-btn" data-slide-title-align="center" title="Titel zentriert">{{ icons.icon('align-center') }} Zentriert</button>
+                    <button type="button" class="wysiwyg-btn" data-slide-title-align="right" title="Titel rechtsbündig">{{ icons.icon('align-right') }} Rechtsbündig</button>
+                </span>
             </span>
             <span class="wysiwyg-group" data-slide-tools="image" hidden>
-                <button type="button" class="wysiwyg-btn" data-slide-fill="0" title="Das ganze Bild zeigen">Ganz zeigen</button>
-                <button type="button" class="wysiwyg-btn" data-slide-fill="1" title="Das Bild füllt sein Feld">Feld füllen</button>
-                <button type="button" class="wysiwyg-btn" data-slide-crop hidden>Ausschnitt wählen</button>
-                <button type="button" class="wysiwyg-btn" data-slide-replace>Ersetzen</button>
+                <button type="button" class="wysiwyg-btn slide-menu-button" popovertarget="slide-menu-image">Bild {{ icons.icon('chevron-down') }}</button>
+                <span class="slide-menu" id="slide-menu-image" popover data-slide-menu>
+                    <button type="button" class="wysiwyg-btn" data-slide-fill="0" title="Das ganze Bild zeigen">Ganz zeigen</button>
+                    <button type="button" class="wysiwyg-btn" data-slide-fill="1" title="Das Bild füllt sein Feld">Feld füllen</button>
+                    <button type="button" class="wysiwyg-btn" data-slide-crop hidden>Ausschnitt wählen</button>
+                    <button type="button" class="wysiwyg-btn" data-slide-replace>Ersetzen</button>
+                </span>
             </span>
             <span class="wysiwyg-group" data-slide-tools="any" hidden>
-                <label class="visually-hidden" for="slide-distance">Abstand zu Nachbarn und Bildschirmrand</label>
-                <select id="slide-distance" class="slide-editor-distance" data-slide-distance>
-                    <option value="none">Ohne Abstand</option>
-                    <option value="narrow">Schmaler Abstand</option>
-                    <option value="wide">Breiter Abstand</option>
-                </select>
+                <button type="button" class="wysiwyg-btn slide-menu-button" popovertarget="slide-menu-distance" title="Abstand zu Nachbarn und Bildschirmrand">Abstand {{ icons.icon('chevron-down') }}</button>
+                <span class="slide-menu" id="slide-menu-distance" popover data-slide-menu>
+                    <button type="button" class="wysiwyg-btn" data-slide-distance="none">Ohne</button>
+                    <button type="button" class="wysiwyg-btn" data-slide-distance="narrow">Schmal</button>
+                    <button type="button" class="wysiwyg-btn" data-slide-distance="wide">Breit</button>
+                </span>
+            </span>
+            <span class="wysiwyg-group" data-slide-tools="any" hidden>
                 <button type="button" class="wysiwyg-btn" data-slide-remove title="Element entfernen" aria-label="Element entfernen">{{ icons.icon('trash') }}</button>
             </span>
         </div>
@@ -177,7 +212,7 @@
             </section>
             <section data-tour-step=".slide-editor-bar" hidden>
                 <h2>Die Leiste</h2>
-                <p>Hier steht, was zum ausgewählten Feld passt: Schrift, Farbe, Ausrichtung oder der Ausschnitt eines Bildes. Mit „+ Bild“, „+ Titel“ und „+ Text“ fügen Sie ein Element hinzu, solange Platz dafür frei ist; geht es nicht, sagt der Knopf warum. Eine Seite hat einen Titel, einen Text und höchstens {{ constant('App\\Layout\\SlideLayout::MAX_IMAGES') }} Bilder.</p>
+                <p>Hier steht, was zum ausgewählten Feld passt. Was zusammengehört, klappt als Menü auf: Schrift, Ausrichtung, Abstand oder das Bild mit seinem Ausschnitt. Unter „Einfügen“ fügen Sie ein Bild, einen Titel oder einen Text hinzu, solange Platz dafür frei ist; geht es nicht, sagt der Eintrag warum. Eine Seite hat einen Titel, einen Text und höchstens {{ constant('App\\Layout\\SlideLayout::MAX_IMAGES') }} Bilder.</p>
             </section>
             <section data-tour-step="[data-slide-history]" hidden>
                 <h2>Rückgängig und Wiederholen</h2>

@@ -435,7 +435,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // being written in, if there is one. Answers with the function that
     // marks the formats at the cursor.
     const bindEditorToolbar = (toolbar, editorInUse) => {
-        const buttons = Array.from(toolbar.querySelectorAll('button'));
+        const FORMAT_BUTTON = '[data-editor-command], [data-editor-block], [data-editor-align], [data-editor-clear]';
+        const buttons = Array.from(toolbar.querySelectorAll(FORMAT_BUTTON));
 
         const refreshToolbar = () => {
             const editor = editorInUse();
@@ -449,7 +450,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // A pressed button must not take the selection out of the editor.
         toolbar.addEventListener('mousedown', (event) => event.preventDefault());
         toolbar.addEventListener('click', (event) => {
-            const button = event.target.closest('button');
+            const button = event.target.closest(FORMAT_BUTTON);
             const editor = editorInUse();
             if (!button || !editor) return;
 
@@ -965,8 +966,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const overlay = editor.querySelector('[data-slide-overlay]');
         const layoutField = form.querySelector('input[name$="[layout]"]');
         const imageInput = editor.querySelector('[data-slide-image-input]');
-        const sizeSelect = editor.querySelector('[data-slide-size]');
-        const distanceSelect = editor.querySelector('[data-slide-distance]');
         const announcement = editor.querySelector('[data-slide-announcement]');
         const presets = JSON.parse(editor.dataset.presets);
         const smallest = JSON.parse(editor.dataset.smallest);
@@ -1135,6 +1134,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             });
             page.addEventListener('selectionchange', refreshFormats);
+            // A tap into the frame is not seen by this page, so its popovers are not closed by it.
+            page.addEventListener('pointerdown', () => editor.querySelectorAll(':popover-open').forEach(popover => popover.hidePopover()));
         };
 
         // The colour the server gave a title or text that has none of its own,
@@ -1148,6 +1149,15 @@ document.addEventListener('DOMContentLoaded', () => {
             return '#' + parts.map(part => Number(part).toString(16).padStart(2, '0')).join('');
         };
 
+        // A button of a menu that stands for the selected element's present choice.
+        const markChosen = (selector, isChosen) => {
+            editor.querySelectorAll(selector).forEach(button => {
+                const chosen = Boolean(isChosen(button));
+                button.classList.toggle('is-active', chosen);
+                button.setAttribute('aria-pressed', String(chosen));
+            });
+        };
+
         const showTools = () => {
             const kind = selectedKey ? kindOf(selectedKey) : 'none';
             const box = selectedKey ? boxWithKey(state.layout, selectedKey) : null;
@@ -1157,26 +1167,24 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             if (writingKey === 'text') shown.push('text-formats');
 
+            if (isCropping) shown.push('cropping');
+
             editor.querySelectorAll('[data-slide-tools]').forEach(tools => {
                 tools.hidden = !shown.includes(tools.dataset.slideTools);
             });
-            if (box) distanceSelect.value = box.distance;
             if (kind === 'title' || kind === 'text') {
-                sizeSelect.value = box.size;
                 colorInput.value = box.color || colorShownFor(kind);
-                editor.querySelector('[data-slide-color-automatic]').classList.toggle('is-active', box.color === null);
+                markChosen('[data-slide-color-automatic]', () => box.color === null);
             }
-            editor.querySelectorAll('[data-slide-title-align]').forEach(button => {
-                button.classList.toggle('is-active', kind === 'title' && button.dataset.slideTitleAlign === box.align);
+            markChosen('[data-slide-size]', button => box && button.dataset.slideSize === box.size);
+            markChosen('[data-slide-distance]', button => box && button.dataset.slideDistance === box.distance);
+            markChosen('[data-slide-title-align]', button => kind === 'title' && button.dataset.slideTitleAlign === box.align);
+            editor.querySelectorAll('[data-slide-title-align-shown]').forEach(icon => {
+                icon.hidden = !(kind === 'title' && icon.dataset.slideTitleAlignShown === box.align);
             });
-            editor.querySelectorAll('[data-slide-fill]').forEach(button => {
-                button.classList.toggle('is-active', kind === 'image' && (button.dataset.slideFill === '1') === box.fill);
-            });
+            markChosen('[data-slide-fill]', button => kind === 'image' && (button.dataset.slideFill === '1') === box.fill);
 
-            const crop = editor.querySelector('[data-slide-crop]');
-            crop.hidden = !(kind === 'image' && box.fill && box.id !== null);
-            crop.textContent = isCropping ? 'Fertig' : 'Ausschnitt wählen';
-            crop.classList.toggle('is-active', isCropping);
+            editor.querySelector('[data-slide-crop]').hidden = !(kind === 'image' && box.fill && box.id !== null);
             overlay.classList.toggle('is-cropping', isCropping);
         };
 
@@ -1479,11 +1487,13 @@ document.addEventListener('DOMContentLoaded', () => {
             },
         });
         overlay.addEventListener('keydown', moveWithTheKeyboard);
-        editor.querySelector('[data-slide-crop]').addEventListener('click', () => {
+        const toggleCropping = () => {
             isCropping = !isCropping;
             show();
             say(isCropping ? 'Ziehen Sie das Bild in seinem Feld, bis der Ausschnitt passt.' : 'Ausschnitt gewählt');
-        });
+        };
+        editor.querySelector('[data-slide-crop]').addEventListener('click', toggleCropping);
+        editor.querySelector('[data-slide-crop-done]').addEventListener('click', toggleCropping);
 
         // The boxes mostly fill the slide, so there is nothing free on it to
         // tap: a tap beside bar and slide lets go of the selected element.
@@ -1597,11 +1607,11 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
         editor.querySelector('[data-slide-replace]').addEventListener('click', () => chooseImageFor(selectedKey));
-        sizeSelect.addEventListener('change', () => {
-            changeSelectedBox({size: sizeSelect.value}, `Schriftgröße geändert: ${sizeSelect.selectedOptions[0].textContent}`);
+        editor.querySelectorAll('[data-slide-size]').forEach(button => {
+            button.addEventListener('click', () => changeSelectedBox({size: button.dataset.slideSize}, `Schriftgröße: ${button.textContent}`));
         });
-        distanceSelect.addEventListener('change', () => {
-            changeSelectedBox({distance: distanceSelect.value}, distanceSelect.selectedOptions[0].textContent);
+        editor.querySelectorAll('[data-slide-distance]').forEach(button => {
+            button.addEventListener('click', () => changeSelectedBox({distance: button.dataset.slideDistance}, `Abstand: ${button.textContent}`));
         });
         editor.querySelectorAll('[data-slide-title-align]').forEach(button => {
             button.addEventListener('click', () => changeSelectedBox({align: button.dataset.slideTitleAlign}, button.title));
@@ -1629,9 +1639,9 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
 
-        // Size and colour of a text are shown by their own change at once.
+        // The colour of a text is shown by its own change at once.
         form.addEventListener('input', (event) => {
-            if (event.target !== sizeSelect && event.target !== distanceSelect && event.target !== colorInput) renderSoon();
+            if (event.target !== colorInput) renderSoon();
         });
         frame.addEventListener('load', () => {
             bindWritingOnTheSlide();
@@ -1714,6 +1724,17 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         // It lies over the slide, so a tap on it lets go of it.
         hint.addEventListener('click', close);
+    };
+
+    // What belongs together in the bar opens as a menu. A choice in it closes
+    // it; the colour field leaves it open while its picker is.
+    const initSlideEditorMenus = () => {
+        document.querySelectorAll('[data-slide-menu]').forEach(menu => {
+            keepBelowItsButton(menu, document.querySelector(`[popovertarget="${menu.id}"]`));
+            menu.addEventListener('click', (event) => {
+                if (event.target.closest('button')) menu.hidePopover();
+            });
+        });
     };
 
     const initSlideEditorTour = () => {
@@ -2600,6 +2621,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initSlidePreview();
     initSlideEditor();
     initSlideEditorHint();
+    initSlideEditorMenus();
     initSlideEditorTour();
     initSessionCheck();
     initBulkActions();

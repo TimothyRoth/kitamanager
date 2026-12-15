@@ -117,14 +117,16 @@ Die Einführung sehen Sie jederzeit wieder über das Fragezeichen neben **Hinter
 ### Elemente ändern
 
 Tippen Sie ein Element an. Es bekommt einen Rahmen, und die Leiste über der Seite
-zeigt, was Sie damit tun können. Tippen Sie neben die Seite, ist kein Element mehr
+zeigt, was Sie damit tun können. Was zusammengehört, steht in einem Menü: Ein Knopf
+mit einem kleinen Pfeil (zum Beispiel **Schrift** oder **Abstand**) klappt es auf, eine
+Wahl darin klappt es wieder zu. Tippen Sie neben die Seite, ist kein Element mehr
 ausgewählt.
 
-| Element | Möglichkeiten |
+| Element | Leiste |
 |---|---|
-| **Titel** | Schreiben, Schriftgröße (klein, normal, groß, sehr groß), Schriftfarbe, linksbündig, zentriert oder rechtsbündig, Abstand, entfernen |
-| **Text** | Schreiben, Schriftgröße, Schriftfarbe, Abstand, entfernen; beim Schreiben außerdem Überschriften, Fettdruck, Kursiv, Unterstreichen, Aufzählungen und die Ausrichtung des markierten Textes |
-| **Bild** | **Ganz zeigen** oder **Feld füllen**, **Ausschnitt wählen**, **Ersetzen**, Abstand, entfernen |
+| **Titel** | **Schreiben**; **Schrift** (Größe: klein, normal, groß, sehr groß; Farbe); Ausrichtung (linksbündig, zentriert, rechtsbündig); **Abstand**; Papierkorb |
+| **Text** | **Schreiben**; **Schrift**; **Abstand**; Papierkorb. Beim Schreiben: **Fertig**, **Schrift**, Fett, Kursiv, Unterstrichen und **Absatz** (Überschriften, Aufzählungen, Ausrichtung des markierten Textes, Formatierung entfernen) |
+| **Bild** | **Bild** (**Ganz zeigen** oder **Feld füllen**, **Ausschnitt wählen**, **Ersetzen**); **Abstand**; Papierkorb |
 
 - **Verschieben:** Ziehen Sie das angetippte Element mit dem Finger an eine freie
   Stelle. Ziehen Sie es mitten auf ein anderes Element, tauschen die beiden die Plätze.
@@ -138,17 +140,18 @@ ausgewählt.
 - Verlassen Sie die Seite, ohne zu speichern, fragt die Seite nach.
 - **Ganz zeigen** zeigt das ganze Bild, auch wenn im Feld Ränder frei bleiben. **Feld
   füllen** füllt das Feld; dabei wird das Bild am Rand beschnitten. Mit **Ausschnitt
-  wählen** schieben Sie das Bild in seinem Feld zurecht und tippen dann auf **Fertig**.
+  wählen** schieben Sie das Bild in seinem Feld zurecht und tippen dann in der Leiste
+  auf **Fertig**.
 - Der **Abstand** (ohne, schmal, breit) bestimmt, wie weit ein Element von seinen
   Nachbarn und vom Bildschirmrand wegbleibt; dazwischen sieht man den Hintergrund. Neue
   Bilder haben keinen Abstand und stoßen bündig aneinander, Titel und Text einen
   schmalen, damit die Schrift nie an einem Bild oder am Rand klebt.
-- Die **Schriftfarbe** wählen Sie über den farbigen Punkt in der Leiste; **Auto** gibt
+- Die **Schriftfarbe** wählen Sie unter **Schrift** über den farbigen Punkt; **Auto** gibt
   die Farbe wieder frei, die Schrift ist dann hell oder dunkel, passend zum Hintergrund.
   Eine Farbe gilt für den ganzen Titel oder den ganzen Text.
-- Mit **+ Bild**, **+ Titel** und **+ Text** in der Leiste fügen Sie ein Element hinzu,
-  auch wenn gerade ein anderes ausgewählt ist. Geht das nicht, weil kein Platz frei ist
-  oder die Seite schon einen Titel, einen Text oder acht Bilder hat, ist die Schaltfläche
+- Unter **Einfügen** fügen Sie ein Bild, einen Titel oder einen Text hinzu, auch wenn
+  gerade ein anderes Element ausgewählt ist. Geht das nicht, weil kein Platz frei ist
+  oder die Seite schon einen Titel, einen Text oder acht Bilder hat, ist der Eintrag
   blass, und ein Tippen darauf sagt, warum. Entfernen Sie den Titel von der Seite,
   fragt die Seite oben neben **Hintergrund** nach einem **Namen des Artikels**,
   unter dem Sie ihn in **Meine Inhalte** finden.
