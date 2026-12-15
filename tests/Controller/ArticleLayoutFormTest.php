@@ -5,6 +5,7 @@ namespace App\Tests\Controller;
 use App\Entity\ArticleImage;
 use App\Entity\Content;
 use App\Entity\User;
+use App\Enum\BoxDistance;
 use App\Layout\Rendition;
 use App\Tests\AppWebTestCase;
 use App\Tests\ImageFixturesTrait;
@@ -63,6 +64,19 @@ final class ArticleLayoutFormTest extends AppWebTestCase
         self::assertNull($article->getImageUrl());
         self::assertSame('#ffd400', $article->getBackgroundColor());
         self::assertNotNull($this->sliderItemFor($article, $article->getCreator()));
+    }
+
+    public function testAnArticleIsSavedWithTheDistanceEveryBoxKeeps(): void
+    {
+        $this->client->loginUser($this->kita);
+        $layout = self::layoutWithImages($this->uploadImage('eins.jpg'));
+        $layout['title']['distance'] = 'wide';
+        $layout['images'][0]['distance'] = 'none';
+
+        $this->submitNewArticle('Ausflug', $layout);
+
+        $saved = $this->storedArticle('Ausflug')->getLayout();
+        self::assertSame([BoxDistance::WIDE, BoxDistance::NARROW, BoxDistance::NONE], [$saved->title->area->distance, $saved->text->area->distance, $saved->images[0]->area->distance]);
     }
 
     public function testSavingGivesEveryImageTheRenditionItsBoxShowsOnTheTv(): void
@@ -233,7 +247,7 @@ final class ArticleLayoutFormTest extends AppWebTestCase
         $editor = $this->client->request('GET', '/management/user/create-article')->filter('[data-slide-editor]');
 
         $layout = json_decode($editor->attr('data-layout'), true);
-        self::assertSame(['x' => 0, 'y' => 0, 'w' => 24, 'h' => 24, 'id' => null], array_slice($layout['images'][0], 0, 5));
+        self::assertSame(['x' => 0, 'y' => 0, 'w' => 24, 'h' => 24, 'distance' => 'none', 'id' => null], array_slice($layout['images'][0], 0, 6));
         self::assertSame('', $editor->attr('data-adopt-url'));
         self::assertSelectorTextContains('[data-slide-preset="image-left"]', 'Bild links, Text rechts');
         self::assertSelectorTextContains('[data-slide-preset="text-only"]', 'Nur Text');

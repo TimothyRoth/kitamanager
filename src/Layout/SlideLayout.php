@@ -2,6 +2,7 @@
 
 namespace App\Layout;
 
+use App\Enum\BoxDistance;
 use App\Enum\TextAlign;
 use App\Enum\TextSize;
 
@@ -143,7 +144,13 @@ final readonly class SlideLayout
             }
         }
 
-        return new Area($stored['x'], $stored['y'], $stored['w'], $stored['h']);
+        // Layouts saved before the distance could be chosen have the narrow one.
+        $distance = BoxDistance::tryFrom($stored['distance'] ?? BoxDistance::NARROW->value);
+        if (null === $distance) {
+            throw new InvalidLayoutException('A box keeps no, a narrow or a wide distance.');
+        }
+
+        return new Area($stored['x'], $stored['y'], $stored['w'], $stored['h'], $distance);
     }
 
     /**

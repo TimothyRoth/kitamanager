@@ -51,6 +51,22 @@ final class LayoutArticleTest extends AppWebTestCase
         self::assertSame('left: 1%; top: 14.2778%; width: 48%; height: 83.9444%', $boxes->eq(2)->attr('style'));
     }
 
+    public function testEveryBoxKeepsItsOwnDistanceToItsNeighboursAndTheEdge(): void
+    {
+        $article = $this->publishLayoutArticle($this->kita, 'Ausflug', '/uploads/7/ausflug.jpg');
+        $layout = $article->getLayout()->toArray();
+        $layout['title']['distance'] = 'wide';
+        $layout['images'][0]['distance'] = 'none';
+        $article->setLayout(SlideLayout::fromArray($layout));
+        $this->em->flush();
+
+        $boxes = $this->polledSlides()->filter('.tv-box');
+
+        self::assertSame('left: 2%; top: 3.5556%; width: 96%; height: 5.3889%', $boxes->eq(0)->attr('style'));
+        self::assertSame('left: 51%; top: 14.2778%; width: 48%; height: 83.9444%', $boxes->eq(1)->attr('style'));
+        self::assertSame('left: 0%; top: 12.5%; width: 50%; height: 87.5%', $boxes->eq(2)->attr('style'));
+    }
+
     public function testDashboardShowsALayoutArticleSmallWithItsImageWhereItStands(): void
     {
         $this->publishLayoutArticle($this->kita, 'Ausflug', '/uploads/7/ausflug.jpg');

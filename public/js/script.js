@@ -711,7 +711,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const areaOf = (box) => ({x: box.x, y: box.y, w: box.w, h: box.h});
 
-    const lookOf = (textBox) => ({size: textBox.size, align: textBox.align, color: textBox.color});
+    const lookOf = (textBox) => ({size: textBox.size, align: textBox.align, color: textBox.color, distance: textBox.distance});
 
     // A ready-made arrangement filled with what the slide has: the images
     // from the top left on, title and text in the size, on the side and in the colour
@@ -966,6 +966,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const layoutField = form.querySelector('input[name$="[layout]"]');
         const imageInput = editor.querySelector('[data-slide-image-input]');
         const sizeSelect = editor.querySelector('[data-slide-size]');
+        const distanceSelect = editor.querySelector('[data-slide-distance]');
         const announcement = editor.querySelector('[data-slide-announcement]');
         const presets = JSON.parse(editor.dataset.presets);
         const smallest = JSON.parse(editor.dataset.smallest);
@@ -1159,6 +1160,7 @@ document.addEventListener('DOMContentLoaded', () => {
             editor.querySelectorAll('[data-slide-tools]').forEach(tools => {
                 tools.hidden = !shown.includes(tools.dataset.slideTools);
             });
+            if (box) distanceSelect.value = box.distance;
             if (kind === 'title' || kind === 'text') {
                 sizeSelect.value = box.size;
                 colorInput.value = box.color || colorShownFor(kind);
@@ -1320,7 +1322,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const add = (kind) => {
             const place = largestFreePlace(state.layout, raster, smallest[kind]);
-            const box = kind === 'image' ? {...place, id: null, fill: true, focusX: 50, focusY: 50} : {...place, size: 'm', align: 'left', color: null};
+            // Images meet their neighbours; letters keep off the edge and the images.
+            const box = kind === 'image'
+                ? {...place, distance: 'none', id: null, fill: true, focusX: 50, focusY: 50}
+                : {...place, distance: 'narrow', size: 'm', align: 'left', color: null};
             const key = kind === 'image' ? `image-${state.layout.images.length}` : kind;
             isCropping = false;
             selectedKey = key;
@@ -1595,6 +1600,9 @@ document.addEventListener('DOMContentLoaded', () => {
         sizeSelect.addEventListener('change', () => {
             changeSelectedBox({size: sizeSelect.value}, `Schriftgröße geändert: ${sizeSelect.selectedOptions[0].textContent}`);
         });
+        distanceSelect.addEventListener('change', () => {
+            changeSelectedBox({distance: distanceSelect.value}, distanceSelect.selectedOptions[0].textContent);
+        });
         editor.querySelectorAll('[data-slide-title-align]').forEach(button => {
             button.addEventListener('click', () => changeSelectedBox({align: button.dataset.slideTitleAlign}, button.title));
         });
@@ -1623,7 +1631,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Size and colour of a text are shown by their own change at once.
         form.addEventListener('input', (event) => {
-            if (event.target !== sizeSelect && event.target !== colorInput) renderSoon();
+            if (event.target !== sizeSelect && event.target !== distanceSelect && event.target !== colorInput) renderSoon();
         });
         frame.addEventListener('load', () => {
             bindWritingOnTheSlide();

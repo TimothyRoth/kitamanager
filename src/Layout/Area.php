@@ -2,10 +2,12 @@
 
 namespace App\Layout;
 
+use App\Enum\BoxDistance;
+
 /**
  * A rectangle on the slide, counted in cells of a raster of COLUMNS × ROWS
- * over the whole screen. On the TV it keeps a distance to its neighbours and
- * to the edge of the screen.
+ * over the whole screen. On the TV it keeps its distance to its neighbours
+ * and to the edge of the screen.
  */
 final readonly class Area
 {
@@ -13,10 +15,9 @@ final readonly class Area
     public const ROWS = 24;
 
     /**
-     * Distance to each side in percent of the screen width; the same length
-     * vertically takes 16/9 as many percent of the height.
+     * A distance has the same length in both directions: vertically it takes
+     * 16/9 as many percent of the height as it takes of the width.
      */
-    private const DISTANCE = 1.0;
     private const SCREEN_RATIO = 16 / 9;
 
     /**
@@ -32,6 +33,7 @@ final readonly class Area
         public int $y,
         public int $width,
         public int $height,
+        public BoxDistance $distance = BoxDistance::NARROW,
     ) {
     }
 
@@ -58,7 +60,7 @@ final readonly class Area
      */
     public function left(): float
     {
-        return round($this->x / self::COLUMNS * 100 + self::DISTANCE, 4);
+        return round($this->x / self::COLUMNS * 100 + $this->distancePercent(), 4);
     }
 
     /**
@@ -66,7 +68,7 @@ final readonly class Area
      */
     public function top(): float
     {
-        return round($this->y / self::ROWS * 100 + self::DISTANCE * self::SCREEN_RATIO, 4);
+        return round($this->y / self::ROWS * 100 + $this->distancePercent() * self::SCREEN_RATIO, 4);
     }
 
     /**
@@ -74,7 +76,7 @@ final readonly class Area
      */
     public function shownWidth(): float
     {
-        return round($this->width / self::COLUMNS * 100 - 2 * self::DISTANCE, 4);
+        return round($this->width / self::COLUMNS * 100 - 2 * $this->distancePercent(), 4);
     }
 
     /**
@@ -82,7 +84,7 @@ final readonly class Area
      */
     public function shownHeight(): float
     {
-        return round($this->height / self::ROWS * 100 - 2 * self::DISTANCE * self::SCREEN_RATIO, 4);
+        return round($this->height / self::ROWS * 100 - 2 * $this->distancePercent() * self::SCREEN_RATIO, 4);
     }
 
     /**
@@ -110,10 +112,15 @@ final readonly class Area
     }
 
     /**
-     * @return array{x: int, y: int, w: int, h: int}
+     * @return array{x: int, y: int, w: int, h: int, distance: string}
      */
     public function toArray(): array
     {
-        return ['x' => $this->x, 'y' => $this->y, 'w' => $this->width, 'h' => $this->height];
+        return ['x' => $this->x, 'y' => $this->y, 'w' => $this->width, 'h' => $this->height, 'distance' => $this->distance->value];
+    }
+
+    private function distancePercent(): float
+    {
+        return $this->distance->percentOfTheScreenWidth();
     }
 }

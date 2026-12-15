@@ -122,9 +122,9 @@ ausgewählt.
 
 | Element | Möglichkeiten |
 |---|---|
-| **Titel** | Schreiben, Schriftgröße (klein, normal, groß, sehr groß), Schriftfarbe, linksbündig, zentriert oder rechtsbündig, entfernen |
-| **Text** | Schreiben, Schriftgröße, Schriftfarbe, entfernen; beim Schreiben außerdem Überschriften, Fettdruck, Kursiv, Unterstreichen, Aufzählungen und die Ausrichtung des markierten Textes |
-| **Bild** | **Ganz zeigen** oder **Feld füllen**, **Ausschnitt wählen**, **Ersetzen**, entfernen |
+| **Titel** | Schreiben, Schriftgröße (klein, normal, groß, sehr groß), Schriftfarbe, linksbündig, zentriert oder rechtsbündig, Abstand, entfernen |
+| **Text** | Schreiben, Schriftgröße, Schriftfarbe, Abstand, entfernen; beim Schreiben außerdem Überschriften, Fettdruck, Kursiv, Unterstreichen, Aufzählungen und die Ausrichtung des markierten Textes |
+| **Bild** | **Ganz zeigen** oder **Feld füllen**, **Ausschnitt wählen**, **Ersetzen**, Abstand, entfernen |
 
 - **Verschieben:** Ziehen Sie das angetippte Element mit dem Finger an eine freie
   Stelle. Ziehen Sie es mitten auf ein anderes Element, tauschen die beiden die Plätze.
@@ -139,6 +139,10 @@ ausgewählt.
 - **Ganz zeigen** zeigt das ganze Bild, auch wenn im Feld Ränder frei bleiben. **Feld
   füllen** füllt das Feld; dabei wird das Bild am Rand beschnitten. Mit **Ausschnitt
   wählen** schieben Sie das Bild in seinem Feld zurecht und tippen dann auf **Fertig**.
+- Der **Abstand** (ohne, schmal, breit) bestimmt, wie weit ein Element von seinen
+  Nachbarn und vom Bildschirmrand wegbleibt; dazwischen sieht man den Hintergrund. Neue
+  Bilder haben keinen Abstand und stoßen bündig aneinander, Titel und Text einen
+  schmalen, damit die Schrift nie an einem Bild oder am Rand klebt.
 - Die **Schriftfarbe** wählen Sie über den farbigen Punkt in der Leiste; **Auto** gibt
   die Farbe wieder frei, die Schrift ist dann hell oder dunkel, passend zum Hintergrund.
   Eine Farbe gilt für den ganzen Titel oder den ganzen Text.
