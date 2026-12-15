@@ -504,6 +504,14 @@
     margin-left: auto;
 }
 
+.slide-editor-audience {
+    margin-left: auto;
+}
+
+.slide-editor-audience + .slide-editor-save {
+    margin-left: 0;
+}
+
 .slide-editor-work {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

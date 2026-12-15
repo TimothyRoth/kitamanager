@@ -381,7 +381,7 @@ final class ContentController extends ManagementController
 
         return $this->render('management/create_content.html.twig', [
             'form' => $form->createView(),
-            'page_title' => 'Neuen Artikel erstellen',
+            'page_title' => 'Artikel schreiben',
             'submit_label' => 'Speichern',
             'slide_editor' => $slideEditor,
         ], new Response(null, $this->statusFor($form)));

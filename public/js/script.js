@@ -1495,6 +1495,25 @@ document.addEventListener('DOMContentLoaded', () => {
         const showBackground = () => {
             editor.querySelector('[data-slide-background-dot]').style.backgroundColor = backgroundInput.value;
         };
+        // The button of the audience says where the article will appear.
+        const audienceButton = editor.querySelector('[data-slide-open="audience"]');
+        const showAudience = () => {
+            if (!audienceButton) return;
+
+            const hasOwnSlider = audienceButton.dataset.creatorHasSlider === '1';
+            const count = form.querySelectorAll('[data-audience-list] input:checked').length;
+            const kitas = count === 1 ? 'Kita' : 'Kitas';
+            let summary = hasOwnSlider ? `An ${count} weitere ${kitas}` : `An ${count} ${kitas}`;
+            if (form.querySelector('[data-audience-all]').checked) {
+                summary = hasOwnSlider ? 'An alle zugewiesenen Kitas' : 'An alle Kitas';
+            } else if (count === 0) {
+                summary = hasOwnSlider ? 'Nur im eigenen Slider' : 'An keine Kita';
+            }
+            audienceButton.querySelector('[data-slide-audience-summary]').textContent = summary;
+        };
+        if (audienceButton) {
+            editor.querySelector('[data-slide-dialog="audience"]').addEventListener('change', showAudience);
+        }
         editor.querySelectorAll('[data-slide-open]').forEach(button => {
             button.addEventListener('click', () => editor.querySelector(`[data-slide-dialog="${button.dataset.slideOpen}"]`).showModal());
         });
@@ -1518,6 +1537,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }, 400);
         });
         showBackground();
+        showAudience();
         editor.querySelector('[data-slide-write]').addEventListener('click', () => startWriting(selectedKey));
         editor.querySelector('[data-slide-write-done]').addEventListener('click', stopWriting);
         const LEAVE_QUESTION = 'Der Artikel ist noch nicht gespeichert. Möchten Sie die Seite wirklich verlassen?';
