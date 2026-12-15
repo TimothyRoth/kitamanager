@@ -732,21 +732,36 @@ document.addEventListener('DOMContentLoaded', () => {
     const SESSION_ENDED = 'Sie sind nicht mehr angemeldet. Bitte melden Sie sich in einem neuen Tab an und versuchen Sie es dann erneut.';
 
     // Answers with the id of the stored image, or fails with the text to show.
-    const postForImageId = async (url, body) => {
-        let answer = null;
-        try {
-            const response = await fetch(url, {method: 'POST', body, headers: {'X-Requested-With': 'XMLHttpRequest'}});
-            if (response.headers.has('X-Redirect-To')) answer = {ok: false, error: SESSION_ENDED};
-            answer = answer || await response.json();
-        } catch {
-            // No answer the page can read: the connection is gone or the session has ended.
-        }
+    // An XMLHttpRequest, because fetch does not tell how much of the file is sent.
+    const postForImageId = (url, body, onProgress = () => {}) => new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', url);
+        xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+        xhr.responseType = 'json';
+        xhr.upload.addEventListener('progress', (event) => {
+            if (event.lengthComputable) onProgress(event.loaded / event.total);
+        });
+        xhr.addEventListener('load', () => {
+            // Anything but JSON is no answer the page can read.
+            const answer = xhr.getResponseHeader('X-Redirect-To') ? {ok: false, error: SESSION_ENDED} : xhr.response;
+            if (!answer || !answer.ok) {
+                reject(new Error((answer && answer.error) || UPLOAD_FAILED));
+                return;
+            }
 
-        if (!answer || !answer.ok) {
-            throw new Error((answer && answer.error) || UPLOAD_FAILED);
-        }
+            resolve(answer.id);
+        });
+        xhr.addEventListener('error', () => reject(new Error(UPLOAD_FAILED)));
+        xhr.send(body);
+    });
 
-        return answer.id;
+    // What an image place says while its file travels and the server takes it.
+    const uploadStateOf = (file, fraction) => {
+        const percent = Math.min(100, Math.round(fraction * 100));
+        if (percent < 100) return `Wird hochgeladen… ${percent}%`;
+        if (DOCUMENT_NAME.test(file.name)) return 'Das Dokument wird in ein Bild umgewandelt…';
+
+        return file.size > MAX_IMAGE_BYTES ? 'Wird verkleinert…' : 'Wird gespeichert…';
     };
 
     const positionOf = (box) => `Spalte ${box.x / SNAP.x + 1} bis ${(box.x + box.w) / SNAP.x}, Zeile ${box.y / SNAP.y + 1} bis ${(box.y + box.h) / SNAP.y}`;
@@ -1334,15 +1349,17 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         // Resolves when the image is in its place or the failure is shown.
+        // The upload is given a function that puts a text into the place.
         const waitForImage = async (key, isDocument, upload) => {
             const element = overlay.querySelector(`[data-box="${key}"]`);
             holdTheSlide(true);
             element.classList.add('is-empty');
-            element.textContent = isDocument ? 'Das Dokument wird in ein Bild umgewandelt…' : 'Wird hochgeladen…';
+            element.textContent = 'Wird hochgeladen…';
             showProblem('');
 
             try {
-                const id = await upload();
+                // The place is looked up anew: the slide may be drawn again meanwhile.
+                const id = await upload((text) => { overlay.querySelector(`[data-box="${key}"]`).textContent = text; });
                 selectedKey = key;
                 const box = boxWithKey(state.layout, key);
                 // A page cut to fill its place would lose its text.
@@ -1365,7 +1382,7 @@ document.addEventListener('DOMContentLoaded', () => {
             body.append('image', file);
             if (editor.dataset.articleId) body.append('article', editor.dataset.articleId);
 
-            waitForImage(keyAwaitingImage, DOCUMENT_NAME.test(file.name), () => postForImageId(editor.dataset.imageUploadUrl, body));
+            waitForImage(keyAwaitingImage, DOCUMENT_NAME.test(file.name), (say) => postForImageId(editor.dataset.imageUploadUrl, body, (fraction) => say(uploadStateOf(file, fraction))));
         };
 
         // An article shown beside its image so far brings that image along.
