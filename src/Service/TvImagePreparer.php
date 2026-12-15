@@ -11,11 +11,11 @@ final readonly class TvImagePreparer
     private const IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/gif'];
 
     /**
-     * A TV keeps four slides loaded, and a slide with a layout holds up to
-     * four images. At half the edge of a photo slide, four of them take the
-     * memory one photo takes, which is what the TVs are known to cope with.
+     * The TV is given a rendition of the part a box shows; the stored file is
+     * what renditions are cut from and what the article form shows, so it
+     * keeps the edge of a photo.
      */
-    private const LONGEST_EDGE_IN_A_LAYOUT = ImageDownscaler::START_EDGE / 2;
+    private const LONGEST_EDGE_IN_A_LAYOUT = ImageDownscaler::START_EDGE;
 
     public function __construct(
         private DocumentRasterizer $documentRasterizer,

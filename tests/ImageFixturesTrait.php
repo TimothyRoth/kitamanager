@@ -41,6 +41,48 @@ trait ImageFixturesTrait
     /**
      * @param array<array{int, int}> $pageSizes width and height in points, one entry per empty page
      */
+    /**
+     * For kernel tests: a JPEG in the user's folder of the uploads.
+     *
+     * @return string its address
+     */
+    private function storedJpeg(int $userId, string $name, int $width = 120, int $height = 80): string
+    {
+        $folder = static::getContainer()->getParameter('uploads_directory') . '/' . $userId;
+        if (!is_dir($folder)) {
+            mkdir($folder, 0777, true);
+        }
+        copy($this->makeJpeg($name, $width, $height), $folder . '/' . $name);
+
+        return '/uploads/' . $userId . '/' . $name;
+    }
+
+    private function makeGif(string $name, int $width = 120, int $height = 80): string
+    {
+        $path = $this->tmpDir . '/' . $name;
+        $image = imagecreate($width, $height);
+        imagecolorallocate($image, 200, 40, 40);
+        imagegif($image, $path);
+
+        return $path;
+    }
+
+    /**
+     * A PNG that is transparent everywhere but in its middle.
+     */
+    private function makeTransparentPng(string $name, int $width = 120, int $height = 80): string
+    {
+        $path = $this->tmpDir . '/' . $name;
+        $image = imagecreatetruecolor($width, $height);
+        imagealphablending($image, false);
+        imagesavealpha($image, true);
+        imagefill($image, 0, 0, imagecolorallocatealpha($image, 0, 0, 0, 127));
+        imagefilledrectangle($image, (int) ($width / 4), (int) ($height / 4), (int) ($width * 3 / 4), (int) ($height * 3 / 4), imagecolorallocatealpha($image, 40, 90, 200, 0));
+        imagepng($image, $path);
+
+        return $path;
+    }
+
     private function makePdf(string $name, array $pageSizes = [[842, 595]]): string
     {
         $pageNumbers = range(3, count($pageSizes) + 2);

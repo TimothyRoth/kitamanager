@@ -2,6 +2,8 @@
 
 namespace App\Service;
 
+use App\Layout\Rendition;
+
 /**
  * Makes uploaded images ready for the TV in place: upright and no larger
  * than the TV display limit (MAX_BYTES). Works on the temporary upload path
@@ -101,6 +103,39 @@ class ImageDownscaler
         $scaled = $this->scaleToEdge($this->decodeUpright($path, $mime), $edge, $keepPngAlpha);
 
         $this->replace($path, $this->encode($scaled, $keepPngAlpha));
+    }
+
+    /**
+     * Writes the part of the image that the rendition names into $target, at
+     * the rendition's size. Transparency is kept; a GIF gives its first frame.
+     *
+     * @throws ImageDownscaleException with a user-facing German message
+     */
+    public function writeRendition(string $source, string $target, Rendition $rendition): void
+    {
+        $info = @getimagesize($source);
+        if (false === $info || !in_array($info['mime'], ['image/jpeg', 'image/png', 'image/gif'], true)) {
+            throw new ImageDownscaleException('Ein Bild des Artikels konnte nicht gelesen werden. Bitte entfernen Sie es und fügen Sie es erneut ein.');
+        }
+        if ($info[0] * $info[1] > self::MAX_MEGAPIXELS * 1_000_000) {
+            throw new ImageDownscaleException(sprintf('Ein Bild des Artikels hat mehr als %d Megapixel. Bitte verkleinern Sie es selbst und fügen Sie es erneut ein.', self::MAX_MEGAPIXELS));
+        }
+
+        $image = 'image/gif' === $info['mime'] ? @imagecreatefromgif($source) : $this->decodeUpright($source, $info['mime']);
+        if (false === $image) {
+            throw new ImageDownscaleException('Die Bilddatei ist beschädigt und konnte nicht verarbeitet werden.');
+        }
+
+        $isTransparent = 'image/gif' === $info['mime'] ? imagecolortransparent($image) >= 0 : 'image/png' === $info['mime'] && $this->pngHasAlphaChannel($source);
+        $part = imagecreatetruecolor($rendition->shownWidth, $rendition->shownHeight);
+        if ($isTransparent) {
+            imagealphablending($part, false);
+            imagesavealpha($part, true);
+            imagefill($part, 0, 0, imagecolorallocatealpha($part, 0, 0, 0, 127));
+        }
+        imagecopyresampled($part, $image, 0, 0, $rendition->left, $rendition->top, $rendition->shownWidth, $rendition->shownHeight, $rendition->width, $rendition->height);
+
+        $this->replace($target, $this->encode($part, $isTransparent));
     }
 
     private function replace(string $path, string $encoded): void

@@ -26,6 +26,20 @@ class ArticleImageRepository extends ServiceEntityRepository
     }
 
     /**
+     * Images whose replaced rendition no TV asks for any more.
+     *
+     * @return ArticleImage[]
+     */
+    public function findWithRenditionRetiredBefore(\DateTimeImmutable $retiredBefore): array
+    {
+        return $this->createQueryBuilder('image')
+            ->andWhere('image.renditionRetiredAt < :retiredBefore')
+            ->setParameter('retiredBefore', $retiredBefore)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * Images uploaded for articles that were never saved.
      *
      * @return ArticleImage[]

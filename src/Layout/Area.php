@@ -19,6 +19,14 @@ final readonly class Area
     private const DISTANCE = 1.0;
     private const SCREEN_RATIO = 16 / 9;
 
+    /**
+     * The slider page on the TVs is 1920 × 1080 pixels: docs/smart-tv-html-gadget.html
+     * fixes viewport and frame. Whether a TV puts more than one pixel of its
+     * screen behind each of them has not been checked.
+     */
+    private const SCREEN_WIDTH_IN_PIXELS = 1920;
+    private const SCREEN_HEIGHT_IN_PIXELS = 1080;
+
     public function __construct(
         public int $x,
         public int $y,
@@ -75,6 +83,22 @@ final readonly class Area
     public function shownHeight(): float
     {
         return round($this->height / self::ROWS * 100 - 2 * self::DISTANCE * self::SCREEN_RATIO, 4);
+    }
+
+    /**
+     * @return float pixels of the slider page
+     */
+    public function shownWidthOnTheScreen(): float
+    {
+        return $this->shownWidth() / 100 * self::SCREEN_WIDTH_IN_PIXELS;
+    }
+
+    /**
+     * @return float pixels of the slider page
+     */
+    public function shownHeightOnTheScreen(): float
+    {
+        return $this->shownHeight() / 100 * self::SCREEN_HEIGHT_IN_PIXELS;
     }
 
     /**

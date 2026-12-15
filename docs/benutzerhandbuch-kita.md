@@ -83,7 +83,7 @@ Gut zu wissen:
 
 Ein Artikel ist eine Seite, die Sie selbst gestalten, zum Beispiel ein Elternbrief, ein
 Termin oder ein Rückblick mit Fotos. Auf der Seite stehen ein Titel, ein Text und bis
-zu vier Bilder; jedes davon ist ein **Element**. Wo die Elemente stehen und wie groß
+zu acht Bilder; jedes davon ist ein **Element**. Wo die Elemente stehen und wie groß
 sie sind, bestimmen Sie.
 
 Sie sehen den Artikel so, wie ihn der Fernseher zeigt, und arbeiten direkt darin.
@@ -144,7 +144,7 @@ ausgewählt.
   Eine Farbe gilt für den ganzen Titel oder den ganzen Text.
 - Mit **+ Bild**, **+ Titel** und **+ Text** in der Leiste fügen Sie ein Element hinzu,
   auch wenn gerade ein anderes ausgewählt ist. Geht das nicht, weil kein Platz frei ist
-  oder die Seite schon einen Titel, einen Text oder vier Bilder hat, ist die Schaltfläche
+  oder die Seite schon einen Titel, einen Text oder acht Bilder hat, ist die Schaltfläche
   blass, und ein Tippen darauf sagt, warum. Entfernen Sie den Titel von der Seite,
   fragt die Seite oben neben **Hintergrund** nach einem **Namen des Artikels**,
   unter dem Sie ihn in **Meine Inhalte** finden.

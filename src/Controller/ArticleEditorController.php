@@ -54,6 +54,8 @@ final class ArticleEditorController extends AbstractController
         return $this->render('slider/_slides.html.twig', [
             'items' => [(new SliderItem())->setContent($article)],
             'lazy_images' => false,
+            // The form reads from the slide where an image is cut, and its boxes change before they are saved.
+            'show_originals' => true,
         ]);
     }
 

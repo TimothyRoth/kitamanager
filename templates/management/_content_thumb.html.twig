@@ -9,10 +9,9 @@
         <span class="thumb-box thumb-{{ kind }}" style="left: {{ box.area.left }}%; top: {{ box.area.top }}%; width: {{ box.area.shownWidth }}%; height: {{ box.area.shownHeight }}%{% if box.color %}; color: {{ box.color }}{% endif %}"></span>
     {% endfor %}
     {% for box in content.layout.images %}
-        {% set image = content.imageWithId(box.imageId) %}
-        {% set frame = box.frameOf(image.width, image.height) %}
+        {% set shown = content.imageWithId(box.imageId).shownOnTvIn(box) %}
         <span class="thumb-box" style="left: {{ box.area.left }}%; top: {{ box.area.top }}%; width: {{ box.area.shownWidth }}%; height: {{ box.area.shownHeight }}%">
-            <img src="{{ asset(image.imageUrl) }}" alt="" loading="lazy" style="left: {{ frame.left }}%; top: {{ frame.top }}%; width: {{ frame.width }}%; height: {{ frame.height }}%">
+            <img src="{{ asset(shown.url) }}" alt="" loading="lazy" style="left: {{ shown.frame.left }}%; top: {{ shown.frame.top }}%; width: {{ shown.frame.width }}%; height: {{ shown.frame.height }}%">
         </span>
     {% endfor %}
 {% elseif content.backgroundColor %}

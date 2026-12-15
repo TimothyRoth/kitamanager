@@ -28,7 +28,7 @@
             {% elseif is_article %}
                 <div class="form-row">
                     <a href="{{ path('app_management_edit_content', {id: content.id, layout: 1}) }}" class="btn btn-secondary">Aufteilung frei gestalten</a>
-                    <p class="help-text">Ordnen Sie Titel, Text und bis zu vier Bilder selbst auf der Seite an. Bis Sie das speichern, bleibt der Artikel, wie er ist.</p>
+                    <p class="help-text">Ordnen Sie Titel, Text und bis zu {{ constant('App\\Layout\\SlideLayout::MAX_IMAGES') }} Bilder selbst auf der Seite an. Bis Sie das speichern, bleibt der Artikel, wie er ist.</p>
                 </div>
                 {{ include('management/_article_form.html.twig', {current_image: content.imageUrl, submit_label: 'Änderungen speichern'}) }}
             {% else %}

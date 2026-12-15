@@ -78,6 +78,14 @@ ensure_document_converters() {
     fi
 }
 
+# Articles saved before their images got renditions show the stored files
+# on the TV until they have them, so a failure here only warns.
+make_article_renditions() {
+    if ! as_app_user "$PHP" bin/console app:make-article-renditions --no-interaction; then
+        echo "WARNING: Some articles keep showing their stored images on the TVs (see above)." >&2
+    fi
+}
+
 backup_databases
 chown -R "$APP_USER:$APP_USER" .
 ensure_document_converters
@@ -86,6 +94,7 @@ as_app_user "$PHP" "$(command -v composer)" install --no-interaction
 ensure_app_secret
 as_app_user "$PHP" bin/console doctrine:migrations:migrate --no-interaction
 as_app_user "$PHP" bin/console cache:clear
+make_article_renditions
 as_app_user "$PHP" bin/health-check.php
 
 echo "Update finished."

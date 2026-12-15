@@ -2,6 +2,9 @@
 
 namespace App\Entity;
 
+use App\Layout\ImageBox;
+use App\Layout\Rendition;
+use App\Layout\ShownImage;
 use App\Repository\ArticleImageRepository;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -43,6 +46,26 @@ class ArticleImage
 
     #[ORM\Column(name: 'created_at')]
     private \DateTimeImmutable $createdAt;
+
+    /**
+     * What the TV shows instead of the stored file, and Rendition::key() of
+     * what it was made for. An image without one is shown whole.
+     */
+    #[ORM\Column(name: 'rendition_url', length: 255, nullable: true)]
+    private ?string $renditionUrl = null;
+
+    #[ORM\Column(name: 'rendition_key', length: 64, nullable: true)]
+    private ?string $renditionKey = null;
+
+    /**
+     * The rendition replaced last. TVs that loaded the slide before the
+     * replacement ask for it until their next poll.
+     */
+    #[ORM\Column(name: 'retired_rendition_url', length: 255, nullable: true)]
+    private ?string $retiredRenditionUrl = null;
+
+    #[ORM\Column(name: 'rendition_retired_at', nullable: true)]
+    private ?\DateTimeImmutable $renditionRetiredAt = null;
 
     public function __construct(User $owner, string $imageUrl, int $width, int $height)
     {
@@ -97,5 +120,59 @@ class ArticleImage
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;
+    }
+
+    public function getRenditionUrl(): ?string
+    {
+        return $this->renditionUrl;
+    }
+
+    /**
+     * The rendition where the image has the one the box needs, else the stored file.
+     */
+    public function shownOnTvIn(ImageBox $box): ShownImage
+    {
+        $rendition = $box->renditionOf($this->width, $this->height);
+
+        return $this->hasRendition($rendition) ? new ShownImage($this->renditionUrl, $rendition->frame) : $this->storedFileIn($box);
+    }
+
+    public function storedFileIn(ImageBox $box): ShownImage
+    {
+        return new ShownImage($this->imageUrl, $box->frameOf($this->width, $this->height));
+    }
+
+    public function hasRendition(Rendition $rendition): bool
+    {
+        return null !== $this->renditionUrl && $rendition->key() === $this->renditionKey;
+    }
+
+    /**
+     * @return string|null the rendition retired before, which nothing asks for any more
+     */
+    public function useRendition(string $url, Rendition $rendition): ?string
+    {
+        $unused = null;
+        if (null !== $this->renditionUrl) {
+            $unused = $this->retiredRenditionUrl;
+            $this->retiredRenditionUrl = $this->renditionUrl;
+            $this->renditionRetiredAt = new \DateTimeImmutable();
+        }
+
+        $this->renditionUrl = $url;
+        $this->renditionKey = $rendition->key();
+
+        return $unused;
+    }
+
+    public function getRetiredRenditionUrl(): ?string
+    {
+        return $this->retiredRenditionUrl;
+    }
+
+    public function forgetRetiredRendition(): void
+    {
+        $this->retiredRenditionUrl = null;
+        $this->renditionRetiredAt = null;
     }
 }
