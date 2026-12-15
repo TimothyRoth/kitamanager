@@ -162,6 +162,7 @@ classDiagram
 - [ ] Mit "Angemeldet bleiben" bleibt die Anmeldung 30 Tage bestehen, auch nach dem Schließen des Browsers; ohne den Haken endet sie mit der Sitzung.
 - [ ] Passwortfelder lassen sich über das Augen-Symbol im Klartext anzeigen und wieder verbergen.
 - [ ] Der Umschalter in der Kopfzeile wechselt zwischen hellem und dunklem Design; die Wahl bleibt auf dem Gerät gespeichert, ohne Wahl gilt die Geräteeinstellung.
+- [ ] Das Einstellungssymbol in der Kopfzeile des Dashboards öffnet die Einstellungen (Kita: Anzeigedauer und Passwort; Admin: Passwort) in einem Fenster über der Seite. Kommt ein Formular daraus mit Fehlern zurück, ist das Fenster gleich wieder offen.
 
 ### Benutzerverwaltung (nur Admin)
 - [ ] Admin kann neue Kita anlegen; sie erscheint in der Benutzerliste.
