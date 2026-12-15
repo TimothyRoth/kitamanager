@@ -1793,10 +1793,30 @@ document.addEventListener('DOMContentLoaded', () => {
             isAsking = false;
             if (!sessionEndedNote.hidden) return;
 
+            let isSent = false;
+            const noteWhetherSent = (submitEvent) => { isSent = !submitEvent.defaultPrevented; };
+            form.addEventListener('submit', noteWhetherSent);
             isSessionConfirmed = true;
             form.requestSubmit(event.submitter || undefined);
             isSessionConfirmed = false;
+            form.removeEventListener('submit', noteWhetherSent);
+            if (isSent) showSaving(event.submitter || form.querySelector('[type="submit"]'));
         });
+    };
+
+    // A second tap while the article is saved would send it again, and the
+    // answer to that would replace the page the first one leads to.
+    const showSaving = (button) => {
+        const label = button.textContent;
+        button.disabled = true;
+        button.textContent = 'Wird gespeichert…';
+        // Safari brings the page back from its cache when the user goes back.
+        window.addEventListener('pageshow', (event) => {
+            if (!event.persisted) return;
+
+            button.disabled = false;
+            button.textContent = label;
+        }, {once: true});
     };
 
     // Bulk actions (delete contents, reset PINs, delete Kitas): the entries'
