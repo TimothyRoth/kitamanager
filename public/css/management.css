@@ -881,6 +881,7 @@
    swipe still scrolls the page. */
 .slide-box.is-selected {
     touch-action: none;
+    -webkit-touch-callout: none;
     cursor: move;
 }
 
