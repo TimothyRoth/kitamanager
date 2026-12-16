@@ -763,6 +763,18 @@
         clip-path: inset(50%);
     }
 
+    /* Below the round X, inside the ring of entries. */
+    .sheet-wheel .preset-intro {
+        position: absolute;
+        top: calc(50% + 3rem);
+        left: 50%;
+        width: 14rem;
+        margin: 0;
+        color: rgba(255, 255, 255, 0.85);
+        text-align: center;
+        transform: translateX(-50%);
+    }
+
     /* Glass over the dimmed page, the same in both themes. */
     .sheet-wheel .sheet-close {
         width: 4.5rem;

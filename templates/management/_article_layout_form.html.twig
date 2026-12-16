@@ -156,12 +156,13 @@
 
     {# From the width of an iPad on the arrangements stand in a circle around the
        button that closes it (management.css); every entry knows its place in it. #}
-    <dialog class="sheet sheet-wheel" data-slide-dialog="presets" aria-labelledby="slide-presets-title">
+    <dialog class="sheet sheet-wheel" data-slide-dialog="presets" aria-labelledby="slide-presets-title" aria-describedby="slide-presets-intro">
         <div class="sheet-body">
             <div class="sheet-head">
                 <h2 id="slide-presets-title">Aufteilung wählen</h2>
                 <button type="button" class="sheet-close" data-slide-dialog-close title="Schließen" aria-label="Schließen">{{ icons.icon('close') }}</button>
             </div>
+            <p class="help-text preset-intro" id="slide-presets-intro">Ein Ausgangspunkt: Danach können Sie jedes Feld verschieben, vergrößern oder entfernen. Texte und Bilder bleiben erhalten.</p>
             <div class="preset-list" style="--count: {{ slide_editor.presets|length }}">
                 {% for key, preset in slide_editor.presets %}
                     <button type="button" class="preset" data-slide-preset="{{ key }}" aria-pressed="false" style="--place: {{ loop.index0 }}">
