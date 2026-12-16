@@ -1144,10 +1144,6 @@
     background-color: var(--accent);
 }
 
-.preset-box-title {
-    background-color: var(--text);
-}
-
 .preset-box-text {
     background-color: var(--text-muted);
 }

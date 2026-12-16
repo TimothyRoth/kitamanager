@@ -7,8 +7,9 @@ use App\Enum\TextAlign;
 use App\Enum\TextSize;
 
 /**
- * How title, text and images of an article are arranged on its slide. The one
- * place that decides whether an arrangement is allowed.
+ * How the texts and images of an article are arranged on its slide. The one
+ * place that decides whether an arrangement is allowed. A title box exists
+ * only on slides arranged before texts took its place; it shows the article's name.
  */
 final readonly class SlideLayout
 {
@@ -19,31 +20,44 @@ final readonly class SlideLayout
     public const MAX_IMAGES = 8;
 
     /**
+     * One for a heading, one beside each of a few images; more would be too
+     * small to read across the room.
+     */
+    public const MAX_TEXTS = 4;
+
+    /**
      * Width and height in cells. Smaller, a finger could not take hold of the
-     * box in the article form and the TV would show a line or two of text.
+     * box in the article form and the TV would show less than one line in a
+     * heading's size.
      */
     public const SMALLEST_TITLE = [16, 3];
-    public const SMALLEST_TEXT = [16, 6];
+    public const SMALLEST_TEXT = [16, 3];
     public const SMALLEST_IMAGE = [8, 6];
 
     private const VERSION = 1;
 
     /**
-     * @param list<ImageBox> $images
+     * @param list<SlideText> $texts
+     * @param list<ImageBox>  $images
      *
      * @throws InvalidLayoutException
      */
     public function __construct(
         public ?TextBox $title,
-        public ?TextBox $text,
+        public array $texts,
         public array $images,
     ) {
         if (count($images) > self::MAX_IMAGES) {
             throw new InvalidLayoutException(sprintf('A slide takes at most %d images, got %d.', self::MAX_IMAGES, count($images)));
         }
+        if (count($texts) > self::MAX_TEXTS) {
+            throw new InvalidLayoutException(sprintf('A slide takes at most %d texts, got %d.', self::MAX_TEXTS, count($texts)));
+        }
 
         $this->requireSize('title', $title?->area, self::SMALLEST_TITLE);
-        $this->requireSize('text', $text?->area, self::SMALLEST_TEXT);
+        foreach ($texts as $text) {
+            $this->requireSize('text', $text->box->area, self::SMALLEST_TEXT);
+        }
         foreach ($images as $image) {
             $this->requireSize('image', $image->area, self::SMALLEST_IMAGE);
             if ($image->focusX < 0 || $image->focusX > 100 || $image->focusY < 0 || $image->focusY > 100) {
@@ -60,11 +74,12 @@ final readonly class SlideLayout
     }
 
     /**
-     * @param array<mixed> $stored what toArray() returned, or the same shape sent by the article form
+     * @param array<mixed> $stored             what toArray() returned, or the same shape sent by the article form
+     * @param string|null  $textBesideTheLayout the article's text, which is what its one text says in a layout of the earlier shape
      *
      * @throws InvalidLayoutException
      */
-    public static function fromArray(array $stored): self
+    public static function fromArray(array $stored, ?string $textBesideTheLayout = null): self
     {
         if (self::VERSION !== ($stored['version'] ?? null)) {
             throw new InvalidLayoutException(sprintf('Only layouts of version %d are understood.', self::VERSION));
@@ -75,11 +90,28 @@ final readonly class SlideLayout
             throw new InvalidLayoutException('The images of a layout are a list.');
         }
 
+        $texts = $stored['texts'] ?? self::textsOfTheEarlierShape($stored['text'] ?? null, $textBesideTheLayout);
+        if (!is_array($texts)) {
+            throw new InvalidLayoutException('The texts of a layout are a list.');
+        }
+
         return new self(
             self::textBoxFrom($stored['title'] ?? null),
-            self::textBoxFrom($stored['text'] ?? null),
+            array_map(self::slideTextFrom(...), array_values($texts)),
             array_map(self::imageBoxFrom(...), array_values($images)),
         );
+    }
+
+    /**
+     * The same layout with every text passed through the given function.
+     *
+     * @param callable(string): string $clean
+     */
+    public function withTextsCleanedBy(callable $clean): self
+    {
+        $cleaned = array_map(static fn (SlideText $text) => new SlideText($text->box, $clean($text->html)), $this->texts);
+
+        return new self($this->title, $cleaned, $this->images);
     }
 
     /**
@@ -90,7 +122,7 @@ final readonly class SlideLayout
         return [
             'version' => self::VERSION,
             'title' => $this->title?->toArray(),
-            'text' => $this->text?->toArray(),
+            'texts' => array_map(static fn (SlideText $text) => $text->toArray(), $this->texts),
             'images' => array_map(static fn (ImageBox $image) => $image->toArray(), $this->images),
         ];
     }
@@ -101,6 +133,30 @@ final readonly class SlideLayout
     public function imageIds(): array
     {
         return array_map(static fn (ImageBox $image) => $image->imageId, $this->images);
+    }
+
+    /**
+     * Layouts stored, and pages opened, before a slide could hold several
+     * texts have at most one under "text", and what it says is the article's text.
+     *
+     * @return list<mixed>
+     */
+    private static function textsOfTheEarlierShape(mixed $text, ?string $textBesideTheLayout): array
+    {
+        if (null === $text) {
+            return [];
+        }
+
+        return [is_array($text) ? [...$text, 'html' => $textBesideTheLayout ?? ''] : $text];
+    }
+
+    private static function slideTextFrom(mixed $stored): SlideText
+    {
+        if (!is_array($stored) || !is_string($stored['html'] ?? null)) {
+            throw new InvalidLayoutException('A text needs what is written in it.');
+        }
+
+        return new SlideText(self::textBoxFrom($stored), $stored['html']);
     }
 
     private static function textBoxFrom(mixed $stored): ?TextBox
@@ -179,11 +235,12 @@ final readonly class SlideLayout
 
     private function requireSeparateAreas(): void
     {
-        $areas = array_map(static fn (ImageBox $image) => $image->area, $this->images);
-        foreach ([$this->title, $this->text] as $textBox) {
-            if (null !== $textBox) {
-                $areas[] = $textBox->area;
-            }
+        $areas = [
+            ...array_map(static fn (ImageBox $image) => $image->area, $this->images),
+            ...array_map(static fn (SlideText $text) => $text->box->area, $this->texts),
+        ];
+        if (null !== $this->title) {
+            $areas[] = $this->title->area;
         }
 
         foreach ($areas as $index => $area) {

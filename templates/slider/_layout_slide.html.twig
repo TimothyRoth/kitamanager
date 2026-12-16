@@ -1,4 +1,4 @@
-{# The slide of an article that arranges title, text and images itself.
+{# The slide of an article that arranges its texts and images itself.
    Every position is a finished number from the layout: the TVs' engine is old,
    so nothing here asks it to fit, crop or distribute anything.
    Expects: content, layout, image_attribute, is_first, show_originals (the article form's preview) #}
@@ -11,14 +11,14 @@
             <div class="tv-article-title" style="font-size: {{ layout.title.size.titleHeight }}vh{% if layout.title.color %}; color: {{ layout.title.color }}{% endif %}"{% if layout.title.align.value != 'left' %} align="{{ layout.title.align.value }}"{% endif %}>{{ content.title }}</div>
         </div>
     {% endif %}
-    {% if layout.text %}
-        {% set area = layout.text.area %}
+    {% for text in layout.texts %}
+        {% set area = text.box.area %}
         <div class="tv-box" style="left: {{ area.left }}%; top: {{ area.top }}%; width: {{ area.shownWidth }}%; height: {{ area.shownHeight }}%">
-            <div class="tv-article-body{{ layout.text.color ? ' tv-in-own-color' }}" style="font-size: {{ layout.text.size.textHeight }}vh{% if layout.text.color %}; color: {{ layout.text.color }}{% endif %}"{% if layout.text.align.value != 'left' %} align="{{ layout.text.align.value }}"{% endif %}>
-                {{ content.content|default('')|sanitize_html('article_body') }}
+            <div class="tv-article-body{{ text.box.color ? ' tv-in-own-color' }}" style="font-size: {{ text.box.size.textHeight }}vh{% if text.box.color %}; color: {{ text.box.color }}{% endif %}"{% if text.box.align.value != 'left' %} align="{{ text.box.align.value }}"{% endif %}>
+                {{ text.html|sanitize_html('article_body') }}
             </div>
         </div>
-    {% endif %}
+    {% endfor %}
     {% for box in layout.images %}
         {% set image = content.imageWithId(box.imageId) %}
         {% set area = box.area %}

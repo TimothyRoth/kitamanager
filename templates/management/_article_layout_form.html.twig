@@ -1,9 +1,10 @@
 {# The form of an article that arranges its slide itself: a row for
    the whole slide (its arrangement and its colour, each chosen in a dialog, and
    saving), one bar for whatever is selected or, with nothing selected, for what can
-   be added, then the slide with one element of the overlay per box. Title and text are written on the slide itself, in the frame; their
-   form fields are filled by script.js (initSlideEditor), which also keeps the layout
-   in its hidden field and asks the server for the slide after every change.
+   be added, then the slide with one element of the overlay per box. Texts are written on the slide itself, in the frame; script.js
+   (initSlideEditor) keeps what is written, with the rest of the layout, in its hidden
+   field and asks the server for the slide after every change. A title box, left from
+   slides arranged before texts took its place, is written into the title field.
    Expects: form, submit_label, slide_editor (layout, presets, article_id, adopt_url) #}
 {% import '_icons.html.twig' as icons %}
 {% import 'form/_editor_buttons.html.twig' as buttons %}
@@ -20,6 +21,7 @@
      data-columns="{{ columns }}"
      data-rows="{{ rows }}"
      data-max-images="{{ constant('App\\Layout\\SlideLayout::MAX_IMAGES') }}"
+     data-max-texts="{{ constant('App\\Layout\\SlideLayout::MAX_TEXTS') }}"
      data-smallest="{{ {title: constant('App\\Layout\\SlideLayout::SMALLEST_TITLE'), text: constant('App\\Layout\\SlideLayout::SMALLEST_TEXT'), image: constant('App\\Layout\\SlideLayout::SMALLEST_IMAGE')}|json_encode }}"
      data-choose-image-label="{{ form.imageFile.vars.label }}"
      data-layout="{{ slide_editor.layout|json_encode }}"
@@ -52,7 +54,6 @@
                 <button type="button" class="wysiwyg-btn slide-menu-button" popovertarget="slide-menu-add">{{ icons.icon('plus') }} Einfügen {{ icons.icon('chevron-down') }}</button>
                 <span class="slide-menu" id="slide-menu-add" popover data-slide-menu>
                     <button type="button" class="wysiwyg-btn" data-slide-add="image">Bild</button>
-                    <button type="button" class="wysiwyg-btn" data-slide-add="title">Titel</button>
                     <button type="button" class="wysiwyg-btn" data-slide-add="text">Text</button>
                 </span>
             </span>
@@ -136,7 +137,6 @@
             {{ form_errors(form) }}
             {{ form_errors(form.title) }}
             {{ form_errors(form.imageFile) }}
-            {{ form_errors(form.content) }}
             {{ include('management/_session_ended_note.html.twig') }}
         </div>
 
@@ -148,8 +148,6 @@
 
         </div>
     </div>
-
-    <div hidden>{{ form_widget(form.content, {attr: {}}) }}</div>
 
     {# From the width of an iPad on the arrangements stand in a circle around the
        button that closes it (management.css); every entry knows its place in it. #}
@@ -163,8 +161,8 @@
                 {% for key, preset in slide_editor.presets %}
                     <button type="button" class="preset" data-slide-preset="{{ key }}" aria-pressed="false" style="--place: {{ loop.index0 }}">
                         <span class="preset-screen" aria-hidden="true">
-                            {% for kind, boxes in {title: [preset.layout.title], text: [preset.layout.text], image: preset.layout.images} %}
-                                {% for box in boxes|filter(box => box is not null) %}
+                            {% for kind, boxes in {text: preset.layout.texts, image: preset.layout.images} %}
+                                {% for box in boxes %}
                                     <span class="preset-box preset-box-{{ kind }}"
                                           style="left: {{ box.x / columns * 100 }}%; top: {{ box.y / rows * 100 }}%; width: {{ box.w / columns * 100 }}%; height: {{ box.h / rows * 100 }}%"></span>
                                 {% endfor %}
@@ -200,11 +198,11 @@
             <p class="tour-count" data-tour-count></p>
             <section data-tour-step=".slide-editor-screen" hidden>
                 <h2>So sieht es auf dem Fernseher aus</h2>
-                <p>Diese Seite zeigt Ihren Artikel genau so, wie er auf dem Fernseher erscheint. Titel, Text und Bilder sind Felder, die Sie frei anordnen.</p>
+                <p>Diese Seite zeigt Ihren Artikel genau so, wie er auf dem Fernseher erscheint. Texte und Bilder sind Felder, die Sie frei anordnen.</p>
             </section>
             <section data-tour-step=".slide-editor-screen" hidden>
                 <h2>Antippen und schreiben</h2>
-                <p>Tippen Sie einmal auf ein Feld, um es auszuwählen. Tippen Sie ein zweites Mal auf einen Titel oder Text, schreiben Sie direkt auf der Seite. „Fertig“ in der Leiste beendet das Schreiben. Passt der Text nicht in sein Feld, wird es markiert.</p>
+                <p>Tippen Sie einmal auf ein Feld, um es auszuwählen. Tippen Sie ein zweites Mal auf einen Text, schreiben Sie direkt auf der Seite. Eine Überschrift wählen Sie unter „Absatz“. „Fertig“ in der Leiste beendet das Schreiben. Passt der Text nicht in sein Feld, wird es markiert.</p>
             </section>
             <section data-tour-step=".slide-editor-screen" data-tour-needs-dragging hidden>
                 <h2>Verschieben und Größe ändern</h2>
@@ -212,7 +210,7 @@
             </section>
             <section data-tour-step=".slide-editor-bar" hidden>
                 <h2>Die Leiste</h2>
-                <p>Hier steht, was zum ausgewählten Feld passt. Was zusammengehört, klappt als Menü auf: Schrift, Ausrichtung, Abstand oder das Bild mit seinem Ausschnitt. Unter „Einfügen“ fügen Sie ein Bild, einen Titel oder einen Text hinzu, solange Platz dafür frei ist; geht es nicht, sagt der Eintrag warum. Eine Seite hat einen Titel, einen Text und höchstens {{ constant('App\\Layout\\SlideLayout::MAX_IMAGES') }} Bilder.</p>
+                <p>Hier steht, was zum ausgewählten Feld passt. Was zusammengehört, klappt als Menü auf: Schrift, Ausrichtung, Abstand oder das Bild mit seinem Ausschnitt. Unter „Einfügen“ fügen Sie ein Bild oder einen Text hinzu, solange Platz dafür frei ist; geht es nicht, sagt der Eintrag warum. Eine Seite hat höchstens {{ constant('App\\Layout\\SlideLayout::MAX_TEXTS') }} Texte und {{ constant('App\\Layout\\SlideLayout::MAX_IMAGES') }} Bilder.</p>
             </section>
             <section data-tour-step="[data-slide-history]" hidden>
                 <h2>Rückgängig und Wiederholen</h2>
@@ -220,7 +218,7 @@
             </section>
             <section data-tour-step="[data-slide-open=presets]" hidden>
                 <h2>Aufteilung</h2>
-                <p>Wählen Sie eine fertige Anordnung für Titel, Text und Bilder. Danach können Sie jedes Feld noch anpassen.</p>
+                <p>Wählen Sie eine fertige Anordnung für Texte und Bilder. Danach können Sie jedes Feld noch anpassen.</p>
             </section>
             <section data-tour-step="[data-slide-open=background]" hidden>
                 <h2>Hintergrund</h2>
@@ -249,9 +247,11 @@
     </dialog>
 
     <div class="slide-editor-fields">
-        {# The slide places its images itself and always stands on its colour;
-           the form type still has the fields of an article beside one image. #}
+        {# The slide places its images itself, always stands on its colour and
+           holds its texts in the layout; the form type still has the fields of
+           an article beside one image. #}
         {% do form.imageFile.setRendered %}
+        {% do form.content.setRendered %}
         {% do form.background.setRendered %}
         {% do form.titleCentered.setRendered %}
         <input type="hidden" name="{{ form.background.vars.full_name }}" value="{{ constant('App\\Form\\ContentType::BACKGROUND_COLOR') }}">

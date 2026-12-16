@@ -628,19 +628,23 @@ document.addEventListener('DOMContentLoaded', () => {
     // embedded TV browsers); the /slider/... pages load tv.js instead of this file.
     // ---- Article with a layout -------------------------------------------
     // The form of such an article keeps the arrangement of its slide in a
-    // hidden field: title, text and images are boxes counted in cells of the
-    // slide's raster. What is allowed is decided on the server (SlideLayout);
-    // the page only arranges, and asks the server for the slide after every
-    // change. Boxes are placed in steps of SNAP cells, large enough for a finger.
+    // hidden field: texts, images and a title left from slides arranged before
+    // texts took its place are boxes counted in cells of the slide's raster.
+    // What is allowed is decided on the server (SlideLayout); the page only
+    // arranges, and asks the server for the slide after every change. Boxes
+    // are placed in steps of SNAP cells, large enough for a finger.
     const SNAP = {x: 4, y: 3};
     // Below this width a cell is too small for a finger: boxes are arranged with the buttons only.
     const NARROWEST_WINDOW_FOR_DRAGGING = 640;
     const UPLOAD_FAILED = 'Die Datei konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.';
 
+    // Texts and images are lists of the layout; their boxes are keyed by kind and place in the list.
+    const LIST_OF = {text: 'texts', image: 'images'};
+
     const boxEntries = (layout) => {
         const entries = [];
         if (layout.title) entries.push({key: 'title', kind: 'title', box: layout.title});
-        if (layout.text) entries.push({key: 'text', kind: 'text', box: layout.text});
+        layout.texts.forEach((box, index) => entries.push({key: `text-${index}`, kind: 'text', box}));
         layout.images.forEach((box, index) => entries.push({key: `image-${index}`, kind: 'image', box}));
 
         return entries;
@@ -653,26 +657,27 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const kindOf = (key) => key.split('-')[0];
+    const placeOf = (key) => Number(key.split('-')[1]);
 
     const boxLabel = (key) => {
         if (key === 'title') return 'Titel';
-        if (key === 'text') return 'Text';
 
-        return `Bild ${Number(key.split('-')[1]) + 1}`;
+        return `${kindOf(key) === 'text' ? 'Text' : 'Bild'} ${placeOf(key) + 1}`;
     };
 
     // The same layout with one box replaced, or removed when no box is given.
     const layoutWithBox = (layout, key, box) => {
-        const changed = {...layout, images: layout.images.slice()};
-        if (kindOf(key) !== 'image') {
-            changed[key] = box;
-        } else if (box) {
-            changed.images[Number(key.split('-')[1])] = box;
+        if (key === 'title') return {...layout, title: box};
+
+        const list = LIST_OF[kindOf(key)];
+        const boxes = layout[list].slice();
+        if (box) {
+            boxes[placeOf(key)] = box;
         } else {
-            changed.images.splice(Number(key.split('-')[1]), 1);
+            boxes.splice(placeOf(key), 1);
         }
 
-        return changed;
+        return {...layout, [list]: boxes};
     };
 
     const boxesOverlap = (one, other) => one.x < other.x + other.w && other.x < one.x + one.w
@@ -681,9 +686,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const sameArea = (one, other) => Boolean(one) === Boolean(other)
         && (!one || (one.x === other.x && one.y === other.y && one.w === other.w && one.h === other.h));
 
-    const sameArrangement = (one, other) => sameArea(one.title, other.title) && sameArea(one.text, other.text)
-        && one.images.length === other.images.length
-        && one.images.every((image, index) => sameArea(image, other.images[index]));
+    const sameAreas = (some, others) => some.length === others.length && some.every((box, index) => sameArea(box, others[index]));
+
+    const sameArrangement = (one, other) => sameArea(one.title, other.title)
+        && sameAreas(one.texts, other.texts) && sameAreas(one.images, other.images);
 
     // Every rectangle of whole snap steps on the slide.
     const snapPlaces = (raster) => {
@@ -712,18 +718,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const areaOf = (box) => ({x: box.x, y: box.y, w: box.w, h: box.h});
 
-    const lookOf = (textBox) => ({size: textBox.size, align: textBox.align, color: textBox.color, distance: textBox.distance});
+    const inReadingOrder = (boxes) => boxes.slice().sort((one, other) => one.y - other.y || one.x - other.x);
 
-    // A ready-made arrangement filled with what the slide has: the images
-    // from the top left on, title and text in the size, on the side and in the colour
-    // they were written in.
+    // A ready-made arrangement filled with what the slide has, every box
+    // keeping its look: the images from the top left on. The first text place
+    // of a preset is where a title stood, so a slide that still has its title
+    // keeps it there; the texts take the last places, so that a single text
+    // gets the large one below the heading.
     const arrangedLike = (preset, layout) => {
-        const images = layout.images.filter(image => image.id !== null).sort((one, other) => one.y - other.y || one.x - other.x);
+        const images = inReadingOrder(layout.images.filter(image => image.id !== null));
+        const texts = inReadingOrder(layout.texts);
+        const titlePlace = layout.title ? preset.texts[0] : null;
+        const textPlaces = preset.texts.slice(titlePlace ? 1 : 0);
+        const firstWithText = Math.max(0, textPlaces.length - texts.length);
 
         return {
             ...preset,
-            title: preset.title && {...preset.title, ...lookOf(layout.title || preset.title)},
-            text: preset.text && {...preset.text, ...lookOf(layout.text || preset.text)},
+            title: titlePlace && {...layout.title, ...areaOf(titlePlace)},
+            texts: textPlaces.map((place, index) => (index >= firstWithText ? {...texts[index - firstWithText], ...areaOf(place)} : place)),
             images: preset.images.map((place, index) => (images[index] ? {...images[index], ...areaOf(place)} : place)),
         };
     };
@@ -973,12 +985,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const colorInput = editor.querySelector('[data-slide-color]');
         const titleField = form.querySelector('input[name$="[title]"]');
-        const textField = form.querySelector('textarea[name$="[content]"]');
         const backgroundInput = form.querySelector('input[name$="[backgroundColor]"]');
         // Everything the arrows of the bar take back and bring again.
-        let state = {layout: JSON.parse(editor.dataset.layout), background: backgroundInput.value, title: titleField.value, text: textField.value};
+        let state = {layout: JSON.parse(editor.dataset.layout), background: backgroundInput.value, title: titleField.value};
         let selectedKey = null;
         let writingKey = null;
+        // What the text being written says, until it becomes a step: {key, html}.
+        let writtenText = null;
         let keyAwaitingImage = null;
         let isUploading = false;
         let isCropping = false;
@@ -1012,18 +1025,30 @@ document.addEventListener('DOMContentLoaded', () => {
                 : null;
         };
 
-        const markOverflow = (viewport) => {
-            const overflowing = {title: false, text: false};
-            viewport.querySelectorAll('.tv-box').forEach(box => {
-                const key = box.querySelector('.tv-article-title') ? 'title' : box.querySelector('.tv-article-body') ? 'text' : null;
-                if (key) overflowing[key] = box.scrollHeight > box.clientHeight + 1;
+        // The slide shows the title first, then the texts in the order of the layout.
+        const writtenElements = () => {
+            const elements = {};
+            const title = frame.contentDocument.querySelector('.tv-box .tv-article-title');
+            if (title) elements.title = title;
+            frame.contentDocument.querySelectorAll('.tv-box .tv-article-body').forEach((text, index) => {
+                elements[`text-${index}`] = text;
             });
 
-            Object.keys(overflowing).forEach(key => {
+            return elements;
+        };
+
+        const writtenElement = (key) => writtenElements()[key] || null;
+
+        const markOverflow = () => {
+            let isAnyOverflowing = false;
+            Object.entries(writtenElements()).forEach(([key, written]) => {
+                const box = written.parentNode;
+                const isOverflowing = box.scrollHeight > box.clientHeight + 1;
+                isAnyOverflowing = isAnyOverflowing || isOverflowing;
                 const element = overlay.querySelector(`[data-box="${key}"]`);
-                if (element) element.classList.toggle('is-overflowing', overflowing[key]);
+                if (element) element.classList.toggle('is-overflowing', isOverflowing);
             });
-            tellAboutOverflow(overflowing.title || overflowing.text);
+            tellAboutOverflow(isAnyOverflowing);
         };
 
         const render = async () => {
@@ -1038,7 +1063,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             viewport.innerHTML = slide;
             keepWhatWasWrittenMeanwhile();
-            markOverflow(viewport);
+            markOverflow();
             letWrite();
         };
 
@@ -1047,11 +1072,10 @@ document.addEventListener('DOMContentLoaded', () => {
             renderTimer = setTimeout(render, 250);
         };
 
-        const writtenElement = (key) => frame.contentDocument.querySelector(key === 'title' ? '.tv-box .tv-article-title' : '.tv-box .tv-article-body');
-
-        // Title and text are written on the slide itself: the element in the
-        // frame becomes editable, the box of the overlay above it lets the
-        // finger through, and every key is copied into the form's field. The
+        // Texts are written on the slide itself: the element in the frame
+        // becomes editable, the box of the overlay above it lets the finger
+        // through, and every key is copied into the layout's field (a title
+        // into the form's title field). The
         // slide is not fetched anew for a typed key, that would take the
         // cursor away; when it is fetched for another reason, writing goes on
         // at the end of the text.
@@ -1076,6 +1100,13 @@ document.addEventListener('DOMContentLoaded', () => {
             frame.contentDocument.getSelection().addRange(end);
         };
 
+        // The layout with the text being written in it.
+        const layoutAsWritten = () => {
+            if (!writtenText) return state.layout;
+
+            return layoutWithBox(state.layout, writtenText.key, {...boxWithKey(state.layout, writtenText.key), html: writtenText.html});
+        };
+
         // The slide that arrives was asked for some keys ago: the fields
         // know what has been written since.
         const keepWhatWasWrittenMeanwhile = () => {
@@ -1084,10 +1115,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (writingKey === 'title') {
                 written.textContent = titleField.value;
-            } else {
-                written.innerHTML = textField.value;
+            } else if (writtenText) {
+                written.innerHTML = writtenText.html;
             }
         };
+
+        const isWritingText = () => writingKey !== null && kindOf(writingKey) === 'text';
 
         const copyWhatIsWritten = () => {
             hasUnsavedChanges = true;
@@ -1095,23 +1128,26 @@ document.addEventListener('DOMContentLoaded', () => {
             if (writingKey === 'title') {
                 titleField.value = written.textContent.trim();
                 titleField.dispatchEvent(new Event('input'));
-            } else {
-                const isEmpty = written.textContent.trim() === '' && !written.querySelector('li');
-                textField.value = isEmpty ? '' : written.innerHTML;
+                return;
             }
+
+            const isEmpty = written.textContent.trim() === '' && !written.querySelector('li');
+            writtenText = {key: writingKey, html: isEmpty ? '' : written.innerHTML};
+            layoutField.value = savableLayout(layoutAsWritten());
         };
 
         // A box without anything written says what it is for.
         const labelBlankBoxes = () => {
-            [['title', titleField.value, 'Titel'], ['text', textField.value, 'Text']].forEach(([key, written, label]) => {
-                const box = overlay.querySelector(`[data-box="${key}"]`);
-                if (box) box.dataset.blank = written.trim() === '' ? label : '';
+            const layout = layoutAsWritten();
+            boxEntries(layout).filter(entry => entry.kind !== 'image').forEach(({key, kind, box}) => {
+                const written = kind === 'title' ? titleField.value : box.html;
+                overlay.querySelector(`[data-box="${key}"]`).dataset.blank = written.trim() === '' ? (kind === 'title' ? 'Titel' : 'Text') : '';
             });
         };
 
         const bindWritingOnTheSlide = () => {
             const page = frame.contentDocument;
-            const refreshFormats = bindEditorToolbar(editor.querySelector('[data-editor-toolbar]'), () => (writingKey === 'text' ? writtenElement('text') : null));
+            const refreshFormats = bindEditorToolbar(editor.querySelector('[data-editor-toolbar]'), () => (isWritingText() ? writtenElement(writingKey) : null));
 
             page.execCommand('defaultParagraphSeparator', false, 'p');
             page.addEventListener('input', () => {
@@ -1119,14 +1155,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 copyWhatIsWritten();
                 labelBlankBoxes();
-                markOverflow(page.getElementById('tv-slider'));
+                markOverflow();
             });
             page.addEventListener('keydown', (event) => {
                 if (event.key === 'Escape') stopWriting();
                 if (event.key === 'Enter' && writingKey === 'title') event.preventDefault();
             });
             page.addEventListener('paste', (event) => {
-                if (writingKey === 'text') {
+                if (isWritingText()) {
                     pasteCleaned(editor.querySelector('[data-editor-toolbar]').dataset.cleanUrl, event);
                 } else if (writingKey === 'title') {
                     event.preventDefault();
@@ -1140,8 +1176,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // The colour the server gave a title or text that has none of its own,
         // read from the slide as "#rrggbb" for the colour field.
-        const colorShownFor = (kind) => {
-            const written = writtenElement(kind);
+        const colorShownFor = (key) => {
+            const written = writtenElement(key);
             if (!written) return '#ffffff';
 
             const parts = getComputedStyle(written).color.match(/\d+/g).slice(0, 3);
@@ -1165,7 +1201,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (kind === 'title' || kind === 'text') {
                 shown.push(...(writingKey ? ['writing'] : ['write', 'any']));
             }
-            if (writingKey === 'text') shown.push('text-formats');
+            if (isWritingText()) shown.push('text-formats');
 
             if (isCropping) shown.push('cropping');
 
@@ -1173,7 +1209,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 tools.hidden = !shown.includes(tools.dataset.slideTools);
             });
             if (kind === 'title' || kind === 'text') {
-                colorInput.value = box.color || colorShownFor(kind);
+                colorInput.value = box.color || colorShownFor(selectedKey);
                 markChosen('[data-slide-color-automatic]', () => box.color === null);
             }
             markChosen('[data-slide-size]', button => box && button.dataset.slideSize === box.size);
@@ -1191,11 +1227,11 @@ document.addEventListener('DOMContentLoaded', () => {
         // Why an element cannot be added now, or null when it can.
         const refusalToAdd = (kind) => {
             const maxImages = Number(editor.dataset.maxImages);
+            const maxTexts = Number(editor.dataset.maxTexts);
             if (kind === 'image' && state.layout.images.length >= maxImages) return `Eine Seite hat höchstens ${maxImages} Bilder.`;
-            if (kind === 'title' && state.layout.title) return 'Die Seite hat schon einen Titel.';
-            if (kind === 'text' && state.layout.text) return 'Die Seite hat schon einen Text.';
+            if (kind === 'text' && state.layout.texts.length >= maxTexts) return `Eine Seite hat höchstens ${maxTexts} Texte.`;
             if (largestFreePlace(state.layout, raster, smallest[kind]) === null) {
-                return `Auf der Seite ist kein Platz frei für ${{image: 'ein Bild', title: 'einen Titel', text: 'einen Text'}[kind]}. Machen Sie ein anderes Element kleiner.`;
+                return `Auf der Seite ist kein Platz frei für ${{image: 'ein Bild', text: 'einen Text'}[kind]}. Machen Sie ein anderes Element kleiner.`;
             }
 
             return null;
@@ -1216,7 +1252,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const showControls = () => {
             if (writingKey !== selectedKey) writingKey = null;
 
-            layoutField.value = savableLayout(state.layout);
+            layoutField.value = savableLayout(layoutAsWritten());
             drawSlideBoxes(overlay, state.layout, raster, selectedKey, editor.dataset.chooseImageLabel);
             labelBlankBoxes();
             showTools();
@@ -1267,22 +1303,23 @@ document.addEventListener('DOMContentLoaded', () => {
         // it nearly disappears on the background.
         let unreadableToast = null;
         const warnAboutTextThatCannotBeRead = () => {
-            const isUnreadable = [state.layout.title, state.layout.text]
-                .some(box => box && box.color && contrastBetween(box.color, state.background) < BARELY_READABLE);
+            const isUnreadable = boxEntries(state.layout).filter(entry => entry.kind !== 'image')
+                .some(({box}) => box.color && contrastBetween(box.color, state.background) < BARELY_READABLE);
             if (isUnreadable === (unreadableToast !== null)) return;
 
             if (unreadableToast) unreadableToast.remove();
             unreadableToast = isUnreadable ? showToast('Die Schrift ist auf diesem Hintergrund kaum zu lesen. Wählen Sie eine andere Schriftfarbe oder „Auto“.', 'warning') : null;
         };
 
-        // Title and text are written into their fields; before anything
-        // else happens, what was written becomes a step of its own.
+        // Before anything else happens, what was written becomes a step of its own.
         const takeWhatWasWritten = () => {
-            if (titleField.value === state.title && textField.value === state.text) return;
+            const layout = layoutAsWritten();
+            writtenText = null;
+            if (titleField.value === state.title && layout === state.layout) return;
 
             earlier.push(state);
             later.length = 0;
-            state = {...state, title: titleField.value, text: textField.value};
+            state = {...state, title: titleField.value, layout};
         };
 
         const change = (changed, said) => {
@@ -1304,7 +1341,6 @@ document.addEventListener('DOMContentLoaded', () => {
             to.push(state);
             state = from.pop();
             titleField.value = state.title;
-            textField.value = state.text;
             backgroundInput.value = state.background;
             showBackground();
             hasUnsavedChanges = true;
@@ -1333,8 +1369,8 @@ document.addEventListener('DOMContentLoaded', () => {
             // Images meet their neighbours; letters keep off the edge and the images.
             const box = kind === 'image'
                 ? {...place, distance: 'none', id: null, fill: true, focusX: 50, focusY: 50}
-                : {...place, distance: 'narrow', size: 'm', align: 'left', color: null};
-            const key = kind === 'image' ? `image-${state.layout.images.length}` : kind;
+                : {...place, distance: 'narrow', size: 'm', align: 'left', color: null, html: ''};
+            const key = `${kind}-${state.layout[LIST_OF[kind]].length}`;
             isCropping = false;
             selectedKey = key;
             change({layout: layoutWithBox(state.layout, key, box)}, `${boxLabel(key)} hinzugefügt`);

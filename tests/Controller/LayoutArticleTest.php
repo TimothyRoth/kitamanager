@@ -8,6 +8,7 @@ use App\Enum\TextAlign;
 use App\Enum\TextSize;
 use App\Layout\Area;
 use App\Layout\SlideLayout;
+use App\Layout\SlideText;
 use App\Layout\TextBox;
 use App\Tests\AppWebTestCase;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -110,7 +111,7 @@ final class LayoutArticleTest extends AppWebTestCase
         $article = $this->publishLayoutArticle($this->kita, 'Rechts');
         $article->setLayout(new SlideLayout(
             new TextBox(new Area(0, 0, 48, 3), TextSize::LARGE, TextAlign::RIGHT, '#e60005'),
-            new TextBox(new Area(0, 3, 48, 21), TextSize::NORMAL, TextAlign::CENTER, '#ffd400'),
+            [new SlideText(new TextBox(new Area(0, 3, 48, 21), TextSize::NORMAL, TextAlign::CENTER, '#ffd400'), 'Text')],
             [],
         ));
         $this->em->flush();
@@ -137,12 +138,34 @@ final class LayoutArticleTest extends AppWebTestCase
 
     public function testUnsafeTextOfALayoutArticleIsCleanedOnTheSlider(): void
     {
-        $this->publishLayoutArticle($this->kita, 'Unsicher')->setContent('<p>Text</p><script>alert(1)</script><img src="x">');
+        $article = $this->publishLayoutArticle($this->kita, 'Unsicher');
+        $layout = $article->getLayout()->toArray();
+        $layout['texts'][0]['html'] = '<p>Text</p><script>alert(1)</script><img src="x">';
+        $article->setLayout(SlideLayout::fromArray($layout));
         $this->em->flush();
 
         $text = $this->polledSlides()->filter('.tv-box .tv-article-body');
 
         self::assertSame('<p>Text</p>', trim($text->html()));
+    }
+
+    public function testALayoutStoredBeforeSlidesHeldSeveralTextsShowsTheArticlesTextAsBefore(): void
+    {
+        $article = $this->publishLayoutArticle($this->kita, 'Ausflug', '/uploads/7/ausflug.jpg');
+        $this->polledSlides();
+        $slideNow = $this->client->getResponse()->getContent();
+        $layout = $article->getLayout()->toArray();
+        $earlierShape = [...$layout, 'text' => array_diff_key($layout['texts'][0], ['html' => true])];
+        unset($earlierShape['texts']);
+        $this->em->getConnection()->executeStatement(
+            'UPDATE content SET Layout = ?, Content = ? WHERE id = ?',
+            [json_encode($earlierShape), $layout['texts'][0]['html'], $article->getId()],
+        );
+        $this->em->clear();
+
+        $this->polledSlides();
+        self::assertSame($slideNow, $this->client->getResponse()->getContent());
+        self::assertSame($layout, $this->em->find(Content::class, $article->getId())->getLayout()->toArray());
     }
 
     public function testPollBringsTheStylesOfALayoutArticleToATvThatKeepsItsOldStylesheet(): void

@@ -1,12 +1,14 @@
 {# What a content looks like on the TV, as small as a list shows it: its image,
-   or for an article without one its title and text as strokes where they stand.
+   or for an article without one its title and texts as strokes where they stand.
    Goes inside an element with the class content-thumb.
    Expects: content #}
 {% if content.imageUrl %}
     <img src="{{ asset(content.imageUrl) }}" alt="" loading="lazy">
 {% elseif content.layout %}
-    {% for kind, box in {title: content.layout.title, text: content.content ? content.layout.text : null}|filter(box => box is not null) %}
-        <span class="thumb-box thumb-{{ kind }}" style="left: {{ box.area.left }}%; top: {{ box.area.top }}%; width: {{ box.area.shownWidth }}%; height: {{ box.area.shownHeight }}%{% if box.color %}; color: {{ box.color }}{% endif %}"></span>
+    {% for kind, boxes in {title: [content.layout.title], text: content.layout.texts|filter(text => text.html is not empty)|map(text => text.box)} %}
+        {% for box in boxes|filter(box => box is not null) %}
+            <span class="thumb-box thumb-{{ kind }}" style="left: {{ box.area.left }}%; top: {{ box.area.top }}%; width: {{ box.area.shownWidth }}%; height: {{ box.area.shownHeight }}%{% if box.color %}; color: {{ box.color }}{% endif %}"></span>
+        {% endfor %}
     {% endfor %}
     {% for box in content.layout.images %}
         {% set shown = content.imageWithId(box.imageId).shownOnTvIn(box) %}

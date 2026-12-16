@@ -29,7 +29,7 @@ final class LayoutPresetsTest extends TestCase
     #[DataProvider('presets')]
     public function testEveryPresetSnapsToTheCellsTheEditorMovesBoxesBy(array $layout): void
     {
-        foreach (array_filter([$layout['title'], $layout['text'], ...$layout['images']]) as $box) {
+        foreach ([...$layout['texts'], ...$layout['images']] as $box) {
             self::assertSame(0, $box['x'] % 4 + $box['w'] % 4 + $box['y'] % 3 + $box['h'] % 3);
         }
     }
@@ -53,9 +53,19 @@ final class LayoutPresetsTest extends TestCase
         foreach ($layout['images'] as $image) {
             self::assertSame('none', $image['distance']);
         }
-        foreach (array_filter([$layout['title'], $layout['text']]) as $text) {
+        foreach ($layout['texts'] as $text) {
             self::assertSame('narrow', $text['distance']);
         }
+    }
+
+    /**
+     * @param array<string, mixed> $layout
+     */
+    #[DataProvider('presets')]
+    public function testEveryPresetHasAHeadingInPlaceOfATitleAndATextBelowOrBesideIt(array $layout): void
+    {
+        self::assertNull($layout['title']);
+        self::assertSame(['xl', 'm'], array_column($layout['texts'], 'size'));
     }
 
     public function testAnArticleBesideItsImageStartsWithTheImageBesideTheText(): void
@@ -63,7 +73,7 @@ final class LayoutPresetsTest extends TestCase
         $layout = LayoutPresets::startingLayoutOf((new Content())->setImageUrl('/uploads/7/a.jpg'));
 
         self::assertSame(['x' => 0, 'y' => 0, 'w' => 24, 'h' => 24], array_slice($layout['images'][0], 0, 4));
-        self::assertSame(24, $layout['text']['x']);
+        self::assertSame([24, 24], array_column($layout['texts'], 'x'));
     }
 
     public function testAnArticleOnAColourStartsWithNothingButText(): void
@@ -71,7 +81,24 @@ final class LayoutPresetsTest extends TestCase
         $layout = LayoutPresets::startingLayoutOf((new Content())->setBackgroundColor('#ffd400'));
 
         self::assertSame([], $layout['images']);
-        self::assertSame(48, $layout['text']['w']);
+        self::assertSame([48, 48], array_column($layout['texts'], 'w'));
+    }
+
+    public function testAnArticleWithoutALayoutStartsWithItsTitleInBoldAboveItsText(): void
+    {
+        $article = (new Content())->setBackgroundColor('#ffd400')->setTitle('Feste & Feiern')->setContent('<p>Am Freitag</p>')->setTitleCentered(true);
+
+        $texts = LayoutPresets::startingLayoutOf($article)['texts'];
+
+        self::assertSame(['<p><strong>Feste &amp; Feiern</strong></p>', '<p>Am Freitag</p>'], array_column($texts, 'html'));
+        self::assertSame(['center', 'left'], array_column($texts, 'align'));
+    }
+
+    public function testANewArticleStartsWithEmptyTexts(): void
+    {
+        $texts = LayoutPresets::startingLayoutOf(new Content())['texts'];
+
+        self::assertSame(['', ''], array_column($texts, 'html'));
     }
 
     public function testPlacesWithoutAnImageAreNotSaved(): void
