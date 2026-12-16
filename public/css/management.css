@@ -943,6 +943,13 @@
     gap: var(--space-1);
 }
 
+.slide-menu-label {
+    min-width: 5.5rem;
+    padding-left: var(--space-2);
+    font-size: 0.875rem;
+    color: var(--text-muted);
+}
+
 /* In a menu the groups of the text formats stand one below the other. */
 .slide-menu .wysiwyg-group {
     flex-wrap: wrap;

@@ -7,6 +7,7 @@ use App\Entity\Content;
 use App\Entity\User;
 use App\Enum\BoxDistance;
 use App\Enum\TextSize;
+use App\Layout\SideDistances;
 use App\Layout\SlideText;
 use App\Layout\Rendition;
 use App\Tests\AppWebTestCase;
@@ -123,13 +124,15 @@ final class ArticleLayoutFormTest extends AppWebTestCase
     {
         $this->client->loginUser($this->kita);
         $layout = self::layoutWithImages($this->uploadImage('eins.jpg'));
-        $layout['title']['distance'] = 'wide';
+        $layout['title']['distance'] = ['top' => 'wide', 'right' => 'none', 'bottom' => 'narrow', 'left' => 'none'];
         $layout['images'][0]['distance'] = 'none';
 
         $this->submitNewArticle('Ausflug', $layout);
 
         $saved = $this->storedArticle('Ausflug')->getLayout();
-        self::assertSame([BoxDistance::WIDE, BoxDistance::NARROW, BoxDistance::NONE], [$saved->title->area->distance, $saved->texts[0]->box->area->distance, $saved->images[0]->area->distance]);
+        self::assertEquals(new SideDistances(BoxDistance::WIDE, BoxDistance::NONE, BoxDistance::NARROW, BoxDistance::NONE), $saved->title->area->distance);
+        self::assertEquals(SideDistances::all(BoxDistance::NARROW), $saved->texts[0]->box->area->distance);
+        self::assertEquals(SideDistances::all(BoxDistance::NONE), $saved->images[0]->area->distance);
     }
 
     public function testSavingGivesEveryImageTheRenditionItsBoxShowsOnTheTv(): void
@@ -299,7 +302,7 @@ final class ArticleLayoutFormTest extends AppWebTestCase
         $editor = $this->client->request('GET', '/management/user/create-article')->filter('[data-slide-editor]');
 
         $layout = json_decode($editor->attr('data-layout'), true);
-        self::assertSame(['x' => 0, 'y' => 0, 'w' => 24, 'h' => 24, 'distance' => 'none', 'id' => null], array_slice($layout['images'][0], 0, 6));
+        self::assertSame(['x' => 0, 'y' => 0, 'w' => 24, 'h' => 24, 'distance' => ['top' => 'none', 'right' => 'none', 'bottom' => 'none', 'left' => 'none'], 'id' => null], array_slice($layout['images'][0], 0, 6));
         self::assertSame('', $editor->attr('data-adopt-url'));
         self::assertSelectorTextContains('[data-slide-preset="image-left"]', 'Bild links, Text rechts');
         self::assertSelectorTextContains('[data-slide-preset="text-only"]', 'Nur Text');

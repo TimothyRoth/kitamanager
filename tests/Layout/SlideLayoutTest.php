@@ -8,6 +8,7 @@ use App\Enum\TextSize;
 use App\Layout\Area;
 use App\Layout\ImageBox;
 use App\Layout\InvalidLayoutException;
+use App\Layout\SideDistances;
 use App\Layout\SlideLayout;
 use App\Layout\SlideText;
 use App\Layout\TextBox;
@@ -16,9 +17,9 @@ use PHPUnit\Framework\TestCase;
 
 final class SlideLayoutTest extends TestCase
 {
-    private const TITLE = ['x' => 0, 'y' => 0, 'w' => 48, 'h' => 3, 'distance' => 'wide', 'size' => 'l', 'align' => 'right', 'color' => '#e60005'];
-    private const TEXT = ['x' => 24, 'y' => 3, 'w' => 24, 'h' => 21, 'distance' => 'narrow', 'size' => 'm', 'align' => 'left', 'color' => null, 'html' => '<p>Text</p>'];
-    private const IMAGE = ['x' => 0, 'y' => 3, 'w' => 24, 'h' => 21, 'distance' => 'none', 'id' => 7, 'fill' => true, 'focusX' => 30, 'focusY' => 50];
+    private const TITLE = ['x' => 0, 'y' => 0, 'w' => 48, 'h' => 3, 'distance' => ['top' => 'wide', 'right' => 'narrow', 'bottom' => 'none', 'left' => 'wide'], 'size' => 'l', 'align' => 'right', 'color' => '#e60005'];
+    private const TEXT = ['x' => 24, 'y' => 3, 'w' => 24, 'h' => 21, 'distance' => ['top' => 'narrow', 'right' => 'narrow', 'bottom' => 'narrow', 'left' => 'narrow'], 'size' => 'm', 'align' => 'left', 'color' => null, 'html' => '<p>Text</p>'];
+    private const IMAGE = ['x' => 0, 'y' => 3, 'w' => 24, 'h' => 21, 'distance' => ['top' => 'none', 'right' => 'none', 'bottom' => 'none', 'left' => 'none'], 'id' => 7, 'fill' => true, 'focusX' => 30, 'focusY' => 50];
 
     public function testATitleStoredWithoutSideAndColourStandsLeftInTheReadableColour(): void
     {
@@ -37,8 +38,16 @@ final class SlideLayoutTest extends TestCase
 
         $layout = SlideLayout::fromArray(['version' => 1, 'title' => $title, 'texts' => [], 'images' => [$image]]);
 
-        self::assertSame(BoxDistance::NARROW, $layout->title->area->distance);
-        self::assertSame(BoxDistance::NARROW, $layout->images[0]->area->distance);
+        self::assertEquals(SideDistances::all(BoxDistance::NARROW), $layout->title->area->distance);
+        self::assertEquals(SideDistances::all(BoxDistance::NARROW), $layout->images[0]->area->distance);
+    }
+
+    public function testABoxStoredWithOneDistanceKeepsItOnEverySide(): void
+    {
+        $layout = SlideLayout::fromArray(['version' => 1, 'title' => [...self::TITLE, 'distance' => 'wide'], 'texts' => [], 'images' => []]);
+
+        self::assertEquals(SideDistances::all(BoxDistance::WIDE), $layout->title->area->distance);
+        self::assertSame(['top' => 'wide', 'right' => 'wide', 'bottom' => 'wide', 'left' => 'wide'], $layout->toArray()['title']['distance']);
     }
 
     #[DataProvider('unknownLooks')]
@@ -60,6 +69,8 @@ final class SlideLayoutTest extends TestCase
         yield 'a number' => ['color', 16711680];
         yield 'an unknown distance' => ['distance', 'huge'];
         yield 'a distance in pixels' => ['distance', 19];
+        yield 'a side without distance' => ['distance', ['top' => 'wide', 'right' => 'wide', 'bottom' => 'wide']];
+        yield 'an unknown distance on one side' => ['distance', ['top' => 'wide', 'right' => 'huge', 'bottom' => 'wide', 'left' => 'wide']];
     }
 
     public function testAStoredLayoutIsReadAsItWasWritten(): void

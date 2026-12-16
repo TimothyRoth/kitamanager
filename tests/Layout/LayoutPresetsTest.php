@@ -51,10 +51,10 @@ final class LayoutPresetsTest extends TestCase
     public function testEveryPresetPutsImagesWithoutDistanceAndTextAtANarrowOne(array $layout): void
     {
         foreach ($layout['images'] as $image) {
-            self::assertSame('none', $image['distance']);
+            self::assertSame(['top' => 'none', 'right' => 'none', 'bottom' => 'none', 'left' => 'none'], $image['distance']);
         }
         foreach ($layout['texts'] as $text) {
-            self::assertSame('narrow', $text['distance']);
+            self::assertSame(['top' => 'narrow', 'right' => 'narrow', 'bottom' => 'narrow', 'left' => 'narrow'], $text['distance']);
         }
     }
 

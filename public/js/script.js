@@ -641,6 +641,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // Texts and images are lists of the layout; their boxes are keyed by kind and place in the list.
     const LIST_OF = {text: 'texts', image: 'images'};
 
+    // Every box keeps its own distance on each side.
+    const SIDE_NAMES = {top: 'oben', right: 'rechts', bottom: 'unten', left: 'links'};
+    const onEverySide = (distance) => ({top: distance, right: distance, bottom: distance, left: distance});
+    // A button of the distance menu sets one side, or every side when it names none.
+    const sidesOf = (button) => (button.dataset.slideDistanceSide ? [button.dataset.slideDistanceSide] : Object.keys(SIDE_NAMES));
+
     const boxEntries = (layout) => {
         const entries = [];
         if (layout.title) entries.push({key: 'title', kind: 'title', box: layout.title});
@@ -1213,7 +1219,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 markChosen('[data-slide-color-automatic]', () => box.color === null);
             }
             markChosen('[data-slide-size]', button => box && button.dataset.slideSize === box.size);
-            markChosen('[data-slide-distance]', button => box && button.dataset.slideDistance === box.distance);
+            markChosen('[data-slide-distance]', button => box && sidesOf(button).every(side => box.distance[side] === button.dataset.slideDistance));
             markChosen('[data-slide-title-align]', button => kind === 'title' && button.dataset.slideTitleAlign === box.align);
             editor.querySelectorAll('[data-slide-title-align-shown]').forEach(icon => {
                 icon.hidden = !(kind === 'title' && icon.dataset.slideTitleAlignShown === box.align);
@@ -1368,8 +1374,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const place = largestFreePlace(state.layout, raster, smallest[kind]);
             // Images meet their neighbours; letters keep off the edge and the images.
             const box = kind === 'image'
-                ? {...place, distance: 'none', id: null, fill: true, focusX: 50, focusY: 50}
-                : {...place, distance: 'narrow', size: 'm', align: 'left', color: null, html: ''};
+                ? {...place, distance: onEverySide('none'), id: null, fill: true, focusX: 50, focusY: 50}
+                : {...place, distance: onEverySide('narrow'), size: 'm', align: 'left', color: null, html: ''};
             const key = `${kind}-${state.layout[LIST_OF[kind]].length}`;
             isCropping = false;
             selectedKey = key;
@@ -1647,7 +1653,14 @@ document.addEventListener('DOMContentLoaded', () => {
             button.addEventListener('click', () => changeSelectedBox({size: button.dataset.slideSize}, `Schriftgröße: ${button.textContent}`));
         });
         editor.querySelectorAll('[data-slide-distance]').forEach(button => {
-            button.addEventListener('click', () => changeSelectedBox({distance: button.dataset.slideDistance}, `Abstand: ${button.textContent}`));
+            button.addEventListener('click', () => {
+                const distance = {...boxWithKey(state.layout, selectedKey).distance};
+                sidesOf(button).forEach(side => {
+                    distance[side] = button.dataset.slideDistance;
+                });
+                const side = button.dataset.slideDistanceSide;
+                changeSelectedBox({distance}, `Abstand${side ? ' ' + SIDE_NAMES[side] : ''}: ${button.textContent}`);
+            });
         });
         editor.querySelectorAll('[data-slide-title-align]').forEach(button => {
             button.addEventListener('click', () => changeSelectedBox({align: button.dataset.slideTitleAlign}, button.title));
@@ -1763,12 +1776,13 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // What belongs together in the bar opens as a menu. A choice in it closes
-    // it; the colour field leaves it open while its picker is.
+    // it; the colour field leaves it open while its picker is, and a menu of
+    // several choices in a row, the distance of each side, stays open.
     const initSlideEditorMenus = () => {
         document.querySelectorAll('[data-slide-menu]').forEach(menu => {
             keepBelowItsButton(menu, document.querySelector(`[popovertarget="${menu.id}"]`));
             menu.addEventListener('click', (event) => {
-                if (event.target.closest('button')) menu.hidePopover();
+                if (event.target.closest('button') && !menu.hasAttribute('data-slide-menu-stays-open')) menu.hidePopover();
             });
         });
     };

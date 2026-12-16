@@ -200,13 +200,38 @@ final readonly class SlideLayout
             }
         }
 
-        // Layouts saved before the distance could be chosen have the narrow one.
-        $distance = BoxDistance::tryFrom($stored['distance'] ?? BoxDistance::NARROW->value);
-        if (null === $distance) {
-            throw new InvalidLayoutException('A box keeps no, a narrow or a wide distance.');
+        return new Area($stored['x'], $stored['y'], $stored['w'], $stored['h'], self::distanceFrom($stored['distance'] ?? null));
+    }
+
+    /**
+     * Layouts saved before the distance could be chosen have the narrow one,
+     * and those saved before it could be chosen per side one for every side.
+     */
+    private static function distanceFrom(mixed $stored): SideDistances
+    {
+        if (null === $stored) {
+            return SideDistances::all(BoxDistance::NARROW);
+        }
+        if (!is_array($stored)) {
+            return SideDistances::all(self::oneDistanceFrom($stored));
         }
 
-        return new Area($stored['x'], $stored['y'], $stored['w'], $stored['h'], $distance);
+        return new SideDistances(
+            self::oneDistanceFrom($stored['top'] ?? null),
+            self::oneDistanceFrom($stored['right'] ?? null),
+            self::oneDistanceFrom($stored['bottom'] ?? null),
+            self::oneDistanceFrom($stored['left'] ?? null),
+        );
+    }
+
+    private static function oneDistanceFrom(mixed $stored): BoxDistance
+    {
+        $distance = is_string($stored) ? BoxDistance::tryFrom($stored) : null;
+        if (null === $distance) {
+            throw new InvalidLayoutException('Every side of a box keeps no, a narrow or a wide distance.');
+        }
+
+        return $distance;
     }
 
     /**
