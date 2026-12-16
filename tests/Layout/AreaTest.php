@@ -4,6 +4,7 @@ namespace App\Tests\Layout;
 
 use App\Enum\BoxDistance;
 use App\Layout\Area;
+use App\Layout\SideDistances;
 use PHPUnit\Framework\TestCase;
 
 final class AreaTest extends TestCase
@@ -31,7 +32,7 @@ final class AreaTest extends TestCase
 
     public function testAnAreaWithoutDistanceTakesItsWholeCells(): void
     {
-        $lowerRightQuarter = new Area(24, 12, 24, 12, BoxDistance::NONE);
+        $lowerRightQuarter = new Area(24, 12, 24, 12, SideDistances::all(BoxDistance::NONE));
 
         self::assertSame([50.0, 50.0, 50.0, 50.0], [$lowerRightQuarter->left(), $lowerRightQuarter->top(), $lowerRightQuarter->shownWidth(), $lowerRightQuarter->shownHeight()]);
         self::assertSame([960.0, 540.0], [$lowerRightQuarter->shownWidthOnTheScreen(), $lowerRightQuarter->shownHeightOnTheScreen()]);
@@ -39,11 +40,22 @@ final class AreaTest extends TestCase
 
     public function testAWideDistanceIsTwiceTheNarrowOne(): void
     {
-        $leftHalf = new Area(0, 0, 24, 24, BoxDistance::WIDE);
+        $leftHalf = new Area(0, 0, 24, 24, SideDistances::all(BoxDistance::WIDE));
 
         self::assertSame(2.0, $leftHalf->left());
         self::assertSame(46.0, $leftHalf->shownWidth());
         self::assertEqualsWithDelta(3.5556, $leftHalf->top(), 0.0001);
+    }
+
+    public function testEachSideKeepsItsOwnDistance(): void
+    {
+        $leftHalf = new Area(0, 0, 24, 24, new SideDistances(BoxDistance::WIDE, BoxDistance::NONE, BoxDistance::NARROW, BoxDistance::NARROW));
+
+        self::assertSame(1.0, $leftHalf->left());
+        self::assertSame(49.0, $leftHalf->shownWidth());
+        self::assertEqualsWithDelta(3.5556, $leftHalf->top(), 0.0001);
+        // 100 % less two and one distance of 16/9 %
+        self::assertEqualsWithDelta(94.6667, $leftHalf->shownHeight(), 0.0001);
     }
 
     public function testAreasOverlapOnlyWhereTheyShareACell(): void

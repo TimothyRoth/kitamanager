@@ -33,7 +33,7 @@ final readonly class Area
         public int $y,
         public int $width,
         public int $height,
-        public BoxDistance $distance = BoxDistance::NARROW,
+        public SideDistances $distance = new SideDistances(BoxDistance::NARROW, BoxDistance::NARROW, BoxDistance::NARROW, BoxDistance::NARROW),
     ) {
     }
 
@@ -60,7 +60,7 @@ final readonly class Area
      */
     public function left(): float
     {
-        return round($this->x / self::COLUMNS * 100 + $this->distancePercent(), 4);
+        return round($this->x / self::COLUMNS * 100 + $this->distance->left->percentOfTheScreenWidth(), 4);
     }
 
     /**
@@ -68,7 +68,7 @@ final readonly class Area
      */
     public function top(): float
     {
-        return round($this->y / self::ROWS * 100 + $this->distancePercent() * self::SCREEN_RATIO, 4);
+        return round($this->y / self::ROWS * 100 + $this->distance->top->percentOfTheScreenWidth() * self::SCREEN_RATIO, 4);
     }
 
     /**
@@ -76,7 +76,9 @@ final readonly class Area
      */
     public function shownWidth(): float
     {
-        return round($this->width / self::COLUMNS * 100 - 2 * $this->distancePercent(), 4);
+        $distances = $this->distance->left->percentOfTheScreenWidth() + $this->distance->right->percentOfTheScreenWidth();
+
+        return round($this->width / self::COLUMNS * 100 - $distances, 4);
     }
 
     /**
@@ -84,7 +86,9 @@ final readonly class Area
      */
     public function shownHeight(): float
     {
-        return round($this->height / self::ROWS * 100 - 2 * $this->distancePercent() * self::SCREEN_RATIO, 4);
+        $distances = $this->distance->top->percentOfTheScreenWidth() + $this->distance->bottom->percentOfTheScreenWidth();
+
+        return round($this->height / self::ROWS * 100 - $distances * self::SCREEN_RATIO, 4);
     }
 
     /**
@@ -112,15 +116,10 @@ final readonly class Area
     }
 
     /**
-     * @return array{x: int, y: int, w: int, h: int, distance: string}
+     * @return array{x: int, y: int, w: int, h: int, distance: array{top: string, right: string, bottom: string, left: string}}
      */
     public function toArray(): array
     {
-        return ['x' => $this->x, 'y' => $this->y, 'w' => $this->width, 'h' => $this->height, 'distance' => $this->distance->value];
-    }
-
-    private function distancePercent(): float
-    {
-        return $this->distance->percentOfTheScreenWidth();
+        return ['x' => $this->x, 'y' => $this->y, 'w' => $this->width, 'h' => $this->height, 'distance' => $this->distance->toArray()];
     }
 }

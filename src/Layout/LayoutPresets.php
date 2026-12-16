@@ -146,6 +146,6 @@ final class LayoutPresets
      */
     private static function image(int $x, int $y, int $width, int $height): array
     {
-        return [...(new Area($x, $y, $width, $height, BoxDistance::NONE))->toArray(), 'id' => null, 'fill' => true, 'focusX' => 50, 'focusY' => 50];
+        return [...(new Area($x, $y, $width, $height, SideDistances::all(BoxDistance::NONE)))->toArray(), 'id' => null, 'fill' => true, 'focusX' => 50, 'focusY' => 50];
     }
 }

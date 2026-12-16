@@ -4,7 +4,7 @@ namespace App\Enum;
 
 /**
  * How far an element on a slide with a layout keeps from its neighbours and
- * from the edge of the screen, on every side alike.
+ * from the edge of the screen on one side.
  */
 enum BoxDistance: string
 {

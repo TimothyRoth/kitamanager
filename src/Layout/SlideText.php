@@ -15,7 +15,7 @@ final readonly class SlideText
     }
 
     /**
-     * @return array{x: int, y: int, w: int, h: int, distance: string, size: string, align: string, color: string|null, html: string}
+     * @return array{x: int, y: int, w: int, h: int, distance: array{top: string, right: string, bottom: string, left: string}, size: string, align: string, color: string|null, html: string}
      */
     public function toArray(): array
     {

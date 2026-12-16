@@ -121,10 +121,15 @@
             </span>
             <span class="wysiwyg-group" data-slide-tools="any" hidden>
                 <button type="button" class="wysiwyg-btn slide-menu-button" popovertarget="slide-menu-distance" title="Abstand zu Nachbarn und Bildschirmrand">Abstand {{ icons.icon('chevron-down') }}</button>
-                <span class="slide-menu" id="slide-menu-distance" popover data-slide-menu>
-                    <button type="button" class="wysiwyg-btn" data-slide-distance="none">Ohne</button>
-                    <button type="button" class="wysiwyg-btn" data-slide-distance="narrow">Schmal</button>
-                    <button type="button" class="wysiwyg-btn" data-slide-distance="wide">Breit</button>
+                <span class="slide-menu" id="slide-menu-distance" popover data-slide-menu data-slide-menu-stays-open>
+                    {% for side, label in {'': 'Alle Seiten', top: 'Oben', right: 'Rechts', bottom: 'Unten', left: 'Links'} %}
+                        <span class="slide-menu-row" role="group" aria-label="Abstand {{ side ? label|lower : 'an allen Seiten' }}">
+                            <span class="slide-menu-label">{{ label }}</span>
+                            {% for distance, name in {none: 'Ohne', narrow: 'Schmal', wide: 'Breit'} %}
+                                <button type="button" class="wysiwyg-btn" data-slide-distance="{{ distance }}"{% if side %} data-slide-distance-side="{{ side }}"{% endif %}>{{ name }}</button>
+                            {% endfor %}
+                        </span>
+                    {% endfor %}
                 </span>
             </span>
             <span class="wysiwyg-group" data-slide-tools="any" hidden>

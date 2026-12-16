@@ -123,8 +123,9 @@ Die Einführung sehen Sie jederzeit wieder über das Fragezeichen neben **Hinter
 Tippen Sie ein Element an. Es bekommt einen Rahmen, und die Leiste über der Seite
 zeigt, was Sie damit tun können. Was zusammengehört, steht in einem Menü: Ein Knopf
 mit einem kleinen Pfeil (zum Beispiel **Schrift** oder **Abstand**) klappt es auf, eine
-Wahl darin klappt es wieder zu. Tippen Sie neben die Seite, ist kein Element mehr
-ausgewählt.
+Wahl darin klappt es wieder zu; nur **Abstand** bleibt offen, bis Sie daneben tippen,
+damit Sie mehrere Seiten nacheinander einstellen können. Tippen Sie neben die Seite,
+ist kein Element mehr ausgewählt.
 
 | Element | Leiste |
 |---|---|
@@ -146,9 +147,12 @@ ausgewählt.
   wählen** schieben Sie das Bild in seinem Feld zurecht und tippen dann in der Leiste
   auf **Fertig**.
 - Der **Abstand** (ohne, schmal, breit) bestimmt, wie weit ein Element von seinen
-  Nachbarn und vom Bildschirmrand wegbleibt; dazwischen sieht man den Hintergrund. Neue
-  Bilder haben keinen Abstand und stoßen bündig aneinander, Texte einen schmalen,
-  damit die Schrift nie an einem Bild oder am Rand klebt.
+  Nachbarn und vom Bildschirmrand wegbleibt; dazwischen sieht man den Hintergrund. Im
+  Menü **Abstand** stellen Sie ihn mit **Alle Seiten** für das ganze Element ein oder
+  einzeln für **Oben**, **Rechts**, **Unten** und **Links**, zum Beispiel damit ein Bild
+  oben bündig am Bildschirmrand steht und unten Luft zum Text lässt. Neue Bilder haben
+  keinen Abstand und stoßen bündig aneinander, Texte rundum einen schmalen, damit die
+  Schrift nie an einem Bild oder am Rand klebt.
 - Die **Schriftfarbe** wählen Sie unter **Schrift** über den farbigen Punkt; **Auto** gibt
   die Farbe wieder frei, die Schrift ist dann hell oder dunkel, passend zum Hintergrund.
   Eine Farbe gilt für den ganzen Text.
