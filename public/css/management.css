@@ -221,10 +221,15 @@
 }
 
 /* On a phone the actions get a row of their own: side by side when both fit,
-   otherwise each as wide as the row. */
+   otherwise each as wide as the row. The row is there only while something
+   is selected; an empty one would stand between the list and its heading. */
 @media (max-width: 40rem) {
     .bulk-bar form {
         flex: 1 1 100%;
+    }
+
+    .bulk-bar form:not(:has([data-bulk-submit]:enabled)) {
+        display: none;
     }
 
     .bulk-bar form .btn {
