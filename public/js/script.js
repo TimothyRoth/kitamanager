@@ -798,7 +798,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // The layout with a box at another area, or null where the box may not be.
     // A box moved with its middle and more than half of itself onto another
-    // changes places with it, so one step too far changes nothing.
+    // changes places with it, so one step too far changes nothing. This is
+    // what decides for the keys and for a finger that is on no other box.
     const layoutWithBoxAt = (layout, key, area, raster, smallest) => {
         const box = boxWithKey(layout, key);
         if (!fitsOnSlide(area, raster, smallest[kindOf(key)])) return null;
@@ -812,11 +813,41 @@ document.addEventListener('DOMContentLoaded', () => {
             && middle.y >= entry.box.y && middle.y < entry.box.y + entry.box.h);
         if (!isMoved || !other || !liesMostlyOn(area, other.box)) return null;
 
-        if (!fitsOnSlide(areaOf(box), raster, smallest[other.kind]) || !fitsOnSlide(areaOf(other.box), raster, smallest[kindOf(key)])) {
-            return null;
-        }
+        return whyTheyCannotChangePlaces(layout, key, other.key, smallest) ? null : layoutWithPlacesChanged(layout, key, other.key);
+    };
 
-        return layoutWithBox(layoutWithBox(layout, key, {...box, ...areaOf(other.box)}), other.key, {...other.box, ...areaOf(box)});
+    // Two boxes change places by taking each other's area, size included.
+    const layoutWithPlacesChanged = (layout, key, otherKey) => {
+        const box = boxWithKey(layout, key);
+        const other = boxWithKey(layout, otherKey);
+
+        return layoutWithBox(layoutWithBox(layout, key, {...box, ...areaOf(other)}), otherKey, {...other, ...areaOf(box)});
+    };
+
+    // Why two boxes cannot change places, or null when they can: a text needs
+    // a wider and an image a higher place than the other may have.
+    const whyTheyCannotChangePlaces = (layout, key, otherKey, smallest) => {
+        const fitsInPlaceOf = (one, other) => {
+            const [smallestWidth, smallestHeight] = smallest[kindOf(one)];
+            const place = boxWithKey(layout, other);
+
+            return place.w >= smallestWidth && place.h >= smallestHeight;
+        };
+        if (!fitsInPlaceOf(key, otherKey)) return `${boxLabel(key)} passt nicht an den Platz von ${boxLabel(otherKey)}: Der Platz ist dafür zu klein.`;
+        if (!fitsInPlaceOf(otherKey, key)) return `${boxLabel(otherKey)} passt nicht an den Platz von ${boxLabel(key)}: Der Platz ist dafür zu klein.`;
+
+        return null;
+    };
+
+    // The box under the finger, except the one being dragged.
+    const boxUnderThePointer = (layout, key, event, overlay, raster) => {
+        const place = overlay.getBoundingClientRect();
+        const column = (event.clientX - place.left) / place.width * raster.columns;
+        const row = (event.clientY - place.top) / place.height * raster.rows;
+
+        return boxEntries(layout).find(entry => entry.key !== key
+            && column >= entry.box.x && column < entry.box.x + entry.box.w
+            && row >= entry.box.y && row < entry.box.y + entry.box.h) || null;
     };
 
     const between = (lowest, value, highest) => Math.min(Math.max(value, lowest), highest);
@@ -928,7 +959,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!element || !event.isPrimary || window.innerWidth < NARROWEST_WINDOW_FOR_DRAGGING) return;
 
             const grip = event.target.closest('[data-slide-grip]');
-            drag = {element, key: element.dataset.box, x: event.clientX, y: event.clientY, layout: null, hasMoved: false};
+            drag = {element, key: element.dataset.box, x: event.clientX, y: event.clientY, layout: null, refusal: null, hasMoved: false};
             drag.action = slide.isCropping() ? 'crop' : grip ? 'resize' : 'move';
             drag.corner = grip && grip.dataset.slideGrip;
             drag.isCut = drag.action === 'crop' ? slide.whereTheImageIsCut(drag.key) : null;
@@ -948,19 +979,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const {columns, rows} = cellsDragged(event);
             const area = drag.action === 'resize' ? resizedArea(areaOf(box), columns, rows, raster, smallest[kindOf(drag.key)], drag.corner) : movedArea(areaOf(box), columns, rows, raster);
-            drag.hasMoved = drag.hasMoved || !sameArea(area, box);
-            drag.layout = sameArea(area, box) ? null : layoutWithBoxAt(slide.layout(), drag.key, area, raster, smallest);
+            // Dropped where the finger is on another box, the two change
+            // places whatever their sizes; elsewhere the area decides.
+            const target = drag.action === 'move' ? boxUnderThePointer(slide.layout(), drag.key, event, overlay, raster) : null;
+            drag.hasMoved = drag.hasMoved || !sameArea(area, box) || Boolean(target);
+            drag.refusal = target ? whyTheyCannotChangePlaces(slide.layout(), drag.key, target.key, smallest) : null;
+            if (target) {
+                drag.layout = drag.refusal ? null : layoutWithPlacesChanged(slide.layout(), drag.key, target.key);
+            } else {
+                drag.layout = sameArea(area, box) ? null : layoutWithBoxAt(slide.layout(), drag.key, area, raster, smallest);
+            }
             placeOnSlide(drag.element, area, raster);
-            drag.element.classList.toggle('is-refused', drag.layout === null && !sameArea(area, box));
+            drag.element.classList.toggle('is-refused', drag.layout === null && (Boolean(target) || !sameArea(area, box)));
             showWhereTheOthersWouldBe(drag.layout);
         });
 
         overlay.addEventListener('pointerup', () => {
             if (!drag) return;
 
-            const {layout, hasMoved} = drag;
+            const {layout, hasMoved, refusal} = drag;
             drag = null;
-            if (hasMoved) slide.endDrag(layout);
+            if (hasMoved) slide.endDrag(layout, refusal);
         });
 
         // The system takes the finger away, for a scroll or a gesture of its own.
@@ -1472,11 +1511,11 @@ document.addEventListener('DOMContentLoaded', () => {
             show();
         };
 
-        const endDrag = (layout) => {
+        const endDrag = (layout, refusal) => {
             ignoreTheClickOfTheDrag();
             if (!layout) {
                 show();
-                showToast('Dort ist kein Platz. Verkleinern Sie zuerst ein Element, oder ziehen Sie es mitten auf ein anderes, um die Plätze zu tauschen.', 'danger', SECONDS_A_REFUSAL_STAYS);
+                showToast(refusal || 'Dort ist kein Platz. Verkleinern Sie zuerst ein Element, oder lassen Sie es auf einem anderen los, um die Plätze zu tauschen.', 'danger', SECONDS_A_REFUSAL_STAYS);
                 return;
             }
 

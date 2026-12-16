@@ -133,7 +133,10 @@ ist kein Element mehr ausgewählt.
 | **Bild** | **Bild** (**Ganz zeigen** oder **Feld füllen**, **Ausschnitt wählen**, **Ersetzen**); **Abstand**; Papierkorb |
 
 - **Verschieben:** Ziehen Sie das angetippte Element mit dem Finger an eine freie
-  Stelle. Ziehen Sie es mitten auf ein anderes Element, tauschen die beiden die Plätze.
+  Stelle. Lassen Sie es auf einem anderen Element los, tauschen die beiden Platz und
+  Größe, auch wenn sie verschieden groß sind. Ist ein Platz für das andere Element zu
+  klein (ein Bild braucht mehr Höhe als eine flache Überschrift hat), sagt eine Meldung
+  das.
 - **Größe ändern:** Ziehen Sie an der Ecke unten rechts oder oben links am
   angetippten Element. Kleiner als seine Mindestgröße wird ein Element nicht.
 - Elemente rasten beim Loslassen ein und überlappen sich nie. Ist an der Stelle kein
