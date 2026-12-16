@@ -6,6 +6,8 @@ use App\Entity\ArticleImage;
 use App\Entity\Content;
 use App\Entity\User;
 use App\Enum\BoxDistance;
+use App\Enum\TextSize;
+use App\Layout\SlideText;
 use App\Layout\Rendition;
 use App\Tests\AppWebTestCase;
 use App\Tests\ImageFixturesTrait;
@@ -22,7 +24,10 @@ final class ArticleLayoutFormTest extends AppWebTestCase
 {
     use ImageFixturesTrait;
 
-    private const TEXT_ONLY = ['version' => 1, 'title' => ['x' => 0, 'y' => 0, 'w' => 48, 'h' => 4, 'size' => 'l'], 'text' => ['x' => 0, 'y' => 4, 'w' => 48, 'h' => 20, 'size' => 'm']];
+    private const TEXT_ONLY = ['version' => 1, 'title' => null, 'texts' => [
+        ['x' => 0, 'y' => 0, 'w' => 48, 'h' => 6, 'size' => 'xl', 'html' => '<p><strong>Überschrift</strong></p>'],
+        ['x' => 0, 'y' => 6, 'w' => 48, 'h' => 18, 'size' => 'm', 'html' => '<p>Artikeltext</p>'],
+    ]];
 
     private KernelBrowser $client;
 
@@ -66,6 +71,54 @@ final class ArticleLayoutFormTest extends AppWebTestCase
         self::assertNotNull($this->sliderItemFor($article, $article->getCreator()));
     }
 
+    public function testAnArticleIsSavedWithEveryTextOfItsLayoutCleanedLikeEveryArticleText(): void
+    {
+        $this->client->loginUser($this->kita);
+        $layout = self::TEXT_ONLY;
+        $layout['texts'][1] = ['x' => 0, 'y' => 6, 'w' => 24, 'h' => 18, 'size' => 'm', 'html' => '<p onclick="x()">Links</p><script>alert(1)</script>'];
+        $layout['texts'][2] = ['x' => 24, 'y' => 6, 'w' => 24, 'h' => 18, 'size' => 's', 'html' => '<p>Rechts</p>'];
+
+        $this->submitNewArticle('Drei Texte', $layout);
+        self::assertResponseRedirects('/management/user#mein-slider');
+
+        $texts = $this->storedArticle('Drei Texte')->getLayout()->texts;
+        self::assertSame(['<p><strong>Überschrift</strong></p>', '<p>Links</p>', '<p>Rechts</p>'], array_map(static fn (SlideText $text) => $text->html, $texts));
+        self::assertSame(TextSize::SMALL, $texts[2]->box->size);
+        $this->client->request('GET', '/slider/kita-a');
+        self::assertSame(['Überschrift', 'Links', 'Rechts'], $this->client->getCrawler()->filter('.tv-box .tv-article-body')->each(static fn (Crawler $text) => trim($text->text())));
+    }
+
+    public function testAPageOpenedBeforeSlidesHeldSeveralTextsSavesItsOneTextIntoTheLayout(): void
+    {
+        $this->client->loginUser($this->kita);
+        $earlierShape = ['version' => 1, 'title' => ['x' => 0, 'y' => 0, 'w' => 48, 'h' => 4, 'size' => 'l'], 'text' => ['x' => 0, 'y' => 4, 'w' => 48, 'h' => 20, 'size' => 'm']];
+        $crawler = $this->client->request('GET', '/management/user/create-article');
+
+        $this->client->submit(self::formWithEarlierFields($crawler->selectButton('Speichern'), ['content[content]'], [
+            'content[title]' => 'Alte Seite',
+            'content[content]' => '<p>Text der alten Seite</p><script>alert(1)</script>',
+            'content[layout]' => json_encode($earlierShape),
+        ]));
+        self::assertResponseRedirects('/management/user#mein-slider');
+
+        $article = $this->storedArticle('Alte Seite');
+        self::assertSame(['<p>Text der alten Seite</p>'], array_map(static fn (SlideText $text) => $text->html, $article->getLayout()->texts));
+        self::assertNotNull($article->getLayout()->title);
+        self::assertNull($article->getContent());
+    }
+
+    public function testASlideWithMoreTextsThanAllowedIsNotSaved(): void
+    {
+        $this->client->loginUser($this->kita);
+        $layout = self::TEXT_ONLY;
+        $layout['texts'] = array_map(static fn (int $y) => ['x' => 0, 'y' => $y, 'w' => 48, 'h' => 4, 'size' => 'm', 'html' => ''], [0, 4, 8, 12, 16]);
+
+        $this->submitNewArticle('Fünf Texte', $layout);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertNull($this->em->getRepository(Content::class)->findOneBy(['title' => 'Fünf Texte']));
+    }
+
     public function testAnArticleIsSavedWithTheDistanceEveryBoxKeeps(): void
     {
         $this->client->loginUser($this->kita);
@@ -76,7 +129,7 @@ final class ArticleLayoutFormTest extends AppWebTestCase
         $this->submitNewArticle('Ausflug', $layout);
 
         $saved = $this->storedArticle('Ausflug')->getLayout();
-        self::assertSame([BoxDistance::WIDE, BoxDistance::NARROW, BoxDistance::NONE], [$saved->title->area->distance, $saved->text->area->distance, $saved->images[0]->area->distance]);
+        self::assertSame([BoxDistance::WIDE, BoxDistance::NARROW, BoxDistance::NONE], [$saved->title->area->distance, $saved->texts[0]->box->area->distance, $saved->images[0]->area->distance]);
     }
 
     public function testSavingGivesEveryImageTheRenditionItsBoxShowsOnTheTv(): void
@@ -106,7 +159,6 @@ final class ArticleLayoutFormTest extends AppWebTestCase
 
         $slide = $this->previewOf(['content' => [
             'title' => 'Ausflug',
-            'content' => '<p>Text</p>',
             'backgroundColor' => '#ffd400',
             'layout' => json_encode($layout),
         ]], '?article=' . $article->getId());
@@ -270,37 +322,38 @@ final class ArticleLayoutFormTest extends AppWebTestCase
         $crawler = $this->client->request('GET', '/management/user/create-article');
         $this->client->submit($crawler->selectButton('Speichern')->form([
             'content[title]' => 'Ohne Skript',
-            'content[content]' => 'Text',
         ]));
         self::assertResponseRedirects('/management/user#mein-slider');
 
         $layout = $this->storedArticle('Ohne Skript')->getLayout();
         self::assertSame([], $layout->images);
-        self::assertNotNull($layout->text);
+        self::assertCount(2, $layout->texts);
     }
 
     public function testAnArticleWhoseSlideShowsNoTextNeedsNone(): void
     {
         $this->client->loginUser($this->kita);
         $image = $this->uploadImage('plakat.jpg');
-        $onlyAnImage = ['version' => 1, 'title' => null, 'text' => null, 'images' => [
+        $onlyAnImage = ['version' => 1, 'title' => null, 'texts' => [], 'images' => [
             ['x' => 0, 'y' => 0, 'w' => 48, 'h' => 24, 'id' => $image, 'fill' => false, 'focusX' => 50, 'focusY' => 50],
         ]];
 
-        $this->submitNewArticle('Plakat', $onlyAnImage, ['content[content]' => '']);
+        $this->submitNewArticle('Plakat', $onlyAnImage);
         self::assertResponseRedirects('/management/user#mein-slider');
 
-        self::assertNull($this->storedArticle('Plakat')->getLayout()->text);
+        self::assertSame([], $this->storedArticle('Plakat')->getLayout()->texts);
     }
 
     public function testAnArticleThatArrangesItsSlideMayLeaveItsTextEmpty(): void
     {
         $this->client->loginUser($this->kita);
 
-        $this->submitNewArticle('Leer', self::TEXT_ONLY, ['content[content]' => '']);
+        $layout = self::TEXT_ONLY;
+        $layout['texts'][1]['html'] = '';
+        $this->submitNewArticle('Leer', $layout);
         self::assertResponseRedirects('/management/user#mein-slider');
 
-        self::assertSame('', (string) $this->storedArticle('Leer')->getContent());
+        self::assertSame('', $this->storedArticle('Leer')->getLayout()->texts[1]->html);
     }
 
     public function testAnArticleWithoutALayoutStillNeedsItsText(): void
@@ -389,7 +442,7 @@ final class ArticleLayoutFormTest extends AppWebTestCase
      */
     public static function layoutsAnArticleMayNotHave(): iterable
     {
-        yield 'title and text overlap' => [static fn () => [...self::TEXT_ONLY, 'text' => ['x' => 0, 'y' => 3, 'w' => 48, 'h' => 21, 'size' => 'm']]];
+        yield 'two texts overlap' => [static fn () => [...self::TEXT_ONLY, 'texts' => [...self::TEXT_ONLY['texts'], ['x' => 0, 'y' => 3, 'w' => 48, 'h' => 21, 'size' => 'm', 'html' => '']]]];
         yield 'an image nobody uploaded' => [static fn () => self::layoutWithImages(4711)];
         yield 'an image another Kita uploaded' => [static fn (self $test) => self::layoutWithImages($test->imageWaitingFor($test->otherKita))];
         yield 'an image of another article' => [static fn (self $test) => self::layoutWithImages(
@@ -402,7 +455,7 @@ final class ArticleLayoutFormTest extends AppWebTestCase
     {
         $this->client->loginUser($this->kita);
         $crawler = $this->client->request('GET', '/management/user/create-article');
-        $form = $crawler->selectButton('Speichern')->form(['content[title]' => 'Abgelehnt', 'content[content]' => 'Text', 'content[background]' => 'color']);
+        $form = $crawler->selectButton('Speichern')->form(['content[title]' => 'Abgelehnt', 'content[background]' => 'color']);
         $form['content[layout]'] = '{"version": 1,';
         $this->client->submit($form);
 
@@ -629,7 +682,6 @@ final class ArticleLayoutFormTest extends AppWebTestCase
 
         $slide = $this->previewOf(['content' => [
             'title' => 'Ausflug',
-            'content' => '<p>Text</p>',
             'backgroundColor' => '#ffd400',
             'layout' => json_encode(self::layoutWithImages($image)),
         ]]);
@@ -646,7 +698,7 @@ final class ArticleLayoutFormTest extends AppWebTestCase
         $this->client->loginUser($this->kita);
 
         $slide = $this->previewOf(
-            ['content' => ['title' => 'Neuer Titel', 'content' => '<p>Text</p>', 'layout' => json_encode(self::TEXT_ONLY)]],
+            ['content' => ['title' => 'Neuer Titel', 'layout' => json_encode(self::TEXT_ONLY)]],
             '?article=' . $article->getId()
         );
 
@@ -675,7 +727,7 @@ final class ArticleLayoutFormTest extends AppWebTestCase
         $layout = [
             'version' => 1,
             'title' => ['x' => 0, 'y' => 0, 'w' => 48, 'h' => 4, 'size' => 'l'],
-            'text' => ['x' => 0, 'y' => 4, 'w' => 16, 'h' => 20, 'size' => 'm'],
+            'texts' => [['x' => 0, 'y' => 4, 'w' => 16, 'h' => 20, 'size' => 'm', 'html' => '<p>Artikeltext</p>']],
             'images' => [],
         ];
         foreach ($imageIds as $index => $id) {
@@ -694,7 +746,6 @@ final class ArticleLayoutFormTest extends AppWebTestCase
         $crawler = $this->client->request('GET', '/management/user/create-article');
         $form = $crawler->selectButton('Speichern')->form($fields + [
             'content[title]' => $title,
-            'content[content]' => 'Artikeltext',
             'content[backgroundColor]' => '#ffd400',
             'content[layout]' => json_encode($layout),
         ]);

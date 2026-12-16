@@ -73,7 +73,7 @@ final class MakeArticleRenditionsCommandTest extends AppKernelTestCase
         $this->em->flush();
         $layout = $article->getLayout()->toArray();
         $layout['images'][] = [...$layout['images'][0], 'x' => 24, 'y' => 3, 'w' => 24, 'h' => 21, 'id' => $missing->getId()];
-        $layout['text'] = null;
+        $layout['texts'] = [];
         $article->setLayout(SlideLayout::fromArray($layout));
         $this->em->flush();
         $this->publishLayoutArticle($kita, 'Danach', $this->storedJpeg($kita->getId(), 'danach.jpg', 1600, 1200));

@@ -7,14 +7,19 @@ use App\Entity\Content;
 use App\Layout\InvalidLayoutException;
 use App\Layout\SlideLayout;
 use App\Repository\ArticleImageRepository;
+use Symfony\Component\DependencyInjection\Attribute\Target;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
 
 /**
- * Gives an article the layout its form sent, with the images that layout names.
+ * Gives an article the layout its form sent, with the images that layout
+ * names and its texts cleaned like every article text.
  */
 final readonly class ArticleArranger
 {
-    public function __construct(private ArticleImageRepository $articleImageRepository)
-    {
+    public function __construct(
+        private ArticleImageRepository $articleImageRepository,
+        #[Target('article_body')] private HtmlSanitizerInterface $articleBodySanitizer,
+    ) {
     }
 
     /**
@@ -27,7 +32,7 @@ final readonly class ArticleArranger
      */
     public function arrange(Content $article, array $submitted): void
     {
-        $layout = SlideLayout::fromArray($submitted);
+        $layout = SlideLayout::fromArray($submitted, $article->getContent())->withTextsCleanedBy($this->articleBodySanitizer->sanitize(...));
         $placed = array_map(fn (int $id) => $this->imageFor($article, $id), $layout->imageIds());
 
         foreach ($article->getImages()->toArray() as $image) {

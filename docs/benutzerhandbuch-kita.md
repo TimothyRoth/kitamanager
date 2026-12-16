@@ -82,7 +82,7 @@ Gut zu wissen:
 ## 5. Artikel schreiben
 
 Ein Artikel ist eine Seite, die Sie selbst gestalten, zum Beispiel ein Elternbrief, ein
-Termin oder ein Rückblick mit Fotos. Auf der Seite stehen ein Titel, ein Text und bis
+Termin oder ein Rückblick mit Fotos. Auf der Seite stehen bis zu vier Texte und bis
 zu acht Bilder; jedes davon ist ein **Element**. Wo die Elemente stehen und wie groß
 sie sind, bestimmen Sie.
 
@@ -92,11 +92,13 @@ Sie sehen den Artikel so, wie ihn der Fernseher zeigt, und arbeiten direkt darin
    Schritt für Schritt durch die Seite.
 2. Tippen Sie auf **Aufteilung** und wählen Sie, wie die Seite aufgebaut ist, zum
    Beispiel **Bild links, Text rechts**, **Nur Text** oder **Zwei Bilder**. Sie können
-   die Aufteilung jederzeit wechseln; Titel, Text und Bilder bleiben erhalten. Nur
-   Bilder, für die die neue Aufteilung keinen Platz hat, entfallen.
-3. Tippen Sie den **Titel** an und dann noch einmal: Jetzt schreiben Sie direkt auf der
-   Seite. Genauso schreiben Sie den **Text**. Statt des zweiten Tippens können Sie auch
-   **Schreiben** in der Leiste wählen. Mit **Fertig** beenden Sie das Schreiben.
+   die Aufteilung jederzeit wechseln; Texte und Bilder bleiben erhalten. Nur
+   Texte und Bilder, für die die neue Aufteilung keinen Platz hat, entfallen. Jede
+   Aufteilung hat oben einen kleinen Text in großer Schrift für die Überschrift und
+   darunter oder daneben einen für den eigentlichen Text.
+3. Tippen Sie einen **Text** an und dann noch einmal: Jetzt schreiben Sie direkt auf der
+   Seite. Statt des zweiten Tippens können Sie auch **Schreiben** in der Leiste wählen.
+   Mit **Fertig** beenden Sie das Schreiben.
 4. Tippen Sie auf ein dunkles Feld mit der Aufschrift **Foto oder Dokument auswählen**
    und wählen Sie ein Foto oder ein Dokument aus. Von einem Dokument erscheint die
    erste Seite als Bild. Ein Feld, das kein Bild bekommt, bleibt auf dem Fernseher leer.
@@ -107,9 +109,11 @@ Sie sehen den Artikel so, wie ihn der Fernseher zeigt, und arbeiten direkt darin
    **Speichern**, wo der Artikel erscheint, zum Beispiel **An alle zugewiesenen Kitas**.
    Tippen Sie darauf, um festzulegen, welche Kitas ihn sehen sollen. Ohne Zuweisungen
    gibt es diese Schaltfläche nicht.
-7. Tippen Sie auf **Speichern**.
+7. Geben Sie oben neben **Hintergrund** den **Namen des Artikels** ein. Unter diesem
+   Namen finden Sie ihn in **Meine Inhalte**; auf dem Fernseher erscheint er nicht.
+8. Tippen Sie auf **Speichern**.
 
-Ein Artikel braucht einen Titel; der Text darf leer bleiben.
+Ein Artikel braucht einen Namen; die Texte dürfen leer bleiben.
 
 Die Einführung sehen Sie jederzeit wieder über das Fragezeichen neben **Hintergrund**.
 **Anleitung** in der Kopfzeile lädt dagegen dieses Dokument herunter.
@@ -124,8 +128,7 @@ ausgewählt.
 
 | Element | Leiste |
 |---|---|
-| **Titel** | **Schreiben**; **Schrift** (Größe: klein, normal, groß, sehr groß; Farbe); Ausrichtung (linksbündig, zentriert, rechtsbündig); **Abstand**; Papierkorb |
-| **Text** | **Schreiben**; **Schrift**; **Abstand**; Papierkorb. Beim Schreiben: **Fertig**, **Schrift**, Fett, Kursiv, Unterstrichen und **Absatz** (Überschriften, Aufzählungen, Ausrichtung des markierten Textes, Formatierung entfernen) |
+| **Text** | **Schreiben**; **Schrift** (Größe: klein, normal, groß, sehr groß; Farbe); **Abstand**; Papierkorb. Beim Schreiben: **Fertig**, **Schrift**, Fett, Kursiv, Unterstrichen und **Absatz** (Überschriften, Aufzählungen, Ausrichtung des markierten Textes, Formatierung entfernen) |
 | **Bild** | **Bild** (**Ganz zeigen** oder **Feld füllen**, **Ausschnitt wählen**, **Ersetzen**); **Abstand**; Papierkorb |
 
 - **Verschieben:** Ziehen Sie das angetippte Element mit dem Finger an eine freie
@@ -144,17 +147,15 @@ ausgewählt.
   auf **Fertig**.
 - Der **Abstand** (ohne, schmal, breit) bestimmt, wie weit ein Element von seinen
   Nachbarn und vom Bildschirmrand wegbleibt; dazwischen sieht man den Hintergrund. Neue
-  Bilder haben keinen Abstand und stoßen bündig aneinander, Titel und Text einen
-  schmalen, damit die Schrift nie an einem Bild oder am Rand klebt.
+  Bilder haben keinen Abstand und stoßen bündig aneinander, Texte einen schmalen,
+  damit die Schrift nie an einem Bild oder am Rand klebt.
 - Die **Schriftfarbe** wählen Sie unter **Schrift** über den farbigen Punkt; **Auto** gibt
   die Farbe wieder frei, die Schrift ist dann hell oder dunkel, passend zum Hintergrund.
-  Eine Farbe gilt für den ganzen Titel oder den ganzen Text.
-- Unter **Einfügen** fügen Sie ein Bild, einen Titel oder einen Text hinzu, auch wenn
-  gerade ein anderes Element ausgewählt ist. Geht das nicht, weil kein Platz frei ist
-  oder die Seite schon einen Titel, einen Text oder acht Bilder hat, ist der Eintrag
-  blass, und ein Tippen darauf sagt, warum. Entfernen Sie den Titel von der Seite,
-  fragt die Seite oben neben **Hintergrund** nach einem **Namen des Artikels**,
-  unter dem Sie ihn in **Meine Inhalte** finden.
+  Eine Farbe gilt für den ganzen Text.
+- Unter **Einfügen** fügen Sie ein Bild oder einen Text hinzu, auch wenn gerade ein
+  anderes Element ausgewählt ist. Geht das nicht, weil kein Platz frei ist oder die
+  Seite schon vier Texte oder acht Bilder hat, ist der Eintrag blass, und ein Tippen
+  darauf sagt, warum.
 - Die beiden Pfeile links in der Leiste nehmen den letzten Schritt zurück oder
   wiederholen ihn – auch die Hintergrundfarbe und das, was Sie zuletzt geschrieben haben.
 - Aus anderen Programmen eingefügter Text verliert Schriftarten, Farben, Links und
@@ -178,7 +179,13 @@ oder geben Sie dem Text mehr Platz. Speichern können Sie trotzdem.
 mit **Hintergrund** (Bild oder Farbe). Möchten Sie einen solchen Artikel frei gestalten,
 tippen Sie dort auf **Aufteilung frei gestalten**: Die Seite beginnt mit der Aufteilung,
 die dem bisherigen Aussehen entspricht, und übernimmt das Bild. Erst wenn Sie
-speichern, wird der Artikel umgestellt.
+speichern, wird der Artikel umgestellt. Der bisherige Titel steht dann fett im oberen
+Text.
+
+Artikel, die schon frei gestaltet waren, bevor es mehrere Texte gab, behalten ihren
+**Titel** als eigenes Element. Sie können ihn wie bisher schreiben, ausrichten oder
+entfernen; ein neuer Titel lässt sich nicht mehr einfügen. Solange der Titel auf der
+Seite steht, ist er zugleich der Name des Artikels.
 
 Halten Sie Artikel kurz: Der Fernseher zeigt jede Seite nur einige Sekunden und wird
 aus einigen Metern Entfernung gelesen.

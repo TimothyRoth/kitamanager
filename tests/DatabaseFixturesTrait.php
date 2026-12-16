@@ -11,6 +11,7 @@ use App\Enum\TextSize;
 use App\Layout\Area;
 use App\Layout\ImageBox;
 use App\Layout\SlideLayout;
+use App\Layout\SlideText;
 use App\Layout\TextBox;
 use App\Service\AudienceSynchronizer;
 use Doctrine\ORM\EntityManagerInterface;
@@ -112,7 +113,7 @@ trait DatabaseFixturesTrait
 
         $content->setLayout(new SlideLayout(
             new TextBox(new Area(0, 0, 48, 3), TextSize::LARGE),
-            new TextBox(new Area(24, 3, 24, 21), TextSize::NORMAL),
+            [new SlideText(new TextBox(new Area(24, 3, 24, 21), TextSize::NORMAL), 'Body of ' . $title)],
             [new ImageBox(new Area(0, 3, 24, 21), $image->getId(), true, 50, 50)],
         ));
         $this->audience->syncContentAudience($content, [], false);

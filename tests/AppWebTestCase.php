@@ -4,6 +4,9 @@ namespace App\Tests;
 
 use App\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\DomCrawler\Field\TextareaFormField;
+use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpKernel\KernelInterface;
 
@@ -22,6 +25,26 @@ abstract class AppWebTestCase extends WebTestCase
         static::assertIsolatedTestResources();
 
         return $kernel;
+    }
+
+    /**
+     * The form of the button, with fields that a page opened before an update
+     * still sends although the page no longer has them.
+     *
+     * @param list<string>         $earlierFields names such as 'content[content]'
+     * @param array<string, mixed> $values
+     */
+    protected static function formWithEarlierFields(Crawler $button, array $earlierFields, array $values): Form
+    {
+        $form = $button->form();
+        $document = new \DOMDocument();
+        foreach ($earlierFields as $name) {
+            $field = $document->createElement('textarea');
+            $field->setAttribute('name', $name);
+            $form->set(new TextareaFormField($field));
+        }
+
+        return $form->setValues($values);
     }
 
     /**

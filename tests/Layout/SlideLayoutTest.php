@@ -9,6 +9,7 @@ use App\Layout\Area;
 use App\Layout\ImageBox;
 use App\Layout\InvalidLayoutException;
 use App\Layout\SlideLayout;
+use App\Layout\SlideText;
 use App\Layout\TextBox;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -16,14 +17,14 @@ use PHPUnit\Framework\TestCase;
 final class SlideLayoutTest extends TestCase
 {
     private const TITLE = ['x' => 0, 'y' => 0, 'w' => 48, 'h' => 3, 'distance' => 'wide', 'size' => 'l', 'align' => 'right', 'color' => '#e60005'];
-    private const TEXT = ['x' => 24, 'y' => 3, 'w' => 24, 'h' => 21, 'distance' => 'narrow', 'size' => 'm', 'align' => 'left', 'color' => null];
+    private const TEXT = ['x' => 24, 'y' => 3, 'w' => 24, 'h' => 21, 'distance' => 'narrow', 'size' => 'm', 'align' => 'left', 'color' => null, 'html' => '<p>Text</p>'];
     private const IMAGE = ['x' => 0, 'y' => 3, 'w' => 24, 'h' => 21, 'distance' => 'none', 'id' => 7, 'fill' => true, 'focusX' => 30, 'focusY' => 50];
 
     public function testATitleStoredWithoutSideAndColourStandsLeftInTheReadableColour(): void
     {
         $title = ['x' => 0, 'y' => 0, 'w' => 48, 'h' => 3, 'size' => 'l'];
 
-        $layout = SlideLayout::fromArray(['version' => 1, 'title' => $title, 'text' => null, 'images' => []]);
+        $layout = SlideLayout::fromArray(['version' => 1, 'title' => $title, 'texts' => [], 'images' => []]);
 
         self::assertSame(TextAlign::LEFT, $layout->title->align);
         self::assertNull($layout->title->color);
@@ -34,7 +35,7 @@ final class SlideLayoutTest extends TestCase
         $title = ['x' => 0, 'y' => 0, 'w' => 48, 'h' => 3, 'size' => 'l'];
         $image = ['x' => 0, 'y' => 3, 'w' => 24, 'h' => 21, 'id' => 7, 'fill' => true, 'focusX' => 30, 'focusY' => 50];
 
-        $layout = SlideLayout::fromArray(['version' => 1, 'title' => $title, 'text' => null, 'images' => [$image]]);
+        $layout = SlideLayout::fromArray(['version' => 1, 'title' => $title, 'texts' => [], 'images' => [$image]]);
 
         self::assertSame(BoxDistance::NARROW, $layout->title->area->distance);
         self::assertSame(BoxDistance::NARROW, $layout->images[0]->area->distance);
@@ -45,7 +46,7 @@ final class SlideLayoutTest extends TestCase
     {
         $this->expectException(InvalidLayoutException::class);
 
-        SlideLayout::fromArray(['version' => 1, 'title' => [...self::TITLE, $key => $value], 'text' => null, 'images' => []]);
+        SlideLayout::fromArray(['version' => 1, 'title' => [...self::TITLE, $key => $value], 'texts' => [], 'images' => []]);
     }
 
     /**
@@ -63,7 +64,7 @@ final class SlideLayoutTest extends TestCase
 
     public function testAStoredLayoutIsReadAsItWasWritten(): void
     {
-        $stored = ['version' => 1, 'title' => self::TITLE, 'text' => self::TEXT, 'images' => [self::IMAGE]];
+        $stored = ['version' => 1, 'title' => self::TITLE, 'texts' => [self::TEXT], 'images' => [self::IMAGE]];
 
         $layout = SlideLayout::fromArray($stored);
 
@@ -72,12 +73,38 @@ final class SlideLayoutTest extends TestCase
         self::assertSame([7], $layout->imageIds());
     }
 
+    public function testALayoutOfTheEarlierShapeHasOneTextThatSaysWhatTheArticlesTextSays(): void
+    {
+        $earlierText = array_diff_key(self::TEXT, ['html' => true]);
+
+        $layout = SlideLayout::fromArray(['version' => 1, 'title' => self::TITLE, 'text' => $earlierText, 'images' => []], '<p>Alter Text</p>');
+
+        self::assertSame([[...$earlierText, 'html' => '<p>Alter Text</p>']], $layout->toArray()['texts']);
+    }
+
+    public function testALayoutOfTheEarlierShapeWithoutTextHasNone(): void
+    {
+        $layout = SlideLayout::fromArray(['version' => 1, 'title' => self::TITLE, 'text' => null, 'images' => []], '<p>Alter Text</p>');
+
+        self::assertSame([], $layout->texts);
+    }
+
+    public function testEveryTextIsCleanedByTheGivenFunction(): void
+    {
+        $layout = SlideLayout::fromArray(['version' => 1, 'texts' => [self::TEXT, [...self::TEXT, 'x' => 0, 'html' => '<p>Zweiter</p>']]]);
+
+        $cleaned = $layout->withTextsCleanedBy(strtoupper(...));
+
+        self::assertSame(['<P>TEXT</P>', '<P>ZWEITER</P>'], array_map(static fn (SlideText $text) => $text->html, $cleaned->texts));
+        self::assertSame($layout->texts[1]->box, $cleaned->texts[1]->box);
+    }
+
     public function testASlideNeedsNeitherTitleNorTextNorImages(): void
     {
         $layout = SlideLayout::fromArray(['version' => 1]);
 
         self::assertNull($layout->title);
-        self::assertNull($layout->text);
+        self::assertSame([], $layout->texts);
         self::assertSame([], $layout->images);
     }
 
@@ -88,16 +115,25 @@ final class SlideLayoutTest extends TestCase
             $images[] = new ImageBox(new Area(12 * ($index % 4), 3 + 6 * intdiv($index, 4), 12, 6), $index + 1, true, 50, 50);
         }
 
-        $layout = new SlideLayout(new TextBox(new Area(0, 0, 48, 3), TextSize::NORMAL), new TextBox(new Area(0, 15, 48, 9), TextSize::NORMAL), $images);
+        $layout = new SlideLayout(new TextBox(new Area(0, 0, 48, 3), TextSize::NORMAL), [self::slideText(0, 15, 48, 9)], $images);
 
         self::assertCount(8, $layout->images);
+    }
+
+    public function testASlideTakesFourTextsTheSmallestOfThemAsLowAsATitle(): void
+    {
+        $texts = array_map(static fn (int $y) => self::slideText(0, $y, 16, 3), [0, 3, 6, 9]);
+
+        $layout = new SlideLayout(null, $texts, []);
+
+        self::assertCount(4, $layout->texts);
     }
 
     public function testBoxesMayTouchEachOtherAndTheEdgeOfTheScreen(): void
     {
         $layout = new SlideLayout(
             new TextBox(new Area(0, 0, 48, 3), TextSize::NORMAL),
-            new TextBox(new Area(0, 3, 16, 21), TextSize::NORMAL),
+            [self::slideText(0, 3, 16, 21)],
             [new ImageBox(new Area(16, 3, 32, 21), 1, false, 50, 50)],
         );
 
@@ -131,12 +167,19 @@ final class SlideLayoutTest extends TestCase
             'at most 8 images',
         ];
         yield 'title beyond the right edge' => [['version' => 1, 'title' => [...self::TITLE, 'x' => 1]], 'title reaches beyond the screen'];
-        yield 'text above the screen' => [['version' => 1, 'text' => [...self::TEXT, 'y' => -1]], 'text reaches beyond the screen'];
+        yield 'text above the screen' => [['version' => 1, 'texts' => [[...self::TEXT, 'y' => -1]]], 'text reaches beyond the screen'];
         yield 'title too narrow' => [['version' => 1, 'title' => [...self::TITLE, 'w' => 15]], 'smallest allowed is 16 × 3'];
-        yield 'text too low' => [['version' => 1, 'text' => [...self::TEXT, 'h' => 5]], 'smallest allowed is 16 × 6'];
+        yield 'text too low' => [['version' => 1, 'texts' => [[...self::TEXT, 'h' => 2]]], 'smallest allowed is 16 × 3'];
+        yield 'five texts' => [
+            ['version' => 1, 'texts' => array_map(static fn (int $y) => [...self::TEXT, 'x' => 0, 'y' => $y, 'w' => 16, 'h' => 3], [0, 3, 6, 9, 12])],
+            'at most 4 texts',
+        ];
+        yield 'a text without what is written in it' => [['version' => 1, 'texts' => [array_diff_key(self::TEXT, ['html' => true])]], 'what is written in it'];
+        yield 'texts that are no list' => [['version' => 1, 'texts' => 'all'], 'are a list'];
+        yield 'two texts over each other' => [['version' => 1, 'texts' => [self::TEXT, [...self::TEXT, 'x' => 20]]], 'overlap'];
         yield 'image too small' => [['version' => 1, 'images' => [$image(['w' => 7])]], 'smallest allowed is 8 × 6'];
         yield 'text over the image' => [
-            ['version' => 1, 'text' => [...self::TEXT, 'x' => 23, 'w' => 25], 'images' => [self::IMAGE]],
+            ['version' => 1, 'texts' => [[...self::TEXT, 'x' => 23, 'w' => 25]], 'images' => [self::IMAGE]],
             'overlap',
         ];
         yield 'two images over each other' => [
@@ -152,5 +195,10 @@ final class SlideLayoutTest extends TestCase
         yield 'a focus outside the image' => [['version' => 1, 'images' => [$image(['focusX' => 101])]], 'between 0 and 100'];
         yield 'an image without an id' => [['version' => 1, 'images' => [$image(['id' => 'current'])]], 'needs its id'];
         yield 'images that are no list' => [['version' => 1, 'images' => 'all'], 'are a list'];
+    }
+
+    private static function slideText(int $x, int $y, int $width, int $height): SlideText
+    {
+        return new SlideText(new TextBox(new Area($x, $y, $width, $height), TextSize::NORMAL), '');
     }
 }

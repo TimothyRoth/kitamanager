@@ -200,12 +200,19 @@ class Content
 
     public function getLayout(): ?SlideLayout
     {
-        return null === $this->layout ? null : SlideLayout::fromArray($this->layout);
+        return null === $this->layout ? null : SlideLayout::fromArray($this->layout, $this->content);
     }
 
+    /**
+     * The texts of an article with a layout are written in its layout, so
+     * the article's own text is given up with it.
+     */
     public function setLayout(?SlideLayout $layout): static
     {
         $this->layout = $layout?->toArray();
+        if (null !== $layout) {
+            $this->content = null;
+        }
 
         return $this;
     }

@@ -56,7 +56,6 @@ final class ContentLifecycleTest extends AppWebTestCase
 
         $form = $crawler->selectButton('Speichern')->form([
             'content[title]' => 'Hallo Kita',
-            'content[content]' => 'Artikeltext',
             'content[audienceAll]' => '1',
         ]);
 
@@ -88,7 +87,6 @@ final class ContentLifecycleTest extends AppWebTestCase
         $crawler = $this->client->request('GET', '/management/user/create-article');
         $form = $crawler->selectButton('Speichern')->form([
             'content[title]' => 'Hallo Kita',
-            'content[content]' => 'Artikeltext',
         ]);
 
         $this->client->submit($form, [], ['HTTP_X-Requested-With' => 'XMLHttpRequest']);
@@ -106,7 +104,6 @@ final class ContentLifecycleTest extends AppWebTestCase
 
         $form = $crawler->selectButton('Speichern')->form([
             'content[title]' => '',
-            'content[content]' => '',
         ]);
 
         $this->client->submit($form);
@@ -323,6 +320,18 @@ final class ContentLifecycleTest extends AppWebTestCase
     private const IMAGE_NOT_STORED = 'Beim Speichern des Bildes gab es einen unerwarteten Fehler.';
 
     /**
+     * Sends the form of a new article with its starting layout and the html in its second text.
+     */
+    private function submitNewArticleWithText(string $title, string $html): void
+    {
+        $crawler = $this->client->request('GET', '/management/user/create-article');
+        $form = $crawler->selectButton('Speichern')->form();
+        $layout = json_decode($form['content[layout]']->getValue(), true);
+        $layout['texts'][1]['html'] = $html;
+        $this->client->submit($form, ['content[title]' => $title, 'content[layout]' => json_encode($layout)]);
+    }
+
+    /**
      * Sends the article form the way a page does that was opened before
      * articles had layouts: beside one image, or with nothing chosen.
      *
@@ -331,7 +340,7 @@ final class ContentLifecycleTest extends AppWebTestCase
     private function submitArticleWithoutALayout(array $fields, ?string $imagePath = null): void
     {
         $crawler = $this->client->request('GET', '/management/user/create-article');
-        $form = $crawler->selectButton('Speichern')->form($fields + [
+        $form = self::formWithEarlierFields($crawler->selectButton('Speichern'), ['content[content]'], $fields + [
             'content[layout]' => '',
             'content[background]' => ContentFormType::BACKGROUND_IMAGE,
         ]);
@@ -380,16 +389,11 @@ final class ContentLifecycleTest extends AppWebTestCase
     public function testArticleTextKeepsEditorFormattingButNoActiveContent(): void
     {
         $this->client->loginUser($this->kitaA);
-        $crawler = $this->client->request('GET', '/management/user/create-article');
-        $form = $crawler->selectButton('Speichern')->form([
-            'content[title]' => 'Sommerfest',
-            'content[content]' => self::UNSAFE_ARTICLE_TEXT,
-        ]);
-        $this->client->submit($form);
+        $this->submitNewArticleWithText('Sommerfest', self::UNSAFE_ARTICLE_TEXT);
         self::assertResponseRedirects('/management/user#mein-slider');
 
         $this->em->clear();
-        $stored = $this->em->getRepository(Content::class)->findOneBy(['title' => 'Sommerfest'])->getContent();
+        $stored = $this->em->getRepository(Content::class)->findOneBy(['title' => 'Sommerfest'])->getLayout()->texts[1]->html;
         self::assertStringContainsString('<h2>Sommerfest</h2>', $stored);
         self::assertStringContainsString('<strong>Freitag</strong>', $stored);
         self::assertStringContainsString('<em>15 Uhr</em>', $stored);
@@ -473,7 +477,6 @@ final class ContentLifecycleTest extends AppWebTestCase
         $crawler = $this->client->request('GET', '/management/user/create-article');
         $form = $crawler->selectButton('Speichern')->form([
             'content[title]' => 'Ohne Bild',
-            'content[content]' => 'Artikeltext',
             'content[background]' => 'color',
             'content[backgroundColor]' => '#FFD400',
             'content[audienceAll]' => '1',
@@ -519,7 +522,6 @@ final class ContentLifecycleTest extends AppWebTestCase
         $crawler = $this->client->request('GET', '/management/user/create-article');
         $form = $crawler->selectButton('Speichern')->form([
             'content[title]' => 'Falsche Farbe',
-            'content[content]' => 'Artikeltext',
             'content[background]' => 'color',
         ]);
         $values = $form->getPhpValues();
@@ -631,17 +633,11 @@ final class ContentLifecycleTest extends AppWebTestCase
     public function testArticleTextKeepsCentredAndUnderlinedText(): void
     {
         $this->client->loginUser($this->kitaA);
-        $crawler = $this->client->request('GET', '/management/user/create-article');
-        $form = $crawler->selectButton('Speichern')->form([
-            'content[title]' => 'Zentriert',
-            'content[content]' => '<h2 align="center" onclick="window.pwned=1">Fest</h2><p align="center" style="color:red"><u>Freitag</u></p>',
-            'content[background]' => 'color',
-        ]);
-        $this->client->submit($form);
+        $this->submitNewArticleWithText('Zentriert', '<h2 align="center" onclick="window.pwned=1">Fest</h2><p align="center" style="color:red"><u>Freitag</u></p>');
         self::assertResponseRedirects('/management/user#mein-slider');
 
         $this->em->clear();
-        $stored = $this->em->getRepository(Content::class)->findOneBy(['title' => 'Zentriert'])->getContent();
+        $stored = $this->em->getRepository(Content::class)->findOneBy(['title' => 'Zentriert'])->getLayout()->texts[1]->html;
         self::assertSame('<h2 align="center">Fest</h2><p align="center"><u>Freitag</u></p>', $stored);
     }
 
@@ -668,7 +664,7 @@ final class ContentLifecycleTest extends AppWebTestCase
 
         $crawler = $this->client->request('GET', '/management/user/create-article');
         $layout = json_decode($crawler->filter('[data-slide-editor]')->attr('data-layout'), true);
-        self::assertSame('left', $layout['title']['align']);
+        self::assertSame('left', $layout['texts'][0]['align']);
     }
 
     public function testArticleFormSentWithoutATitleAlignmentIsSavedLeftAligned(): void
